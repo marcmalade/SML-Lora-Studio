@@ -1,10 +1,15 @@
 import { autoSave, button, copy, el, imageUrl, modal, request } from "./ui.js";
 
 const PAGE = 15;
-const TILE = 84;
+const sizeKey = "sml.gallerySize";
+function gallerySize() {
+  try { return [64, 84, 120].find(size => size === Number(localStorage.getItem(sizeKey))) ?? 84; }
+  catch { return 84; }
+}
 
 export function gallery({ key, add, replace, status, onPromptsChange }) {
   const endpoint = `/cards/${key}/media`;
+  let tileWidth = gallerySize();
   let total = 0;
   let index = 0;
   let item;
@@ -40,15 +45,42 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
   const remove = button("Remove", () => {
     if (item && window.confirm("Remove this example from the gallery?")) modify("remove");
   }, { className: "sml-danger" });
+  const sensitive = button("Mark as sensitive", () => modify("sensitive", !item.sensitive));
   const mediaActions = el("details", { className: "sml-popover" }, el("summary", { textContent: "Example actions" }),
-    el("div", { className: "sml-tool-panel" }, cover, el("div", { className: "sml-actions" }, backward, forward), rename, replacement, remove));
+    el("div", { className: "sml-tool-panel" }, cover, el("div", { className: "sml-actions" }, backward, forward), rename, replacement, sensitive, remove));
+  const size = el("select", { "aria-label": "Thumbnail size" });
+  for (const [label, width] of [["Small", 64], ["Medium", 84], ["Large", 120]]) {
+    size.add(new Option(label, width, false, width === tileWidth));
+  }
+  size.onchange = () => {
+    tileWidth = Number(size.value);
+    try { localStorage.setItem(sizeKey, size.value); } catch { /* Session only. */ }
+    resizeRail();
+  };
   const addButton = button("Add images", add);
   const aside = el("div", { className: "sml-picture-info" }, counter, source, zoom, full, download,
-    generationDetails, addButton, mediaActions, caption);
+    generationDetails, addButton, el("label", {}, "Thumbnails ", size), mediaActions, caption);
   const strip = el("div", { className: "sml-strip", tabIndex: 0, "aria-label": "Example thumbnails" });
   const rail = el("div", { className: "sml-rail" });
   strip.append(rail);
+  function resizeRail() {
+    rail.style.setProperty("--sml-thumb-width", tileWidth + "px");
+    rail.style.width = (tileWidth * total) + "px";
+    for (const [position, tile] of thumbs) tile.style.left = (position * tileWidth) + "px";
+    strip.scrollLeft = index * tileWidth - (strip.clientWidth - tileWidth) / 2;
+  }
+  const visibility = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) pause();
+  });
+  const pause = () => {
+    viewport.querySelector("video")?.pause();
+    if (viewport.querySelector(".sml-playing-animation")) renderMain();
+  };
+  const onVisibility = () => { if (document.hidden) pause(); };
+  document.addEventListener("visibilitychange", onVisibility);
   const root = el("section", { className: "sml-gallery", "aria-label": "Example gallery" }, aside, stage, strip);
+
+  visibility.observe(stage);
 
   function page(at) {
     const start = Math.floor(at / PAGE) * PAGE;
@@ -78,7 +110,7 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
         className: "sml-thumb", "aria-label": `Example ${position + 1}`,
         "aria-pressed": String(position === index),
       });
-      tile.style.left = `${position * TILE}px`;
+      tile.style.left = `${position * tileWidth}px`;
       thumbs.set(position, tile);
       rail.append(tile);
       at(position).then((entry) => {
@@ -124,6 +156,7 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
     strip.hidden = total < 2;
     generationDetails.classList.toggle("sml-has-generation", Boolean(item?.has_generation));
     generationDetails.title = item?.has_generation ? "View saved generation settings" : "Add generation settings";
+    sensitive.textContent = item?.sensitive ? "Clear sensitive flag" : "Mark as sensitive";
     replacement.hidden = item?.source !== "local";
     download.hidden = video || !item || item.cached || item.source !== "civitai";
     if (video && item.cached && viewport.querySelector("video")?.dataset.exampleId === item.id) return;
@@ -132,8 +165,9 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
     if (video) {
       const poster = item.preview ? imageUrl(item, "thumbnail") : "";
       if (item.cached) {
-        const player = el("video", { src: imageUrl(item, "original"), poster: poster || undefined, preload: "metadata",
+        const player = el("video", { src: imageUrl(item, "original"), poster: poster || undefined, preload: "none", muted: true,
           controls: true, playsInline: true, "aria-label": item.caption || `Video ${index + 1}` });
+        player.muted = true;
         player.dataset.exampleId = item.id;
         player.onerror = () => {
           if (!player.isConnected) return;
@@ -141,7 +175,7 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
           viewport.replaceChildren(message);
         };
         viewport.append(player);
-        if (play) player.play().catch(() => {});
+        if (play && !document.hidden) player.play().catch(() => { message.textContent = "Press play to start playback."; });
       } else {
         if (poster) {
           const still = el("img", { src: poster, alt: "", draggable: false });
@@ -150,6 +184,9 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
         }
         viewport.append(playVideo);
       }
+    } else if (item?.animated && !play) {
+      if (item.preview) viewport.append(el("img", { src: imageUrl(item, "thumbnail"), alt: "Still preview" }));
+      viewport.append(button("Play animation", () => renderMain(true), { className: "sml-video-play" }));
     } else if (!item?.cached && !item?.preview) {
       message.textContent = total ? "Image unavailable locally." : "Drop images here or choose Add images.";
       viewport.append(message);
@@ -162,6 +199,10 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
         message.textContent = "Unable to display this image.";
         viewport.replaceChildren(message);
       };
+      if (item.animated) {
+        image.classList.add("sml-playing-animation");
+        viewport.append(button("Stop animation", () => renderMain(), { className: "sml-video-play" }));
+      }
       viewport.append(image);
     }
     setZoom(null);
@@ -174,6 +215,10 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
     try {
       await request(`${endpoint}/${entry.id}/download`, "POST");
       entry.cached = true;
+      if (entry.kind === "image") {
+        const updated = await request(endpoint + "?offset=" + index + "&limit=1");
+        if (updated.items?.[0]?.id === entry.id) Object.assign(entry, updated.items[0]);
+      }
       if (token === selection) {
         version++;
         renderMain(play);
@@ -194,7 +239,7 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
       if (token !== selection) return;
       item = result;
       renderMain();
-      const left = Math.max(0, index * TILE - (strip.clientWidth - TILE) / 2);
+      const left = Math.max(0, index * tileWidth - (strip.clientWidth - tileWidth) / 2);
       const animate = explicit && !matchMedia("(prefers-reduced-motion: reduce)").matches;
       strip.scrollTo({ left, behavior: animate ? "smooth" : "instant" });
       renderStrip();
@@ -218,7 +263,7 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
     if (current !== generation) return;
     total = first.total;
     version++;
-    rail.style.width = `${total * TILE}px`;
+    resizeRail();
     await choose(fromCover ? first.cover_index : position);
   }
 
@@ -234,7 +279,7 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
 
   async function editGeneration() {
     if (!item) return;
-    const id = item.id;
+    const { id, source } = item;
     const { dialog } = modal(`Prompt & settings · ${item.kind === "video" ? "Video" : "Image"} ${index + 1}`, "sml-editor");
     const form = el("form", { className: "sml-form" });
     const message = el("output", { role: "status", textContent: "Loading…" });
@@ -279,13 +324,86 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
       }
       message.remove();
       form.append(actionStatus);
-      autoSave(dialog, form, inputs, async (value) => {
+      const edits = autoSave(dialog, form, inputs, async (value) => {
         await request(`${endpoint}/${id}`, "PATCH", { action: "generation", value });
         if (item?.id === id) {
           item.has_generation = [...inputs.values()].some((input) => input.value);
           generationDetails.classList.toggle("sml-has-generation", item.has_generation);
         }
       });
+      const sourceInfo = el("output", { role: "status", className: "sml-muted", textContent: source });
+      const preview = el("section", { className: "sml-import-preview" });
+      const sourcePath = endpoint + "/" + id;
+      const inspect = (options) => {
+        preview.replaceChildren();
+        options.forEach((values, index) => {
+          const content = el("details", {}, el("summary", { textContent: "Preview " + (index + 1) }),
+            el("pre", { textContent: Object.entries(values)
+              .map(([field, text]) => field.replaceAll("_", " ") + "\n" + text).join("\n\n") }));
+          for (const [field, input] of inputs) {
+            if (typeof values[field] !== "string") continue;
+            content.append(button("Use " + field.replaceAll("_", " "), () => {
+              if (input.value !== values[field] && (input.value || manual.has(field)) &&
+                  !window.confirm("Replace this field with the previewed text?")) return;
+              input.value = values[field];
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+            }));
+          }
+          preview.append(content);
+        });
+      };
+      const manual = new Set();
+      const file = el("input", { type: "file", accept: ".json,application/json", hidden: true });
+      file.onchange = async () => {
+        const picked = file.files[0];
+        file.value = "";
+        if (!picked) return;
+        try {
+          if (picked.size > 1048576) throw new Error("JSON must be 1 MiB or smaller.");
+          const data = await request(sourcePath + "/inspect", "POST", picked);
+          if (dialog.open) inspect(data.candidates);
+        } catch (error) { actionStatus.textContent = error.message; }
+      };
+      const actions = el("div", { className: "sml-actions" }, file, button("Import JSON…", () => file.click()));
+      form.prepend(sourceInfo, actions, preview);
+      if (source === "civitai") {
+        const link = el("input", { type: "url", placeholder: "https://civitai.com/images/…", "aria-label": "Civitai image link" });
+        const fetchMeta = button("Find metadata", async () => {
+          if (fetchMeta.disabled) return;
+          fetchMeta.disabled = true;
+          if (!await edits.flush() || !dialog.open) { fetchMeta.disabled = false; return; }
+          actionStatus.textContent = "Looking for this exact example…";
+          try {
+            const result = await request(sourcePath + "/recover", "POST", { link: link.value.trim(), retry: !!link.value || tried });
+            tried = true;
+            if (!dialog.open) return;
+            actionStatus.textContent = result.status;
+            const updated = await request(sourcePath + "/sources");
+            const latest = updated.automatic;
+            sourceInfo.textContent = [updated.source, "ID " + updated.remote_id, updated.date].filter(Boolean).join(" · ");
+            if (dialog.open) inspect([latest]);
+            if (item?.id === id && Object.values(latest).some(Boolean)) {
+              item.has_generation = true;
+              generationDetails.classList.add("sml-has-generation");
+            }
+          } catch (error) {
+            if (dialog.open) actionStatus.textContent = error.message;
+          } finally {
+            tried = true;
+            fetchMeta.textContent = "Retry metadata";
+            fetchMeta.disabled = false;
+          }
+        });
+        let tried = false;
+        actions.append(link, fetchMeta);
+      }
+      const sources = await request(sourcePath + "/sources");
+      if (!dialog.open) return;
+      for (const name of sources.manual) manual.add(name);
+      sourceInfo.textContent = [sources.source, sources.remote_id && "ID " + sources.remote_id, sources.date,
+        manual.size && "Edited locally · " + [...manual].join(", ")].filter(Boolean).join(" · ");
+      if (sources.candidates?.length > 1) inspect(sources.candidates);
+      else if (manual.size && Object.keys(sources.automatic ?? {}).length) inspect([sources.automatic]);
     } catch (error) { message.textContent = error.message; }
   }
 
@@ -364,5 +482,12 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
     }
   }
 
-  return { root, refresh, keyboard, toggleFull, dispose: () => { generation++; selection++; stopPlayback(); } };
+  return { root, refresh, keyboard, toggleFull, dispose: () => {
+    visibility.disconnect();
+    document.removeEventListener("visibilitychange", onVisibility);
+    generation++;
+    selection++;
+    stopPlayback();
+    viewport.replaceChildren();
+  } };
 }

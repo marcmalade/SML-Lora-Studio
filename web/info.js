@@ -160,7 +160,7 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
     let polling;
     let pollVersion = 0;
     let currentJob;
-    const input = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp", multiple: true, hidden: true });
+    const input = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm", multiple: true, hidden: true });
     let replacement;
     const images = gallery({ key, status, add: () => chooseFiles(), replace: (mid) => chooseFiles(mid),
       onPromptsChange: replaceCard });
@@ -325,8 +325,18 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
         el("details", { className: "sml-details", open: more }, el("summary", { textContent: "Details" }),
           el("dl", { className: "sml-meta-grid" }, values.filter(([, value]) => value)
             .map(([label, value]) => cardField(label, value, label === "Description" || label === "Private notes" ? "sml-field-wide" : ""))))].filter(Boolean));
+      const local = card.user_overrides;
+      const privacy = (field, label) => button(label, async () => {
+        try {
+          const changed = await request(`/cards/${key}`, "PATCH", { [field]: !local[field] });
+          replaceCard(changed);
+          onChange?.();
+        } catch (error) { status(error.message); }
+      }, { "aria-pressed": String(Boolean(local[field])) });
       const menu = el("details", { className: "sml-popover" }, el("summary", { textContent: "Civitai" }),
         el("div", { className: "sml-tool-panel" },
+          privacy("sensitive", local.sensitive ? "Clear sensitive flag" : "Mark LoRA as sensitive"),
+          privacy("offline", local.offline ? "Allow network" : "Keep offline"),
           card.present ? button("Look up by SHA-256", () => start({ method: "hash" })) : null,
           button("Link manually", () => syncOptions(card, start)),
           remote.version_id ? button("Refresh", () => start({ method: "refresh" })) : null,

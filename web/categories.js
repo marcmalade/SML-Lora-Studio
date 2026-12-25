@@ -56,7 +56,7 @@ function createCategory(initial, onCreate) {
 
 const openMenus = new WeakMap();
 
-export function categoryMenu(trigger, names, selection, { onChange, onApply, onCreate, onDelete }) {
+export function categoryMenu(trigger, names, selection, { onChange, onApply, onCreate, onDelete, batch = false }) {
   const open = openMenus.get(trigger);
   if (open?.matches(":popover-open")) {
     open.hidePopover();
@@ -73,10 +73,11 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
     onChange?.();
     search.focus();
   }, { "aria-label": "Clear category selections", className: "sml-text-button" });
+  const remove = batch ? el("input", { type: "checkbox" }) : null;
   const apply = onApply ? button("Apply", async () => {
     apply.disabled = true;
     try {
-      await onApply(selection);
+      await onApply(new Set(selection), remove?.checked);
       if (panel.matches(":popover-open")) panel.hidePopover();
     } catch (error) {
       errorLine.textContent = error.message;
@@ -88,6 +89,7 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
     trigger.focus({ preventScroll: true });
     createCategory(search.value, onCreate);
   }, { className: "sml-category-menu-new" });
+  if (batch) panel.append(el("span", { textContent: trigger.title }), el("label", { className: "sml-check" }, remove, "Remove from selected LoRAs"));
   panel.append(search, choices, el("div", { className: "sml-family-status" }, status, clear, apply), errorLine, add);
 
   function updateStatus() {
@@ -287,4 +289,39 @@ export function assignCategoryBatch(name, cards, existing, onSave, { unassignedO
     el("div", { className: "sml-actions" }, button("Cancel", () => dialog.close()), save));
   render();
   (name ? search : categoryButton).focus();
+}
+
+export function categorizeSelection(trigger, ids, hidden, existing, onSave) {
+  const destinations = new Set();
+  const names = new Set(existing);
+  let busy = false;
+  function open() {
+    categoryMenu(trigger, names, destinations, {
+      batch: true,
+      onCreate(name) {
+        names.add(name);
+        destinations.add(name);
+        open();
+      },
+      async onApply(selection, remove) {
+        if (busy) return;
+        const chosen = [...selection];
+        if (!chosen.length) throw new Error("Choose at least one category.");
+        const action = remove ? "Remove " + chosen.join(", ") + " from" : "Add " + chosen.join(", ") + " to";
+        if ((hidden || remove) && !window.confirm(action + " " + ids.length + " selected LoRAs (" + hidden + " hidden by filters)?")) {
+          throw new Error("No changes applied.");
+        }
+        busy = true;
+        try {
+          const result = await request("/categories/assign", "POST", {
+            ids, categories: remove ? [] : chosen, remove: remove ? chosen : [],
+          });
+          await onSave(result.updated);
+        } finally {
+          busy = false;
+        }
+      },
+    });
+  }
+  open();
 }

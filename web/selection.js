@@ -1,7 +1,7 @@
 import { button, el } from "./ui.js";
 
 // One instance per library. A card may occur more than once in the display order.
-export function resultSelection(list) {
+export function resultSelection(list, onCategories) {
   const ids = new Set();
   const occurrences = new Map();
   const order = [];
@@ -13,13 +13,16 @@ export function resultSelection(list) {
     list.focus({ preventScroll: true });
     clearSelection();
   }, { "aria-label": "Clear selection", title: "Clear selection, including filtered cards" });
-  const bar = el("div", { className: "sml-selection", role: "group", "aria-label": "Library selection" }, count, all, clear);
+  const categories = button("Categories", event => onCategories(event.currentTarget, [...ids], ids.size - visibleCount),
+    { hidden: true, "aria-label": "Categories for selection", "aria-expanded": "false" });
+  const bar = el("div", { className: "sml-selection", role: "group", "aria-label": "Library selection" }, count, all, categories, clear);
 
   function update() {
     const hidden = ids.size - visibleCount;
     count.textContent = ids.size ? `${ids.size} selected` + (hidden ? ` · ${hidden} hidden` : "") : "";
     all.disabled = !occurrences.size;
     clear.hidden = !ids.size;
+    categories.hidden = !ids.size || !onCategories;
   }
 
   function paint(row, checked) {

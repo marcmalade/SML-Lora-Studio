@@ -1,5 +1,7 @@
 """Catalogue local et résolution des noms reconnus par ComfyUI."""
 
+from . import policy
+
 import hashlib
 import json
 import re
@@ -16,7 +18,7 @@ PROMPT_FIELDS = {"default_prompt", "default_negative_prompt"}
 TEXT_FIELDS = PROMPT_FIELDS | {
     "name", "display_name", "version", "author", "category", "description", "notes",
 }
-FIELDS = TEXT_FIELDS | {"categories", "type", "origin", "triggers", "strength", "tags", "favorite"}
+FIELDS = TEXT_FIELDS | {"categories", "sensitive", "offline", "type", "origin", "triggers", "strength", "tags", "favorite"}
 ID = re.compile(r"[a-f0-9]{32}\Z")
 KREA_CATEGORY = re.compile(r"krea[\s_-]*2(?:[\s_-]*turbo)?", re.IGNORECASE)
 DEFAULT_CATEGORIES = ("Artistic", "Characters", "NSFW", "Styles")
@@ -134,7 +136,7 @@ def require_category_name(value, maximum=120):
     return category_name(value)
 
 
-def valid_fields(data):
+def valid_fields(data, *, category_limit=2000):
     if not isinstance(data, dict) or data.keys() - FIELDS:
         raise ValueError("Invalid card fields.")
     for key, value in data.items():
@@ -144,7 +146,7 @@ def valid_fields(data):
         if key in TEXT_FIELDS:
             valid = isinstance(value, str) and len(value) <= 65536
         elif key == "categories":
-            valid = isinstance(value, list) and len(value) <= 2000 and all(
+            valid = isinstance(value, list) and len(value) <= category_limit and all(
                 isinstance(item, str) and 1 <= len(item.strip()) <= 65536 for item in value)
         elif key in {"triggers", "tags"}:
             valid = isinstance(value, list) and len(value) <= 2000 and all(
@@ -154,7 +156,7 @@ def valid_fields(data):
             valid = isinstance(value, str) and len(value) <= 500 and bool(value.strip())
         elif key == "origin":
             valid = value in ORIGINS
-        elif key == "favorite":
+        elif key in ("favorite", "sensitive", "offline"):
             valid = type(value) is bool
         elif key == "strength":
             valid = type(value) in (float, int) and -100 <= value <= 100
@@ -256,13 +258,55 @@ class Catalog:
                                 raise ValueError("Unsupported catalog version.")
                             if "kind" not in {row[1] for row in conn.execute("PRAGMA table_info(media)")}:
                                 conn.execute("ALTER TABLE media ADD COLUMN kind TEXT NOT NULL DEFAULT 'image'")
+                            # Additive extension to v4, readable by the previous release.
+                            columns = {row[1] for row in conn.execute("PRAGMA table_info(media)")}
+                            if "details" not in columns:
+                                conn.execute("ALTER TABLE media ADD COLUMN details TEXT NOT NULL DEFAULT '{}'")
+                            conn.execute("CREATE TABLE IF NOT EXISTS studio_settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
                             conn.execute("""CREATE TABLE IF NOT EXISTS civitai_checks (
                                 lora_id TEXT PRIMARY KEY REFERENCES loras(id) ON DELETE CASCADE,
                                 fingerprint TEXT NOT NULL, checked_at REAL NOT NULL)""")
                     self._ready = True
         with self._open() as conn, conn:
             conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            policy.setup(conn, policy.enabled(conn))
             yield conn
+
+    def safe_mode(self):
+        with self.connection() as conn:
+            return policy.enabled(conn)
+
+    def recheckable(self):
+        with self.connection() as conn:
+            rows = conn.execute("SELECT id,user_overrides,remote_metadata FROM loras WHERE remote_metadata<>'{}'")
+            keys = []
+            for row in rows:
+                remote, local = json.loads(row["remote_metadata"]), json.loads(row["user_overrides"])
+                unknown_media = conn.execute("""SELECT 1 FROM media WHERE lora_id=? AND source='civitai'
+                    AND hidden=0 AND COALESCE(json_extract(details,'$.rating'),'unknown')='unknown' LIMIT 1""", (row["id"],)).fetchone()
+                if (remote.get("version_id") and not local.get("offline") and local.get("origin") != "Privé"
+                        and (policy.classification(remote, local) == "unknown"
+                             or (unknown_media and policy.classification(remote, local) == "allowed"))):
+                    keys.append(row["id"])
+            return keys
+
+    def set_safe_mode(self, value):
+        if type(value) is not bool:
+            raise ValueError("SFW must be a boolean.")
+        with self.connection(write=True) as conn:
+            conn.execute("INSERT OR REPLACE INTO studio_settings VALUES ('sfw',?)", ("1" if value else "0",))
+        return {"sfw": value}
+
+    def visibility_status(self):
+        with self.connection() as conn:
+            if not policy.enabled(conn):
+                return {"sfw": False}
+            groups = {"unknown": 0, "restricted": 0}
+            for row in conn.execute("""SELECT remote_metadata,user_overrides FROM loras
+                                       WHERE id NOT IN (SELECT id FROM allowed_cards)"""):
+                label = policy.classification(json.loads(row["remote_metadata"]), json.loads(row["user_overrides"]))
+                groups[label if label in groups else "unknown"] += 1
+            return {"sfw": True, **groups}
 
     @contextmanager
     def _open(self):
@@ -327,7 +371,7 @@ class Catalog:
 
     @staticmethod
     def row(conn, key):
-        row = conn.execute("SELECT * FROM loras WHERE id=?", (key,)).fetchone()
+        row = conn.execute("SELECT * FROM allowed_cards WHERE id=?", (key,)).fetchone()
         if row is None:
             raise KeyError("LoRA card not found.")
         return row
@@ -358,26 +402,34 @@ class Catalog:
             if view == "stack":
                 # Stack labels need neither gallery queries nor the full card payload.
                 labels = []
-                for row in conn.execute("SELECT * FROM loras"):
+                for row in conn.execute("SELECT * FROM allowed_cards"):
                     card = self.card(row)
                     labels.append({"id": card["id"], "file": card["file"], "present": card["present"],
                                    "data": {k: card["data"][k] for k in ("name", "display_name", "category")
                                             if k in card["data"]}})
                 return labels
-            rows = conn.execute("""SELECT loras.*, (SELECT COUNT(*) FROM media WHERE lora_id=loras.id
-                AND hidden=0) AS image_count, EXISTS(SELECT 1 FROM media WHERE lora_id=loras.id
+            safe = policy.enabled(conn)
+            rows = conn.execute("""SELECT loras.*, (SELECT COUNT(*) FROM allowed_media WHERE lora_id=loras.id
+                AND hidden=0) AS image_count, EXISTS(SELECT 1 FROM allowed_media WHERE lora_id=loras.id
                 AND source='local' AND hidden=0) AS local_media, COALESCE(
-                (SELECT id FROM media WHERE lora_id=loras.id AND id=loras.cover
+                (SELECT id FROM allowed_media WHERE lora_id=loras.id AND id=loras.cover
                     AND hidden=0 AND thumbnail IS NOT NULL),
-                (SELECT id FROM media WHERE lora_id=loras.id AND hidden=0
+                (SELECT id FROM allowed_media WHERE lora_id=loras.id AND hidden=0
                     AND thumbnail IS NOT NULL ORDER BY position,id LIMIT 1), '') AS tile
-                FROM loras""").fetchall()
+                FROM allowed_cards AS loras""").fetchall()
         cards = []
         for row in rows:
             card = self.card(row, row["local_media"])
+            if safe:
+                card["cover"] = row["tile"] or None
             card.pop("user_overrides")
             card.pop("remote_metadata")
             prompts = [card["data"].pop(key, "") for key in PROMPT_FIELDS]
+            if safe:
+                card["cover"] = row["tile"] or None
+                card["data"].pop("description", None)
+                card["data"].pop("notes", None)
+                card["data"].pop("triggers", None)
             if view == "library":
                 for key in ("notes", "description", "triggers", "version"):
                     card["data"].pop(key, None)
@@ -389,14 +441,25 @@ class Catalog:
     def get(self, key):
         with self.connection() as conn:
             row = self.row(conn, key)
-            count, local = conn.execute("""SELECT COUNT(*),SUM(source='local') FROM media
+            count, local = conn.execute("""SELECT COUNT(*),SUM(source='local') FROM allowed_media
                 WHERE lora_id=? AND hidden=0""", (key,)).fetchone()
-        return self.card(row, local) | file_details(row) | {
+            card = self.card(row, local)
+            if policy.enabled(conn):
+                if not conn.execute("SELECT 1 FROM allowed_media WHERE id=? AND lora_id=? AND hidden=0", (card["cover"], key)).fetchone():
+                    card["cover"] = None
+                if card["remote_metadata"]:
+                    for field in ("description", "notes", "triggers", *PROMPT_FIELDS):
+                        if field not in card["user_overrides"]:
+                            card["data"].pop(field, None)
+                        card["remote_metadata"].pop(field, None)
+        return card | file_details(row) | {
             "image_count": min(GALLERY_LIMIT, count), "local_images": local or 0,
             "archived_images": max(0, count - GALLERY_LIMIT),
         }
 
     def unmatched_files(self):
+        if self.safe_mode():
+            return []
         self.scan()
         with self.connection() as conn:
             rows = conn.execute("""SELECT loras.id, loras.fingerprint, user_overrides, remote_metadata
@@ -404,7 +467,7 @@ class Catalog:
                 AND loras.fingerprint=civitai_checks.fingerprint WHERE present=1
                 AND (checked_at IS NULL OR checked_at<?) ORDER BY loras.path""", (time.time() - 7 * 86400,))
             return [(row["id"], row["fingerprint"]) for row in rows
-                    if json.loads(row["user_overrides"]).get("origin") != "Privé"
+                    if not json.loads(row["user_overrides"]).get("offline") and json.loads(row["user_overrides"]).get("origin") != "Privé"
                     and not json.loads(row["remote_metadata"]).get("version_id")]
 
     def mark_civitai_checked(self, key, fingerprint):
@@ -415,10 +478,11 @@ class Catalog:
     def get_by_path(self, name):
         self.scan()
         with self.connection() as conn:
-            row = conn.execute("SELECT * FROM loras WHERE path=?", (file_name(name),)).fetchone()
+            row = conn.execute("SELECT * FROM allowed_cards WHERE path=?", (file_name(name),)).fetchone()
             if row is None:
                 raise KeyError("LoRA file not found in the catalog.")
-            return self.card(row)
+            key = row["id"]
+        return self.get(key)
 
     def edit(self, key, data):
         data = valid_fields(data)
@@ -434,12 +498,18 @@ class Catalog:
                     merged.pop(field, None)
                 else:
                     merged[field] = value
-            save_category_names(conn, card_categories(merged, json.loads(row["remote_metadata"])))
+            remote = json.loads(row["remote_metadata"])
+            if policy.enabled(conn) and policy.classification(remote, merged) != "allowed":
+                raise ValueError("Turn off SFW before restricting this card.")
+            save_category_names(conn, card_categories(merged, remote))
             conn.execute("UPDATE loras SET user_overrides=?,updated=? WHERE id=?", (dump(merged), now(), key))
         return self.get(key)
 
     def categories(self):
         with self.connection() as conn:
+            if policy.enabled(conn):
+                return sorted({name for row in conn.execute("SELECT * FROM allowed_cards")
+                               for name in self.card(row)["data"]["categories"]}, key=str.casefold)
             return read_category_names(conn)
 
     def create_category(self, category):
@@ -452,6 +522,8 @@ class Catalog:
         name = require_category_name(category, maximum=65536)
         orphaned = 0
         with self.connection(write=True) as conn:
+            if policy.enabled(conn):
+                raise ValueError("Global deletion is locked in SFW mode.")
             conn.execute("DELETE FROM categories WHERE name=?", (name,))
             updated = now()
             rows = conn.execute("SELECT id, user_overrides, remote_metadata FROM loras").fetchall()
@@ -492,6 +564,8 @@ class Catalog:
                 current = card_categories(overrides, json.loads(row["remote_metadata"]))
                 names = list(dict.fromkeys([name for name in current if name not in removals] + additions))
                 if names != current:
+                    if len(names) > 2000 and len(names) >= len(current):
+                        raise ValueError("A LoRA can have up to 2,000 categories. Remove categories first.")
                     set_categories(overrides, names)
                     changes.append((dump(overrides), key))
             if changes:
@@ -507,7 +581,7 @@ class Catalog:
             source = self.row(conn, key)
             if source["present"]:
                 raise ValueError("Only cards with missing files can be relinked.")
-            row = conn.execute("SELECT * FROM loras WHERE path=? AND present=1", (name,)).fetchone()
+            row = conn.execute("SELECT * FROM allowed_cards WHERE path=? AND present=1", (name,)).fetchone()
             if row is None:
                 raise ValueError("Replacement file not found.")
             references = conn.execute("SELECT 1 FROM media WHERE lora_id=?", (row["id"],)).fetchone()
@@ -554,6 +628,8 @@ class Catalog:
 
     def presets(self):
         with self.connection() as conn:
+            if policy.enabled(conn):
+                return []
             return [{"name": row["name"], "stack": json.loads(row["stack"])}
                     for row in conn.execute("SELECT * FROM presets ORDER BY name COLLATE NOCASE")]
 
@@ -562,9 +638,13 @@ class Catalog:
             raise ValueError("Preset names must contain 1 to 120 characters.")
         stack = parse_stack(stack)
         with self.connection(write=True) as conn:
+            if policy.enabled(conn):
+                raise ValueError("Presets are locked in SFW mode.")
             conn.execute("INSERT OR REPLACE INTO presets VALUES (?,?)", (name.strip(), dump(stack)))
         return self.presets()
 
     def delete_preset(self, name):
         with self.connection(write=True) as conn:
+            if policy.enabled(conn):
+                raise ValueError("Presets are locked in SFW mode.")
             conn.execute("DELETE FROM presets WHERE name=?", (name,))

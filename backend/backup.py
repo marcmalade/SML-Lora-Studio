@@ -3,8 +3,13 @@
 import hashlib
 import json
 import uuid
+import os
+import tempfile
+from pathlib import Path
+from contextlib import contextmanager
 from zipfile import ZIP_STORED, BadZipFile, ZipFile
 
+from . import policy
 from .catalog import (
     FIELDS,
     ID,
@@ -18,10 +23,11 @@ from .catalog import (
     save_category_names,
     valid_fields,
 )
-from .civitai import API_HOSTS, allowed, image_key, number
-from .media import IMAGE_CONTENT_TYPES, MAX_IMAGE, VIDEO_CONTENT_TYPES, generation_data
+from .civitai import API_HOSTS, IMAGE_HOSTS, allowed, image_key, number
+from .media import Media, IMAGE_CONTENT_TYPES, MAX_IMAGE, VIDEO_CONTENT_TYPES, generation_data
 
-MANIFEST_LIMIT = 32 * 1024 * 1024
+MANIFEST_LIMIT = 128 * 1024 * 1024
+MEMBER_LIMIT = 350_000
 PACK_LIMIT = 32 * 1024 * 1024 * 1024
 
 
@@ -32,6 +38,7 @@ def snapshot(catalog):
         galleries = {model["id"]: [] for model in models}
         for row in conn.execute("SELECT * FROM media ORDER BY lora_id,position,id"):
             entry = dict(row)
+            entry["details"] = json.loads(entry["details"])
             entry["generation"] = json.loads(entry["generation"])
             entry["remote_generation"] = json.loads(entry["remote_generation"])
             galleries[entry["lora_id"]].append(entry)
@@ -45,24 +52,67 @@ def snapshot(catalog):
     return {"format": "seventh-moon-lora-studio", "version": 1, "loras": models, "presets": presets, "categories": categories}
 
 
+def check_structure(manifest):
+    # Bound allocations on arrays of tiny values as well as total encoded bytes.
+    if manifest.count(b"{") + manifest.count(b"[") > 2_000_000 or manifest.count(b",") > 8_000_000:
+        raise ValueError("The backup exceeds the manifest complexity budget.")
+
+
 def serialize(catalog, media, target=None):
-    data = snapshot(catalog)
-    manifest = dump(data).encode("utf-8")
-    if len(manifest) > MANIFEST_LIMIT:
-        raise ValueError("The catalog exceeds the manifest size limit.")
+    # Keep the v1 envelope. Bound the encoded buffer while reading one gallery at a time.
+    catalog.scan()
+    manifest = bytearray()
+    required, blobs = set(), set()
+
+    def append(value):
+        chunk = value.encode("utf-8")
+        if len(manifest) + len(chunk) > MANIFEST_LIMIT:
+            raise ValueError("The catalog exceeds the manifest size limit.")
+        manifest.extend(chunk)
+
+    with catalog.connection() as conn:
+        if policy.enabled(conn):
+            raise ValueError("Turn off SFW before exporting a full library.")
+        header = {"format": "seventh-moon-lora-studio", "version": 1}
+        append(dump(header)[:-1] + ',"loras":[')
+        for index, row in enumerate(conn.execute("SELECT * FROM loras ORDER BY path")):
+            model = catalog.card(row)
+            model.pop("data")
+            model.pop("present")
+            append(("," if index else "") + dump(model)[:-1] + ',"media":[')
+            for position, item in enumerate(conn.execute(
+                    "SELECT * FROM media WHERE lora_id=? ORDER BY position,id", (row["id"],))):
+                entry = dict(item)
+                for field in ("generation", "remote_generation", "details"):
+                    entry[field] = json.loads(entry[field])
+                append(("," if position else "") + dump(entry))
+                if target is not None:
+                    if entry["source"] == "local" and not entry["hidden"]:
+                        required.add(entry["original"])
+                    blobs.update(entry[k] for k in ("original", "thumbnail") if entry[k])
+            append("]}")
+        append('],"presets":[')
+        for index, row in enumerate(conn.execute("SELECT * FROM presets ORDER BY name")):
+            append(("," if index else "") + dump({"name": row["name"], "stack": json.loads(row["stack"])}))
+        append('],"categories":[')
+        for index, row in enumerate(conn.execute("SELECT name FROM categories ORDER BY name COLLATE NOCASE")):
+            append(("," if index else "") + dump(row["name"]))
+        append("]}")
+    check_structure(manifest)
     if target is None:
-        return manifest
-    entries = [entry for model in data["loras"] for entry in model["media"]]
-    required = {entry["original"] for entry in entries if entry["source"] == "local" and not entry["hidden"]}
-    blobs = {entry[field] for entry in entries for field in ("original", "thumbnail") if entry[field]}
+        return bytes(manifest)
+    if len(blobs) + 1 > MEMBER_LIMIT:
+        raise ValueError("Too many files in backup.")
     paths = {blob: media.path(blob) for blob in sorted(blobs)}
     if any(not blob or not paths[blob].is_file() for blob in required):
         raise ValueError("ZIP export stopped: at least one original from the local gallery is missing. "
                          "Recover or replace it first, or export JSON for catalog metadata only.")
+    if any(path.stat().st_size > MAX_IMAGE for path in paths.values() if path.is_file()):
+        raise ValueError("Media file exceeds the import limit.")
     if sum(path.stat().st_size for path in paths.values() if path.is_file()) + len(manifest) > PACK_LIMIT:
         raise ValueError("The backup exceeds 32 GiB.")
     with ZipFile(target, "w", compression=ZIP_STORED) as archive:
-        archive.writestr("catalog.json", manifest)
+        archive.writestr("catalog.json", bytes(manifest))
         for blob, path in paths.items():
             if blob in required or path.is_file():
                 try:
@@ -83,13 +133,49 @@ def same_media(entry, item, source, normalized):
         return False
     if source == "local":
         return entry["original"] == item["original"]
+    if item["remote_id"] and entry["remote_id"]:
+        return item["remote_id"] == entry["remote_id"]
     return ((item["remote_id"] and item["remote_id"] == entry["remote_id"]) or
             (normalized and entry["url"] and normalized == image_key(entry["url"])))
 
 
+@contextmanager
+def install(catalog, media, staged, blobs):
+    promoted = []
+    try:
+        with catalog.connection(write=True) as conn:
+            if policy.enabled(conn):
+                raise ValueError("Turn off SFW before restoring a full catalog.")
+            yield conn
+            used = {value for row in conn.execute("SELECT original,thumbnail FROM media")
+                    for value in row if value in blobs}
+            for blob in used:
+                target = media.path(blob)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if not target.exists():
+                    os.replace(staged.path(blob), target)
+                    promoted.append(target)
+    except BaseException:
+        for path in promoted:
+            path.unlink(missing_ok=True)
+        raise
+
+
 def restore_data(catalog, media, raw, archive=None):
+    catalog.directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=catalog.directory) as directory:
+        staged = Media(catalog)
+        staged.directory = Path(directory)
+        return _restore(catalog, media, raw, archive, staged)
+
+
+def _restore(catalog, media, raw, archive, staged):
     if len(raw) > MANIFEST_LIMIT:
         raise ValueError("Backup manifest is too large.")
+    if archive and (len(archive.infolist()) > MEMBER_LIMIT or len(set(archive.namelist())) != len(archive.infolist())
+                    or sum(member.file_size for member in archive.infolist()) > PACK_LIMIT):
+        raise ValueError("Duplicate members or oversized backup.")
+    check_structure(raw)
     data = json.loads(raw)
     if (not isinstance(data, dict) or data.get("format") != "seventh-moon-lora-studio" or
             data.get("version") != 1 or not isinstance(data.get("loras"), list) or
@@ -101,6 +187,7 @@ def restore_data(catalog, media, raw, archive=None):
     category_names = [require_category_name(name, maximum=65536) for name in categories]
     available = set(archive.namelist()) if archive else set()
     restored = set()
+    posters = {}
 
     def restore_blob(blob, video=False):
         if blob is None:
@@ -108,7 +195,11 @@ def restore_data(catalog, media, raw, archive=None):
         path = media.path(blob)
         if path.suffix not in (VIDEO_CONTENT_TYPES if video else IMAGE_CONTENT_TYPES):
             raise ValueError("Media format does not match the backup manifest.")
-        if blob in restored or path.is_file():
+        if blob in restored:
+            return blob
+        if path.is_file():
+            if path.stat().st_size > MAX_IMAGE or hashlib.sha256(path.read_bytes()).hexdigest() != blob.split(".")[0]:
+                raise ValueError("Existing media file does not match its reference.")
             return blob
         member = "media/" + blob
         if member not in available:
@@ -120,22 +211,32 @@ def restore_data(catalog, media, raw, archive=None):
             content = stream.read(MAX_IMAGE + 1)
         if hashlib.sha256(content).hexdigest() != blob.split(".")[0]:
             raise ValueError("Media hash in backup does not match.")
-        original = media.store_video(content) if video else media.decode(content)[0]
+        if video:
+            original = staged.store_video(content)
+        else:
+            original, preview = staged.decode(content)
+            posters[original] = preview
         if original != blob:
             raise ValueError("Media format does not match the backup manifest.")
         restored.add(blob)
         return blob
 
+    # Older batch edits could persist >2,000 memberships. Keep them recoverable.
     models = []
     missing_local = 0
     for model in data["loras"]:
         old_id = identifier(model["id"])
         name = file_name(model["file"])
-        overrides = valid_fields(model["user_overrides"])
+        overrides = valid_fields(model["user_overrides"], category_limit=65536)
         remote = model["remote_metadata"]
         if not isinstance(remote, dict):
             raise ValueError("Invalid Civitai metadata in backup.")
-        safe_remote = valid_fields({k: v for k, v in remote.items() if k in FIELDS})
+        safe_remote = valid_fields({k: v for k, v in remote.items() if k in FIELDS}, category_limit=65536)
+        if remote.get("red") is True:
+            safe_remote["red"] = True
+        for field in ("version_rating", "model_rating"):
+            if remote.get(field) in ("safe", "mature", "unknown"):
+                safe_remote[field] = remote[field]
         if remote.get("extended") is True:
             safe_remote["extended"] = True
         for field in ("version_id", "model_id"):
@@ -145,7 +246,9 @@ def restore_data(catalog, media, raw, archive=None):
             if isinstance(remote.get(field), str):
                 safe_remote[field] = remote[field][:500]
         if remote.get("url"):
-            allowed(remote["url"], API_HOSTS)
+            parts = allowed(remote["url"], API_HOSTS | {"civitai.red", "www.civitai.red"})
+            if parts.hostname.endswith(".red"):
+                safe_remote["red"] = True
             safe_remote["url"] = remote["url"]
         if not isinstance(model["media"], list):
             raise ValueError("Invalid gallery in backup.")
@@ -156,31 +259,55 @@ def restore_data(catalog, media, raw, archive=None):
             kind = item.get("kind", "image")
             if source not in ("local", "civitai") or not isinstance(item["caption"], str):
                 raise ValueError("Invalid gallery entry in backup.")
-            if kind not in ("image", "video") or (kind == "video" and source != "civitai"):
+            if kind not in ("image", "video"):
                 raise ValueError("Invalid media type in backup.")
             original = restore_blob(item["original"], video=kind == "video")
             if source == "local" and not original:
-                if archive is not None and item["hidden"] != 1:
+                if item["hidden"] != 1:
                     missing_local += 1
-                continue
+                # Preserve annotations by content digest without exposing a broken local slot.
+                if not item["original"]:
+                    continue
+                original = item["original"]
             thumb = restore_blob(item["thumbnail"])
-            if not thumb and kind == "image":
+            details = item.get("details", {})
+            if not isinstance(details, dict) or len(dump(details)) > 262144:
+                raise ValueError("Invalid media provenance.")
+            if any(field in details and type(details[field]) is not bool
+                   for field in ("animated", "sensitive", "red", "awaiting_original")):
+                raise ValueError("Invalid media flags.")
+            if any(name in details and not isinstance(details[name], str)
+                   for name in ("provenance", "state", "date", "rating", "version", "poster")):
+                raise ValueError("Invalid media provenance fields.")
+            if "checked" in details and type(details["checked"]) not in (int, float):
+                raise ValueError("Invalid lookup timestamp.")
+            if details.get("poster"):
+                allowed(details["poster"], IMAGE_HOSTS)
+            unavailable = source == "local" and original not in restored and not media.path(original).is_file()
+            if unavailable:
+                details["awaiting_original"] = True
+                thumb = None
+            else:
+                details.pop("awaiting_original", None)
+            if details.get("animated") and not thumb:
+                thumb = posters.get(original)
+            if not unavailable and not thumb and kind == "image" and not details.get("animated"):
                 thumb = original
             url = item["url"] if source == "civitai" else None
             normalized = image_key(url) if url else None
-            entries.append({"id": media_id, "source": source, "kind": kind, "caption": item["caption"][:16384],
+            entries.append({"id": media_id, "source": source, "details": details, "kind": kind, "caption": item["caption"][:16384],
                             "original": original, "thumbnail": thumb, "url": url,
                             "remote_id": number(item["remote_id"]), "normalized": normalized,
                             "scope": item["scope"] if item["scope"] in ("version", "extended") else None,
-                            "attribution": str(item["attribution"] or "")[:500], "hidden": int(item["hidden"] == 1),
+                            "attribution": str(item["attribution"] or "")[:500], "hidden": int(unavailable or (item["hidden"] == 1 and not item.get("details", {}).get("awaiting_original"))),
                             "generation": generation_data(item.get("generation", {}), keep_empty=True),
-                            "remote_generation": generation_data(item.get("remote_generation", {})) if source == "civitai" else {}})
+                            "remote_generation": generation_data(item.get("remote_generation", {}))})
         models.append((old_id, name, overrides, safe_remote, entries, model.get("cover")))
 
     catalog.scan()
     ids = {}
     file_count = 0
-    with catalog.connection(write=True) as conn:
+    with install(catalog, media, staged, restored) as conn:
         save_category_names(conn, category_names)
         for old_id, name, overrides, remote, entries, cover in models:
             row = conn.execute("SELECT * FROM loras WHERE id=? OR path=? ORDER BY (id=?) DESC LIMIT 1",
@@ -193,7 +320,8 @@ def restore_data(catalog, media, raw, archive=None):
                 if "category" in local or "categories" in local:
                     overrides = {field: value for field, value in overrides.items() if field not in {"category", "categories"}}
                 merged = overrides | local
-                remote = json.loads(row["remote_metadata"]) or remote
+                prior = json.loads(row["remote_metadata"])
+                remote = prior | {"red": True} if prior and remote.get("red") else prior or remote
                 conn.execute("UPDATE loras SET user_overrides=?,remote_metadata=?,updated=? WHERE id=?",
                              (dump(merged), dump(remote), now(), key))
             else:
@@ -210,6 +338,11 @@ def restore_data(catalog, media, raw, archive=None):
                 normalized = item.pop("normalized")
                 source = item.pop("source")
                 other = existing.get(media_id)
+                if other is not None and (other["source"] != source or
+                        (source == "local" and other["original"] != item["original"]) or
+                        (source == "civitai" and other["remote_id"] and item["remote_id"]
+                         and other["remote_id"] != item["remote_id"])):
+                    other = None
                 if other is None:
                     other = next((entry for entry in existing.values()
                                   if entry["id"] not in reserved and same_media(entry, item, source, normalized)), None)
@@ -217,10 +350,21 @@ def restore_data(catalog, media, raw, archive=None):
                 if other:
                     reserved.add(actual)
                     if other["hidden"]:
-                        continue
+                        prior = json.loads(other["details"])
+                        if not prior.get("awaiting_original") or item["hidden"] or other["original"] != item["original"]:
+                            continue
+                        prior.pop("awaiting_original")
+                        conn.execute("UPDATE media SET hidden=0,details=? WHERE id=?", (dump(prior), actual))
+                        other = dict(other) | {"details": dump(prior)}
+                        file_count += 1
                     present = other["generation"]
                     local_generation = json.loads(present) if isinstance(present, str) else present
                     generation = item["generation"] | local_generation
+                    old_details = json.loads(other["details"])
+                    details = item["details"] | old_details
+                    if item["details"].get("rating") == "mature" or item["details"].get("red"):
+                        details["rating"] = "mature"
+                    conn.execute("UPDATE media SET details=? WHERE id=?", (dump(details), actual))
                     previous_remote = other["remote_generation"]
                     remote_generation = item["remote_generation"] | (json.loads(previous_remote) if isinstance(previous_remote, str) else previous_remote)
                     kind = other["kind"]
@@ -243,7 +387,7 @@ def restore_data(catalog, media, raw, archive=None):
                     if conn.execute("SELECT 1 FROM media WHERE id=?", (actual,)).fetchone():
                         actual = uuid.uuid4().hex
                     media.insert(conn, key, actual, source, **item)
-                    file_count += 1
+                    file_count += int(not item["details"].get("awaiting_original"))
                 if media_id == cover and not item["hidden"]:
                     conn.execute("UPDATE loras SET cover=COALESCE(cover,?) WHERE id=?", (actual, key))
         for preset in data["presets"]:
@@ -266,6 +410,8 @@ def restore(catalog, media, source, zipped):
             with open(source, "rb") as stream:
                 return restore_data(catalog, media, stream.read(MANIFEST_LIMIT + 1))
         with ZipFile(source) as archive:
+            if len(archive.infolist()) > MEMBER_LIMIT or len(archive.namelist()) != len(set(archive.namelist())):
+                raise ValueError("Duplicate or too many ZIP members.")
             if sum(member.file_size for member in archive.infolist()) > PACK_LIMIT:
                 raise ValueError("Uncompressed backup exceeds 32 GiB.")
             with archive.open("catalog.json") as stream:

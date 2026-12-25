@@ -50,6 +50,8 @@ def _webp_dimensions(content):
 
 
 def identify(content):
+    if len(content) >= 14 and content.startswith((b"GIF87a", b"GIF89a")):
+        return "gif", struct.unpack_from("<HH", content, 6)
     if content.startswith(PNG_HEADER) and content.find(PNG_END, 33) >= 33:
         return "png", struct.unpack_from(">II", content, 16)
     if content.startswith(b"\xff\xd8"):

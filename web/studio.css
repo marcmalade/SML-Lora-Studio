@@ -230,7 +230,7 @@
 .sml-library-row {
   position: relative;
   display: grid;
-  grid-template: "check cover details actions add" / 26px 44px minmax(0, 1fr) auto auto;
+  grid-template: "check cover details actions add" / 26px var(--sml-cover, 44px) minmax(0, 1fr) auto auto;
   align-items: center;
   cursor: pointer;
   user-select: none;
@@ -297,7 +297,7 @@
 }
 @container (max-width: 590px) {
   .sml-library-row {
-    grid-template: "cover details add" "check actions add" / 44px minmax(0, 1fr) auto;
+    grid-template: "cover details add" "check actions add" / var(--sml-cover, 44px) minmax(0, 1fr) auto;
     gap: 1px 5px;
     padding: 3px 4px;
     contain-intrinsic-block-size: auto 83px;
@@ -310,7 +310,7 @@
   .sml-library-group > .sml-library-group { margin-inline-start: 3px; }
 }
 @container (max-width: 260px) {
-  .sml-library-row { grid-template: "cover details add" "check actions actions" / 44px minmax(0, 1fr) auto; }
+  .sml-library-row { grid-template: "cover details add" "check actions actions" / var(--sml-cover, 44px) minmax(0, 1fr) auto; }
   .sml-library-card-actions { justify-content: space-between; gap: 1px; }
   .sml-library-top > :is(button, details) { flex: auto; text-align: center; }
   .sml-library-top > input { flex-basis: 100%; }
@@ -337,7 +337,7 @@
 }
 @container (max-width: 290px) {
   .sml-library-cards:not(.sml-library-tiles) .sml-library-row:has(.sml-library-add-button:not(.sml-plus)) {
-    grid-template: "cover details details" "check actions add" / 44px minmax(0, 1fr) auto;
+    grid-template: "cover details details" "check actions add" / var(--sml-cover, 44px) minmax(0, 1fr) auto;
   }
 }
 .sml-category-dialog { width: min(680px, calc(100vw - 24px)); }
@@ -438,3 +438,24 @@
 @media (max-width: 360px) {
   .sml-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Keep the image box independent of the intrinsic size of the original. */
+.sml-library[data-cover-size="small"] { --sml-cover: 36px; --sml-tile: 146px; }
+.sml-library[data-cover-size="large"] { --sml-cover: 64px; --sml-tile: 240px; }
+.sml-library-tiles { grid-template-columns: repeat(auto-fill, minmax(min(var(--sml-tile,182px),100%),1fr)); }
+.sml-library-cards:not(.sml-library-tiles) .sml-list-cover {
+  width: var(--sml-cover,44px);
+  height: var(--sml-cover,44px);
+  max-width: 100%;
+}
+.sml-rail { height: calc(var(--sml-thumb-width,84px) * .6 + 8px); }
+.sml button.sml-thumb {
+  width: calc(var(--sml-thumb-width,84px) - 5px);
+  height: calc(var(--sml-thumb-width,84px) * .6);
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+}
+.sml-thumb img { height: 100%; min-width: 0; min-height: 0; }
+
+.sml-import-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28vh; overflow: auto; }
+.sml-gallery .sml-strip { max-width: 100%; }
+.sml .sml-library-row .sml-list-cover img, .sml .sml-thumb img { object-fit: contain; object-position: center; }

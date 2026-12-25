@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from aiohttp import web
 
 from . import backup
+from .generation import import_json, LIMIT
 from .civitai import Civitai, RemoteError, association
 from .media import MAX_IMAGE, MEDIA_CONTENT_TYPES, Media
 
@@ -57,6 +58,8 @@ def register(routes, catalog):
                         return web.json_response({"error": "Cross-origin request denied."}, status=403)
                     if method != "GET" and request.headers.get("X-SML-Studio") != "1":
                         return web.json_response({"error": "X-SML-Studio header required."}, status=403)
+                    if path.startswith("/backup/") and await asyncio.to_thread(catalog.safe_mode):
+                        raise ValueError("Full backups are locked while SFW mode is active.")
                     response = await handler(request)
                     if isinstance(response, web.StreamResponse):
                         return response
@@ -74,6 +77,44 @@ def register(routes, catalog):
             routes.route(method, "/sml-lora" + path)(handle)
             return handle
         return wrapper
+
+    @route("GET", "/policy")
+    async def preferences(request):
+        return await asyncio.to_thread(catalog.visibility_status)
+
+    @route("POST", "/policy")
+    async def set_preferences(request):
+        nonlocal auto_task
+        value = (await object_body(request)).get("sfw")
+        if type(value) is bool and value == await asyncio.to_thread(catalog.safe_mode):
+            return {"sfw": value}
+        result = await asyncio.to_thread(catalog.set_safe_mode, value)
+        if auto_task and not auto_task.done():
+            auto_task.cancel()
+        for job in jobs.values():
+            if job.state == "running":
+                job.cancelled.set()
+                if job.task:
+                    job.task.cancel()
+        return result
+
+    @route("POST", "/policy/recheck")
+    async def recheck(request):
+        if not await asyncio.to_thread(catalog.safe_mode):
+            raise ValueError("Enable SFW first.")
+        keys = await asyncio.to_thread(catalog.recheckable)
+        counts = {"remaining": len(keys), "classified": 0, "unavailable": 0}
+        async with network:
+            for key in keys[:20]:
+                try:
+                    if await civitai.reclassify(key):
+                        counts["classified"] += 1
+                except RemoteError as error:
+                    counts["unavailable"] += 1
+                    if error.status in (401, 403, 429):
+                        break
+        counts["remaining"] -= counts["classified"]
+        return counts
 
     @route("GET", "/catalog")
     async def cards(request):
@@ -97,7 +138,7 @@ def register(routes, catalog):
     async def assign_category(request):
         data = await object_body(request)
         if "categories" in data:
-            return await asyncio.to_thread(catalog.change_categories, data.get("ids"), data["categories"], [])
+            return await asyncio.to_thread(catalog.change_categories, data.get("ids"), data["categories"], data.get("remove", []))
         return await asyncio.to_thread(catalog.assign_category, data.get("ids"), data.get("category"))
 
     @route("POST", "/scan")
@@ -156,10 +197,32 @@ def register(routes, catalog):
     async def generation(request):
         return await asyncio.to_thread(media.generation, request.match_info["key"], request.match_info["mid"])
 
+    @route("GET", "/cards/{key}/media/{mid}/sources")
+    async def sources(request):
+        return await asyncio.to_thread(media.generation_sources, request.match_info["key"], request.match_info["mid"])
+
+    @route("POST", "/cards/{key}/media/{mid}/inspect")
+    async def inspect(request):
+        key, mid = request.match_info["key"], request.match_info["mid"]
+        await asyncio.to_thread(media.read, key, mid)
+        raw = bytearray()
+        async for part in request.content.iter_chunked(65536):
+            raw.extend(part)
+            if len(raw) > LIMIT:
+                raise ValueError("JSON must be 1 MiB or smaller.")
+        return {"candidates": await asyncio.to_thread(import_json, raw)}
+
+    @route("POST", "/cards/{key}/media/{mid}/recover")
+    async def recover(request):
+        key, mid = request.match_info["key"], request.match_info["mid"]
+        data = await object_body(request)
+        async with network:
+            return await civitai.recover(key, mid, data.get("link"), data.get("retry") is True)
+
     @route("GET", "/images/{mid}/{variant:original|thumbnail}")
     async def image(request):
         path = await asyncio.to_thread(media.file, request.match_info["mid"], request.match_info["variant"])
-        return web.FileResponse(path, headers={"Cache-Control": "private, no-cache",
+        return web.FileResponse(path, headers={"Cache-Control": "private, no-store",
                                                "Content-Type": MEDIA_CONTENT_TYPES[path.suffix],
                                                "Content-Security-Policy": "default-src 'none'; sandbox",
                                                "X-Content-Type-Options": "nosniff"})
@@ -233,6 +296,8 @@ def register(routes, catalog):
     @route("POST", "/civitai/auto")
     async def start_automatic(request):
         nonlocal auto_task
+        if await asyncio.to_thread(catalog.safe_mode):
+            return automatic
         data = await object_body(request)
         if (auto_task is None or auto_task.done()) and time.monotonic() >= retry_after:
             automatic.update(running=True, checked=0, total=0)
@@ -256,7 +321,10 @@ def register(routes, catalog):
     @route("POST", "/cards/{key}/civitai")
     async def start_job(request):
         key = request.match_info["key"]
-        await asyncio.to_thread(catalog.get, key)
+        card = await asyncio.to_thread(catalog.get, key)
+        overrides = card["user_overrides"]
+        if overrides.get("origin") == "Privé" or overrides.get("offline"):
+            raise ValueError("Remote access is disabled for this LoRA.")
         data = await object_body(request)
         action = data.get("method")
         if action not in ("url", "hash", "refresh", "offline"):

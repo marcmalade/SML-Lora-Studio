@@ -1,6 +1,6 @@
 import { resultSelection } from "./selection.js";
 import { openInfo } from "./info.js";
-import { assignCategoryBatch, categoryMenu, editCategory, editHiddenCategories, searchText as normalize } from "./categories.js";
+import { assignCategoryBatch, categorizeSelection, categoryMenu, editCategory, editHiddenCategories, searchText as normalize } from "./categories.js";
 import { baseModelName, baseModelSearch, baseModels } from "./civitai-models.js";
 import { automaticCivitaiEnabled, button, cardSource, categoryName, copy, display, el, formatFileDate,
   formatFileSize, imageUrl, modal, origins, request, select, setAutomaticCivitai, url, watchCivitai } from "./ui.js";
@@ -119,7 +119,13 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   const auto = el("input", { type: "checkbox", className: "sml-auto-lookup", checked: automaticCivitaiEnabled() });
   const list = el("div", { className: "sml-library-list", role: "region", tabIndex: 0,
     "aria-label": "LoRA results", "aria-keyshortcuts": "Control+A Meta+A" });
-  const selection = resultSelection(list);
+  const selection = resultSelection(list, choose ? null : (trigger, ids, hidden) => {
+    trigger.title = ids.length + " selected · " + hidden + " hidden";
+    categorizeSelection(trigger, ids, hidden, existingCategories, async (updated) => {
+      await reloadAfterEdit();
+      state.textContent = updated + " LoRAs updated.";
+    });
+  });
   const resultCount = el("span", { className: "sml-muted", role: "status", "aria-atomic": "true" });
   const state = el("output", { role: "status", className: "sml-status" });
   const progress = el("span", { className: "sml-muted" });
@@ -134,6 +140,15 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     render();
   }
   grouping.onchange = saveGrouping;
+  const previewSize = select([["small", "Small"], ["medium", "Medium"], ["large", "Large"]], "medium", "Cover size");
+  try { previewSize.value = localStorage.getItem("sml.coverSize") || "medium"; } catch { /* Default size. */ }
+  function sizeCovers() {
+    panel.dataset.coverSize = previewSize.value;
+  }
+  previewSize.onchange = () => {
+    try { localStorage.setItem("sml.coverSize", previewSize.value); } catch { /* Session only. */ }
+    sizeCovers();
+  };
   const layoutButtons = canUseTiles ? ["list", "tiles"].map((value) =>
     button(value === "list" ? "List" : "Tiles", () => {
       preferredLayout = layout = value;
@@ -185,10 +200,41 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     el("div", { className: "sml-filter-panel" }, familyFilter, origin,
       el("label", { className: "sml-check" }, favorites, "Favorites"),
       el("label", { className: "sml-check" }, withPrompt, "Has a prompt"), manageHidden, showHiddenOption));
+  const sfw = el("input", { type: "checkbox", disabled: true });
+  const recheck = button("Check unknown ratings", async () => {
+    if (!window.confirm("Check up to 20 previously linked versions by Civitai ID? Private and offline cards are skipped.")) return;
+    recheck.disabled = true;
+    try {
+      const result = await request("/policy/recheck", "POST", {});
+      await reloadAfterEdit();
+      state.textContent = result.classified + " checked · " + result.remaining + " unknown · " + result.unavailable + " unavailable";
+    } catch (error) { state.textContent = error.message; }
+    finally { recheck.disabled = false; }
+  });
+  const scope = el("span", { className: "sml-muted", role: "status" });
+  sfw.onchange = async () => {
+    sfw.disabled = true;
+    try {
+      if (document.querySelector("dialog.sml[open]") && !confirm("Changing SFW mode closes open Studio dialogs. Save any pending changes first. Continue?")) {
+        sfw.checked = !sfw.checked;
+        sfw.disabled = false;
+        return;
+      }
+      await request("/policy", "POST", { sfw: sfw.checked });
+      window.dispatchEvent(new CustomEvent("sml-policy", { detail: sfw.checked }));
+      try { localStorage.setItem("sml.policyRevision", String(Date.now())); } catch { /* Single tab */ }
+    } catch (error) {
+      sfw.checked = !sfw.checked;
+      state.textContent = error.message;
+      sfw.disabled = false;
+    }
+  };
   const tools = el("details", { className: "sml-popover" }, el("summary", { textContent: "Tools" }),
     el("div", { className: "sml-tool-panel" },
       el("label", { className: "sml-check", title: "Look up files by SHA-256. Cards explicitly set to Private are skipped." },
         auto, "Auto Civitai lookup"),
+      el("label", { className: "sml-check", title: "Shared by every Studio view on this server. Switching mode closes Studio detail windows." }, sfw, "SFW mode"),
+      recheck,
       button("Rescan files", async (event) => {
         const control = event.currentTarget;
         tools.open = false;
@@ -215,6 +261,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   const view = el("details", { className: "sml-popover" }, el("summary", { textContent: "View" }),
     el("div", { className: "sml-tool-panel" },
       el("label", {}, "Sort by", order), el("label", {}, "Grouping", grouping),
+      el("label", {}, "Cover size", previewSize),
       layoutButtons.length ? el("div", { className: "sml-library-layout", role: "group", "aria-label": "Library view" }, layoutButtons) : null));
   for (const control of [order, grouping, ...layoutButtons]) {
     control.addEventListener(control.tagName === "SELECT" ? "change" : "click", () => {
@@ -224,8 +271,28 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   }
   const panel = el("div", { className: "sml sml-library", lang: "en" },
     el("div", { className: "sml-library-top" }, search, filters, categoryFilter, view, tools, button("Backups", openBackups), expand),
-    el("div", { className: "sml-library-status" }, resultCount, selection.bar, progress, state, assignUnassigned),
+    el("div", { className: "sml-library-status" }, resultCount, scope, selection.bar, progress, state, assignUnassigned),
     list);
+  sizeCovers();
+  const refreshPolicy = () => {
+    list.replaceChildren();
+    cards = [];
+    selection.prune([]);
+    selection.resetResults();
+    selection.finishResults();
+    tools.open = false;
+    state.textContent = "Updating visibility…";
+    load();
+  };
+  panel.addEventListener("sml-visibility", refreshPolicy);
+  const poll = setInterval(async () => {
+    if (!root.isConnected) { clearInterval(poll); return; }
+    if (document.hidden || sfw.disabled) return;
+    try {
+      const current = await request("/policy");
+      if (current.sfw !== sfw.checked) window.dispatchEvent(new CustomEvent("sml-policy", { detail: current.sfw }));
+    } catch { /* Keep the last server policy until it can be read again. */ }
+  }, 10000);
   panel.addEventListener("keydown", selection.escape);
   panel.addEventListener("toggle", (event) => {
     if (event.target.open && event.target.matches("details.sml-popover")) {
@@ -291,6 +358,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     showHiddenOption.hidden = !availableCategories.some((name) => hiddenCategories.has(name));
     if (showHiddenOption.hidden) showHidden.checked = false;
     const visible = visibleCards();
+    selection.prune(visible);
     const families = new Set([...baseModels.map(familyValue), ...selectedFamilies, ...visible.map(({ model }) => familyValue(model))]);
     const unassigned = families.delete("unknown");
     familyOptions = [...families].sort(collator.compare).concat(unassigned ? ["unknown"] : []);
@@ -316,6 +384,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     return Promise.all([
       request(rescan ? "/scan?view=library" : "/catalog?view=library", rescan ? "POST" : "GET"),
       request("/categories"),
+      request("/policy").catch(() => null),
     ]);
   }
 
@@ -329,8 +398,22 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     const revision = ++loadRevision;
     if (!quiet) state.textContent = rescan ? "Scanning files…" : "Loading…";
     try {
-      const [response, categories] = await data;
+      const [response, categories, policy] = await data;
       if (revision !== loadRevision || !root.isConnected) return;
+      sfw.checked = policy?.sfw === true;
+      sfw.disabled = !policy;
+      scope.textContent = sfw.checked ? "SFW" : "";
+      scope.title = sfw.checked ? (policy.restricted ?? 0) + " restricted · " + (policy.unknown ?? 0) + " unknown" : "";
+      recheck.title = scope.title;
+      recheck.hidden = !sfw.checked;
+      auto.disabled = sfw.checked || !policy;
+      panel.querySelectorAll(".sml-library-top > button").forEach(control => {
+        if (control.textContent === "Backups") {
+          control.disabled = sfw.checked;
+          control.title = sfw.checked ? "Turn off SFW for full-library backups" : "";
+        }
+      });
+      auto.checked = !auto.disabled && automaticCivitaiEnabled();
       availableCategories = categories;
       cards = response.map((card) => {
         const data = card.data;
@@ -339,7 +422,6 @@ export function library(root, { choose, active, expanded = false, replacing = fa
           searchText: normalize([name, data.name, card.file, data.type, data.author,
           ...data.categories, ...(data.tags ?? [])].join(" ")) };
       });
-      selection.prune(cards);
       if (!quiet) state.textContent = "";
       refreshVisibility();
       sortCards();
@@ -349,7 +431,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   }
 
   function startLookup() {
-    if (lookup || !auto.checked || !root.isConnected) return;
+    if (lookup || auto.disabled || !auto.checked || !root.isConnected) return;
     lookup = watchCivitai(root, () => load(false, true), (job) => {
       progress.textContent = job.running && job.total ? `Civitai ${job.checked}/${job.total}` : "";
     }).finally(() => { lookup = null; progress.textContent = ""; });
@@ -561,7 +643,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
         try {
           const result = await request("/backup/" + (file.name.toLowerCase().endsWith(".zip") ? "zip" : "json"), "POST", file);
           await reloadAfterEdit();
-          const skipped = result.missing_local ? ` · ${result.missing_local} local examples skipped (original missing)` : "";
+          const skipped = result.missing_local ? ` · ${result.missing_local} originals missing · annotations retained for relinking` : "";
           const cardsRead = result.loras === 1 ? "1 card read" : `${result.loras} cards read`;
           const added = result.media === 1 ? "1 example added" : `${result.media} examples added`;
           status.textContent = `${cardsRead} · ${added}${skipped}`;
@@ -591,3 +673,14 @@ export function pickLoRA(choose, { replacing = false } = {}) {
     return success;
   } }).search.focus();
 }
+
+function policyChanged(event) {
+  for (const dialog of document.querySelectorAll("dialog.sml[open]")) dialog.close();
+  for (const view of document.querySelectorAll(".sml-library, .sml-node")) {
+    view.dispatchEvent(new CustomEvent("sml-visibility", { detail: event.detail }));
+  }
+}
+window.addEventListener("sml-policy", policyChanged);
+window.addEventListener("storage", event => {
+  if (event.key === "sml.policyRevision") request("/policy").then(data => policyChanged({ detail: data.sfw })).catch(() => {});
+});

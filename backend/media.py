@@ -16,15 +16,17 @@ from PIL import __version__ as pillow_version
 
 from .catalog import GALLERY_LIMIT, GALLERY_ORDER, dump, now
 from .image_headers import identify
+from .animation import animated, first_frame
+from .generation import png_candidates
 
 MAX_IMAGE = 48 * 1024 * 1024
 MAX_PIXELS = 64_000_000
-FORMATS = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
-IMAGE_CONTENT_TYPES = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+FORMATS = {"GIF": "gif", "JPEG": "jpg", "PNG": "png", "WEBP": "webp"}
+IMAGE_CONTENT_TYPES = {".gif": "image/gif", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
 VIDEO_CONTENT_TYPES = {".mp4": "video/mp4", ".webm": "video/webm"}
 MEDIA_CONTENT_TYPES = IMAGE_CONTENT_TYPES | VIDEO_CONTENT_TYPES
 CAN_RENDER_THUMBNAILS = Version(pillow_version) >= Version("13.0.0")
-BLOB = re.compile(r"[a-f0-9]{64}\.(jpg|png|webp|mp4|webm)\Z")
+BLOB = re.compile(r"[a-f0-9]{64}\.(jpg|png|webp|gif|mp4|webm)\Z")
 GENERATION_FIELDS = ("prompt", "negative_prompt", "settings")
 
 
@@ -65,12 +67,24 @@ class Media:
     def decode(self, content, preview_only=False):
         if not 0 < len(content) <= MAX_IMAGE:
             raise ValueError("Images must be 48 MiB or smaller.")
+        extension, dimensions = identify(content)
+        if dimensions and animated(content, dimensions):
+            if min(dimensions) < 1 or dimensions[0] * dimensions[1] > MAX_PIXELS:
+                raise ValueError("Invalid animation dimensions.")
+            if preview_only:
+                raise ValueError("A static poster is required.")
+            if not CAN_RENDER_THUMBNAILS:
+                poster, suffix = first_frame(content)
+                ext, size = identify(poster)
+                if ext != suffix or not size or min(size) < 1 or size[0] * size[1] > MAX_PIXELS:
+                    raise ValueError("Invalid animation poster.")
+                return self.store(content, extension), self.store(poster, suffix)
         if not CAN_RENDER_THUMBNAILS:
             # Older Pillow versions have known decoder bugs for untrusted images.
             # Serve the original or Civitai's preview for the browser to render.
             extension, dimensions = identify(content)
             if dimensions is None or min(dimensions) < 1:
-                raise ValueError("A valid PNG, JPEG, or WebP image is required.")
+                raise ValueError("A valid PNG, JPEG, GIF, or WebP image is required.")
             if dimensions[0] * dimensions[1] > MAX_PIXELS:
                 raise ValueError("Images must be 64 megapixels or smaller.")
             blob = self.store(content, extension)
@@ -91,7 +105,7 @@ class Media:
                     thumb.save(buffer, "WEBP", quality=80)
         except (UnidentifiedImageError, OSError, SyntaxError, Image.DecompressionBombError,
                 Image.DecompressionBombWarning) as error:
-            raise ValueError("A valid PNG, JPEG, or WebP image is required.") from error
+            raise ValueError("A valid PNG, JPEG, GIF, or WebP image is required.") from error
         thumbnail = self.store(buffer.getvalue(), "webp")
         return None if preview_only else self.store(content, extension), thumbnail
 
@@ -108,7 +122,7 @@ class Media:
 
     @staticmethod
     def row(conn, lora_id, media_id):
-        row = conn.execute("SELECT * FROM media WHERE lora_id=? AND id=? AND hidden=0",
+        row = conn.execute("SELECT * FROM allowed_media WHERE lora_id=? AND id=? AND hidden=0",
                            (lora_id, media_id)).fetchone()
         if row is None:
             raise KeyError("Image not found.")
@@ -120,7 +134,8 @@ class Media:
         preview = cached if thumbnail == original else bool(thumbnail and self.path(thumbnail).is_file())
         return {field: row[field] for field in (
             "id", "source", "kind", "caption", "position", "url", "attribution", "scope",
-        )} | {"cached": cached, "preview": preview, "has_generation": bool(row["has_generation"])}
+        )} | {"animated": json.loads(row["details"]).get("animated", False),
+              "sensitive": json.loads(row["details"]).get("sensitive", False), "cached": cached, "preview": preview, "has_generation": bool(row["has_generation"])}
 
     def add(self, key, content, replace=None):
         if replace is None:
@@ -131,23 +146,46 @@ class Media:
                     duplicate["thumbnail"] and self.path(duplicate["thumbnail"]).is_file()
                 ):
                     return duplicate["id"]
-        original, thumbnail = self.decode(content)
+        video = content[4:8] == b"ftyp" or content.startswith(bytes.fromhex("1a45dfa3"))
+        original, thumbnail = (self.store_video(content), None) if video else self.decode(content)
+        kind = "video" if video else "image"
+        animation = not video and animated(content, identify(content)[1] or (1, 1))
+        candidates = png_candidates(content)
+        extracted = generation_data(candidates[0]) if len(candidates) == 1 else {}
         with self.catalog.connection(write=True) as conn:
             self.catalog.row(conn, key)
             if replace:
                 row = self.row(conn, key, replace)
                 if row["source"] != "local":
                     raise ValueError("Only a local image can be replaced.")
-                conn.execute("UPDATE media SET original=?,thumbnail=? WHERE id=?", (original, thumbnail, replace))
+                conn.execute("""UPDATE media SET original=?,thumbnail=?,kind=?,generation='{}',remote_generation='{}',
+                    caption='',details='{}' WHERE id=?""", (original, thumbnail, kind, replace))
                 media_id = replace
             else:
+                pending = conn.execute("""SELECT id,details FROM media WHERE lora_id=? AND source='local'
+                    AND original=? AND hidden=1""", (key, original)).fetchall()
                 duplicate = self.local_slot(conn, key, original.split(".")[0])
-                if duplicate:
+                missing = next((entry for entry in pending if json.loads(entry["details"]).get("awaiting_original")), None)
+                if missing and not duplicate:
+                    media_id = missing["id"]
+                    info = json.loads(missing["details"])
+                    info.pop("awaiting_original")
+                    conn.execute("UPDATE media SET hidden=0,thumbnail=?,details=? WHERE id=?", (thumbnail, dump(info), media_id))
+                elif duplicate:
                     media_id = duplicate["id"]
                     conn.execute("UPDATE media SET thumbnail=? WHERE id=?", (thumbnail, media_id))
                 else:
                     media_id = uuid.uuid4().hex
-                    self.insert(conn, key, media_id, "local", original=original, thumbnail=thumbnail)
+                    self.insert(conn, key, media_id, "local", original=original, thumbnail=thumbnail, kind=kind)
+            details = {}
+            if animation:
+                details["animated"] = True
+            if candidates:
+                details["provenance"] = "Embedded PNG"
+                details["candidates"] = len(candidates)
+            if details and (replace or (not duplicate and not missing)):
+                conn.execute("UPDATE media SET details=?,remote_generation=? WHERE id=?",
+                             (dump(details), dump(extracted), media_id))
             conn.execute("UPDATE loras SET updated=? WHERE id=?", (now(), key))
         return media_id
 
@@ -168,7 +206,7 @@ class Media:
     @staticmethod
     def insert(conn, key, media_id, source, *, caption="", original=None, thumbnail=None,
                url=None, remote_id=None, attribution=None, scope=None, hidden=0, generation=None,
-               remote_generation=None, kind="image"):
+               remote_generation=None, kind="image", details=None):
         position = conn.execute("SELECT COALESCE(MAX(position), -1)+1 FROM media WHERE lora_id=?", (key,)).fetchone()[0]
         conn.execute("""INSERT INTO media (id,lora_id,position,source,caption,original,
             thumbnail,url,remote_id,attribution,scope,hidden,generation,remote_generation,kind)
@@ -176,11 +214,14 @@ class Media:
                      (media_id, key, position, source, caption, original, thumbnail, url, remote_id,
                       attribution, scope, hidden, dump(generation or {}), dump(remote_generation or {}), kind))
 
+        if details:
+            conn.execute("UPDATE media SET details=? WHERE id=?", (dump(details), media_id))
+
     def page(self, key, offset, limit):
         with self.catalog.connection() as conn:
             card = self.catalog.row(conn, key)
             visible = self.visible(conn, key, card["cover"])
-            total = conn.execute("SELECT COUNT(*) FROM media WHERE lora_id=? AND hidden=0", (key,)).fetchone()[0]
+            total = conn.execute("SELECT COUNT(*) FROM allowed_media WHERE lora_id=? AND hidden=0", (key,)).fetchone()[0]
         cover = next((index for index, row in enumerate(visible) if row["id"] == card["cover"]), 0)
         return {"total": len(visible), "archived": max(0, total - len(visible)), "cover_index": cover,
                 "items": [self.payload(row) for row in visible[offset:offset + limit]]}
@@ -188,7 +229,7 @@ class Media:
     @staticmethod
     def visible(conn, key, cover):
         return conn.execute(f"""SELECT *, (generation<>'{{}}' OR remote_generation<>'{{}}') AS has_generation
-            FROM (SELECT * FROM media WHERE lora_id=? AND hidden=0 ORDER BY {GALLERY_ORDER} LIMIT ?)
+            FROM (SELECT * FROM allowed_media WHERE lora_id=? AND hidden=0 ORDER BY {GALLERY_ORDER} LIMIT ?)
             ORDER BY position,id""", (key, cover, GALLERY_LIMIT)).fetchall()
 
     @staticmethod
@@ -210,11 +251,30 @@ class Media:
     def generation(self, key, media_id):
         with self.catalog.connection() as conn:
             row = self.row(conn, key, media_id)
-            return json.loads(row["remote_generation"]) | json.loads(row["generation"])
+            saved = json.loads(row["remote_generation"])
+            if not saved and row["original"] and row["original"].endswith(".png"):
+                path = self.path(row["original"])
+                if path.is_file() and path.stat().st_size <= MAX_IMAGE:
+                    candidates = png_candidates(path.read_bytes())
+                    if len(candidates) == 1:
+                        saved = generation_data(candidates[0])
+            return saved | json.loads(row["generation"])
+
+    def generation_sources(self, key, media_id):
+        row = self.read(key, media_id)
+        details = json.loads(row["details"])
+        candidates = []
+        if row["original"] and row["original"].endswith(".png") and self.path(row["original"]).is_file():
+            path = self.path(row["original"])
+            if path.stat().st_size <= MAX_IMAGE:
+                candidates = png_candidates(path.read_bytes())
+        return {"source": details.get("provenance", row["source"]), "manual": list(json.loads(row["generation"])),
+                "remote_id": row["remote_id"], "date": details.get("date"), "candidates": candidates,
+                "automatic": json.loads(row["remote_generation"])}
 
     def file(self, media_id, variant):
         with self.catalog.connection() as conn:
-            row = conn.execute("SELECT original,thumbnail FROM media WHERE id=? AND hidden=0", (media_id,)).fetchone()
+            row = conn.execute("SELECT original,thumbnail FROM allowed_media WHERE id=? AND hidden=0", (media_id,)).fetchone()
         if not row or not row[variant]:
             raise KeyError("This media is not available offline.")
         path = self.path(row[variant])
@@ -225,7 +285,12 @@ class Media:
     def change(self, key, media_id, *, action, value=None):
         with self.catalog.connection(write=True) as conn:
             row = self.row(conn, key, media_id)
-            if action == "cover":
+            if action == "sensitive" and type(value) is bool:
+                if value and self.catalog.safe_mode():
+                    raise ValueError("Turn off SFW before restricting an example.")
+                details = json.loads(row["details"]) | {"sensitive": value}
+                conn.execute("UPDATE media SET details=? WHERE id=?", (dump(details), media_id))
+            elif action == "cover":
                 conn.execute("UPDATE loras SET cover=? WHERE id=?", (media_id, key))
             elif action == "remove":
                 if row["source"] == "civitai":
@@ -250,11 +315,28 @@ class Media:
             conn.execute("UPDATE loras SET updated=? WHERE id=?", (now(), key))
 
     def cache_remote(self, key, media_id, url, content, thumbnail_only, kind):
-        if kind == "video" and not thumbnail_only:
-            original, thumbnail = self.store_video(content), None
-        else:
-            original, thumbnail = self.decode(content, preview_only=thumbnail_only)
+        # Serialize cache publication with policy toggles and changes of remote identity.
         with self.catalog.connection(write=True) as conn:
+            card = self.catalog.row(conn, key)
+            local = json.loads(card["user_overrides"])
+            if local.get("offline") or local.get("origin") == "Privé":
+                raise ValueError("Remote access is disabled for this LoRA.")
+            current = self.row(conn, key, media_id)
+            if current["url"] != url or current["kind"] != kind:
+                raise ValueError("The media changed during download.")
+            if kind == "video" and not thumbnail_only:
+                original, thumbnail = self.store_video(content), None
+            else:
+                original, thumbnail = self.decode(content, preview_only=thumbnail_only)
+            if kind == "image" and not thumbnail_only and original and original.endswith(".png"):
+                variants = png_candidates(content)
+                if len(variants) == 1:
+                    from .civitai import merge_generation
+                    saved = merge_generation(generation_data(variants[0]), json.loads(current["remote_generation"]))
+                    conn.execute("UPDATE media SET remote_generation=? WHERE id=?", (dump(saved), media_id))
+            if kind == "image" and animated(content, identify(content)[1] or (1, 1)):
+                details = json.loads(current["details"]) | {"animated": True}
+                conn.execute("UPDATE media SET details=? WHERE id=?", (dump(details), media_id))
             conn.execute("""UPDATE media SET original=COALESCE(?,original),thumbnail=COALESCE(?,thumbnail)
                 WHERE lora_id=? AND id=? AND url=? AND kind=? AND hidden=0""",
                          (original, thumbnail, key, media_id, url, kind))

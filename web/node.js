@@ -114,6 +114,8 @@ export function installWidget(node) {
   let resizeFrame = 0;
   let rowsHeight = 0;
   const cards = new Map();
+  let filtered = true;
+  let policyRevision = 0;
   const rows = el("div", { className: "sml-node-rows" });
   const host = el("div", { className: "sml sml-node", lang: "en" });
   const toggle = el("input", { className: "sml-node-toggle", type: "checkbox", checked: true, "aria-label": "Enable stack" });
@@ -191,6 +193,7 @@ export function installWidget(node) {
   }
 
   function groupFor(row) {
+    if (filtered && !cards.has(row.id) && !cards.has(row.file)) return "";
     return row.category ?? (cards.get(row.id) || cards.get(row.file))?.data.category?.trim().slice(0, 120) ?? "";
   }
 
@@ -206,7 +209,8 @@ export function installWidget(node) {
 
   function renderRow(row) {
     const card = cards.get(row.id) || cards.get(row.file);
-    const label = card ? display(card) : row.file.split("/").pop();
+    const restricted = filtered && !card;
+    const label = restricted ? "Restricted LoRA" : card ? display(card) : row.file.split("/").pop();
     const active = el("input", { type: "checkbox", checked: row.enabled !== false, "aria-label": `Enable ${label}` });
     active.onchange = () => { row.enabled = active.checked; commit(false); };
     const strength = strengthControl(row, "strength", label, withClip ? "MODEL" : null);
@@ -220,13 +224,14 @@ export function installWidget(node) {
       commit();
       return true;
     }, { replacing: true }), { className: "sml-node-name", "aria-label": "Replace " + label,
-      title: (card?.present === false ? "File missing · " : "Replace LoRA · ") + row.file });
+      title: restricted ? "Restricted LoRA" : (card?.present === false ? "File missing · " : "Replace LoRA · ") + row.file });
     const open = button("ⓘ", () => openRow(row), { className: "sml-node-icon sml-node-info", title: "LoRA details", "aria-label": `Inspect ${label}` });
+    open.disabled = restricted;
     const classes = ["sml-node-row", withClip && "sml-row-clip", card?.present === false && "sml-missing"];
     return el("div", { className: classes.filter(Boolean).join(" ") },
       active, changeFile, strength, clipStrength, open,
       button("…", (event) => openRowOptions(event.currentTarget, row, label), { className: "sml-node-icon", title: "LoRA options",
-        "aria-label": `Options for ${label}`, "aria-expanded": "false" }),
+        "aria-label": `Options for ${label}`, "aria-expanded": "false", disabled: restricted }),
       button("🗑︎", () => removeRow(row), { className: "sml-node-icon sml-node-trash", title: "Remove from stack",
         "aria-label": `Remove ${label} from stack` }));
   }
@@ -329,12 +334,22 @@ export function installWidget(node) {
     cards.set(card.file, label);
   }
 
+  host.addEventListener("sml-visibility", () => {
+    policyRevision++;
+    cards.clear();
+    filtered = true;
+    render();
+    hydrate();
+  });
+
   async function hydrate() {
     const current = state;
     if (!current.rows.length) return;
     try {
-      const index = await stackLabels();
-      if (current !== state) return;
+      const revision = policyRevision;
+      const [index, policy] = await Promise.all([stackLabels(), request("/policy")]);
+      if (current !== state || revision !== policyRevision) return;
+      filtered = policy.sfw;
       for (const row of current.rows) {
         const card = index.get(row.id) || index.get(row.file);
         if (card && !cards.has(card.id)) remember(card);

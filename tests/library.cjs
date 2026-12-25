@@ -26,6 +26,7 @@ async function exercise(browser) {
     if (/^\/ext\/sml\/[\w-]+\.(js|css)$/.test(u.pathname))
       return send(u.pathname.endsWith(".js") ? "text/javascript" : "text/css", fs.readFileSync(path.join(web, path.basename(u.pathname))));
     if (/\/(catalog|scan)$/.test(u.pathname)) return send("application/json", JSON.stringify(response));
+    if (u.pathname === "/sml-lora/policy") return send("application/json", '{"sfw":false}');
     if (u.pathname === "/sml-lora/categories") return send("application/json", '["A","B"]');
     if (u.pathname === "/sml-lora/backup/json") {
       imports++;
@@ -103,6 +104,21 @@ async function exercise(browser) {
   await page.keyboard.press("Space");
   assert.deepEqual(await picked(), [1, 2, 3, 4, 7, 8]);
   await search.fill("LoRA 1");
+  await expect(count).toHaveText("6 selected · 5 hidden");
+  const selectedMenu = side.getByRole("button", { name: "Categories for selection", exact: true });
+  await selectedMenu.click();
+  const menu = page.locator(".sml-category-popover:popover-open");
+  await menu.getByRole("checkbox", { name: "A", exact: true }).click();
+  page.once("dialog", dialog => dialog.dismiss());
+  await menu.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(menu).toContainText("No changes applied");
+  assert.equal(assigned, undefined);
+  await expect(count).toHaveText("6 selected · 5 hidden");
+  page.once("dialog", dialog => dialog.accept());
+  await menu.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(menu).toHaveCount(0);
+  assert.deepEqual(assigned.sort(), [1, 2, 3, 4, 7, 8].map(i => catalog[i].id));
+  assigned = undefined;
   await expect(count).toHaveText("6 selected · 5 hidden");
   await search.press("Control+a");
   assert.equal(await search.evaluate(e => e.selectionEnd), 6);

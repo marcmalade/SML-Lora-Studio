@@ -246,7 +246,10 @@ class CatalogTest(Storage, unittest.TestCase):
         self.assertEqual(backup.restore(imported, media, archive, True)["media"], 0)
         target = Catalog(self.root / "json-data", self.folders)
         result = backup.restore_data(target, Media(target), backup.serialize(self.catalog, self.media))
-        self.assertEqual(result, {"loras": 1, "media": 0})
+        self.assertEqual(result, {"loras": 1, "media": 0, "missing_local": 2})
+        self.assertEqual(Media(target).page(target.cards()[0]["id"], 0, 40)["total"], 0)
+        self.assertEqual(backup.restore(target, Media(target), archive, True)["media"], 2)
+        self.assertEqual(Media(target).page(target.cards()[0]["id"], 0, 40)["total"], 2)
 
     def test_media_generation_migrates_an_existing_catalog(self):
         legacy = Catalog(self.root / "legacy", self.folders)
@@ -715,6 +718,10 @@ class ServiceTest(Storage, unittest.IsolatedAsyncioTestCase):
         async def remote_json(_service, _session, url):
             if url.endswith("model-versions/42"):
                 return {"id": 42}
+            if "limit=100" in url:
+                self.assertIn("modelVersionId=42", url)
+                self.assertIn("withMeta=true", url)
+                return {"items": [photos[0] | {"meta": {"prompt": "The missing photo"}}]}
             self.assertIn("type=video", url)
             return {"items": [clip]}
 
@@ -737,6 +744,8 @@ class ServiceTest(Storage, unittest.IsolatedAsyncioTestCase):
             self.assertEqual((page["total"], page["archived"]), (15, 1))
             self.assertEqual(page["items"][page["cover_index"]]["id"], cover)
             video, = [entry for entry in page["items"] if entry["kind"] == "video"]
+            photo = next(row for row in page["items"] if row["kind"] == "image" and row["has_generation"])
+            self.assertEqual(self.media.generation(self.key, photo["id"])["prompt"], "The missing photo")
             self.assertTrue(video["preview"])
             self.assertFalse(video["cached"])
             self.assertFalse(any(url.endswith(".mp4") for url in fetched))
