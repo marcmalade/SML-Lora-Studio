@@ -19,29 +19,29 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
   const stage = el("div", { className: "sml-stage" });
   const viewport = el("div", { className: "sml-image-viewport", tabIndex: 0, "aria-label": "Selected example" });
   const message = el("div", { className: "sml-image-empty", textContent: "No examples available." });
-  const previous = button("‹", () => step(-1), { className: "sml-arrow sml-prev", "aria-label": "Previous example" });
-  const next = button("›", () => step(1), { className: "sml-arrow sml-next", "aria-label": "Next example" });
+  const previous = button("‹", () => step(-1), { className: "sml-arrow sml-prev", title: "Previous example", "aria-label": "Previous example" });
+  const next = button("›", () => step(1), { className: "sml-arrow sml-next", title: "Next example", "aria-label": "Next example" });
   stage.append(viewport, previous, next);
   const caption = el("span", { className: "sml-caption" });
   const counter = el("strong", { className: "sml-counter", "aria-live": "polite" });
   const source = el("span", { className: "sml-muted" });
-  const zoom = el("div", { className: "sml-actions" }, button("−", () => zoomBy(0.8), { "aria-label": "Zoom out" }),
-    button("+", () => zoomBy(1.25), { "aria-label": "Zoom in" }),
+  const zoom = el("div", { className: "sml-actions" }, button("−", () => zoomBy(0.8), { title: "Zoom out", "aria-label": "Zoom out" }),
+    button("+", () => zoomBy(1.25), { title: "Zoom in", "aria-label": "Zoom in" }),
     button("Fit", () => setZoom(null)));
   const full = button("Expand image", () => toggleFull());
   const download = button("Load full size", () => fetchHD(item, selection));
   const playVideo = button("▶  Play video", () => fetchHD(item, selection, true), { className: "sml-video-play" });
   const generationDetails = button("Prompt & settings", () => editGeneration());
   const cover = button("Set as cover", () => modify("cover"));
-  const backward = button("←", () => modify("move", -1, index - 1), { "aria-label": "Move example left" });
-  const forward = button("→", () => modify("move", 1, index + 1), { "aria-label": "Move example right" });
+  const backward = button("←", () => modify("move", -1, index - 1), { title: "Move example left", "aria-label": "Move example left" });
+  const forward = button("→", () => modify("move", 1, index + 1), { title: "Move example right", "aria-label": "Move example right" });
   const rename = button("Caption", editCaption);
   const replacement = button("Replace", () => replace(item.id));
   const remove = button("Remove", () => {
     if (item && window.confirm("Remove this example from the gallery?")) modify("remove");
-  });
+  }, { className: "sml-danger" });
   const mediaActions = el("details", { className: "sml-popover" }, el("summary", { textContent: "Example actions" }),
-    el("div", { className: "sml-tool-panel" }, cover, backward, forward, rename, replacement, remove));
+    el("div", { className: "sml-tool-panel" }, cover, el("div", { className: "sml-actions" }, backward, forward), rename, replacement, remove));
   const addButton = button("Add images", add);
   const aside = el("div", { className: "sml-picture-info" }, counter, source, zoom, full, download,
     generationDetails, addButton, mediaActions, caption);
@@ -354,6 +354,7 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
   function keyboard(event) {
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     if (event.target.matches?.("input:not([type=checkbox]), textarea, select, video, [contenteditable='true']")) return;
+    if (event.target.closest?.("details[open], [popover]")) return;
     const action = { ArrowLeft: () => step(-1), ArrowRight: () => step(1), "+": () => zoomBy(1.25),
       "=": () => zoomBy(1.25), "-": () => zoomBy(0.8), "0": () => setZoom(null) }[event.key];
     if (action) {

@@ -62,7 +62,8 @@ export function el(tag, options = {}, ...children) {
 }
 
 export function button(label, run, options = {}) {
-  return el("button", { type: "button", textContent: label, onclick: run, ...options });
+  const title = options.title ?? options["aria-label"];
+  return el("button", { type: "button", textContent: label, onclick: run, title, ...options });
 }
 
 export function select(values, selected, label) {
@@ -95,7 +96,7 @@ export function modal(title, classes = "") {
   const heading = el("h2", { id: `sml-${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}`, textContent: title });
   const tools = el("div", { className: "sml-actions" });
   const dialog = el("dialog", { className: `sml sml-dialog ${classes}`, lang: "en", "aria-labelledby": heading.id });
-  const close = button("×", () => dialog.close(), { className: "sml-icon", "aria-label": "Close", autofocus: true });
+  const close = button("×", () => dialog.close(), { className: "sml-icon", title: "Close", "aria-label": "Close", autofocus: true });
   const header = el("header", { className: "sml-header" }, heading, tools, close);
   dialog.append(header);
   const previous = document.activeElement;

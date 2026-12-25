@@ -213,12 +213,14 @@ export function installWidget(node) {
     const clipStrength = withClip ? strengthControl(row, "strength_clip", label, "CLIP") : null;
     const changeFile = button(label, () => pickLoRA((selected) => {
       const rowIndex = state.rows.indexOf(row);
-      if (rowIndex < 0 || selected.file === row.file) return;
+      if (rowIndex < 0 || selected.file === row.file) return false;
       remember(selected);
       state.rows[rowIndex] = { ...createRow(selected), enabled: row.enabled };
       reveal(state.rows[rowIndex]);
       commit();
-    }), { className: "sml-node-name", title: card?.present === false ? `File missing · ${row.file}` : row.file });
+      return true;
+    }, { replacing: true }), { className: "sml-node-name", "aria-label": "Replace " + label,
+      title: (card?.present === false ? "File missing · " : "Replace LoRA · ") + row.file });
     const open = button("ⓘ", () => openRow(row), { className: "sml-node-icon sml-node-info", title: "LoRA details", "aria-label": `Inspect ${label}` });
     const classes = ["sml-node-row", withClip && "sml-row-clip", card?.present === false && "sml-missing"];
     return el("div", { className: classes.filter(Boolean).join(" ") },
@@ -349,6 +351,7 @@ export function installWidget(node) {
     reveal(row);
     commit();
     if (!state.layout.grouped) rows.scrollTop = rows.scrollHeight;
+    return true;
   }
 
   function reveal(row) {
@@ -378,8 +381,7 @@ export function installWidget(node) {
     nodeMenu(anchor, `Options for ${label}`, (close) => [position,
       button("Move up", () => { close(); move(index, -1); }, { disabled: index <= 0 }),
       button("Move down", () => { close(); move(index, 1); }, { disabled: index >= state.rows.length - 1 }),
-      button("Set category", () => { close(); editRowCategory(row, label); }),
-      button("Remove from stack", () => { close(); removeRow(row); }, { className: "sml-node-remove" })]);
+      button("Stack category", () => { close(); editRowCategory(row, label); })]);
   }
 
   function editRowCategory(row, label) {
@@ -477,7 +479,7 @@ export function installWidget(node) {
             if (!window.confirm(`Delete preset “${name}”?`)) return;
             try { await request(`/presets?name=${encodeURIComponent(name)}`, "DELETE"); await renderPresets(); }
             catch (error) { status.textContent = error.message; }
-          }, { "aria-label": `Delete ${name}` }))));
+          }, { title: "Delete preset", "aria-label": `Delete ${name}` }))));
       } catch (error) { list.replaceChildren(status); status.textContent = error.message; }
     }
     renderPresets();

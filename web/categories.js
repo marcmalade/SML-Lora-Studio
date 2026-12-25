@@ -112,7 +112,7 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
           const confirmCancel = categoryDialog("Delete category", "Delete category",
             el("p", { textContent: `Delete “${name}”? LoRAs in no other category move to Unassigned.` }), () => onDelete(name));
           confirmCancel.focus();
-        }, { className: "sml-text-button", title: "Delete " + name, "aria-label": "Delete " + name }) : null;
+        }, { className: "sml-text-button", title: "Delete category from the whole library · " + name, "aria-label": "Delete " + name }) : null;
         return el("div", { className: "sml-category-menu-row" }, el("label", { className: "sml-check" }, check, label), remove);
       });
     choices.replaceChildren(...(rows.length ? rows : [el("span", { className: "sml-muted", textContent: "No matching categories." })]));
@@ -226,7 +226,8 @@ export function assignCategoryBatch(name, cards, existing, onSave, { unassignedO
 
   function updateSelection() {
     const count = searchable.filter(({ card }) => selected.has(card.id) && needsCategory(card)).length;
-    info.textContent = matches.length + " shown · " + count + " selected";
+    const hidden = count - matches.filter(card => selected.has(card.id)).length;
+    info.textContent = matches.length + " shown · " + count + " selected" + (hidden ? " · " + hidden + " hidden" : "");
     selectVisible.disabled = saving || matches.every((card) => selected.has(card.id));
     clear.disabled = saving || !selected.size;
     save.disabled = saving || !destinations.size || !count;
@@ -261,6 +262,9 @@ export function assignCategoryBatch(name, cards, existing, onSave, { unassignedO
   form.onsubmit = async (event) => {
     event.preventDefault();
     if (save.disabled) return;
+    const visible = new Set(matches.map(card => card.id));
+    const hidden = searchable.filter(({ card }) => selected.has(card.id) && needsCategory(card) && !visible.has(card.id)).length;
+    if (hidden && !window.confirm(`Include ${hidden} selected LoRAs hidden by this search?`)) return;
     saving = true;
     render();
     try {

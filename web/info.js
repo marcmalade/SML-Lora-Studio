@@ -105,7 +105,7 @@ function editCard(card, onSave, existingCategories) {
     const row = el("div", {}, input, button("×", () => {
       row.remove();
       saver.queue("triggers", readWords());
-    }, { "aria-label": "Remove trigger" }));
+    }, { title: "Remove trigger", "aria-label": "Remove trigger" }));
     words.append(row);
     return input;
   }
@@ -279,12 +279,12 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
             if (dialog.open) editCategory(trigger, card, [...new Set([...existing, ...card.data.categories])], replaceCard);
           } catch (error) { status(error.message); }
         }, { "aria-label": "Categories", "aria-expanded": "false" }),
-        button("Prompts", () => editDefaultPrompts(card, replaceCard)),
+        button("Default prompts", () => editDefaultPrompts(card, replaceCard)),
         button(meta.favorite ? "★" : "☆", async () => {
           try {
             replaceCard(await request(`/cards/${key}`, "PATCH", { favorite: !meta.favorite }));
           } catch (error) { status(error.message); }
-        }, { className: "sml-icon", "aria-label": meta.favorite ? "Remove from favorites" : "Add to favorites" }));
+        }, { className: "sml-icon", title: meta.favorite ? "Remove from favorites" : "Add to favorites", "aria-label": meta.favorite ? "Remove from favorites" : "Add to favorites" }));
       const link = readLink(remote.url);
       const more = model.querySelector(".sml-details")?.open ?? false;
       const triggers = el("div", { className: "sml-triggers" });
@@ -306,9 +306,9 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
         catch (error) { status(error.message); }
       }, { className: "sml-text-button" }));
       const strengthActions = el("span", { className: "sml-field-actions" }, `Strength ${meta.strength}`,
-        stack && Number.isFinite(meta.strength) ? button("Apply to stack", () => {
+        stack && Number.isFinite(meta.strength) ? button("Apply to MODEL", () => {
           stack.useStrength(meta.strength);
-          status(`Applied strength ${meta.strength} to the stack.`);
+          status(`Applied strength ${meta.strength} to MODEL.`);
         }, { className: "sml-text-button" }) : null);
       const values = [["File", card.file], ["File size", formatFileSize(card.file_size_bytes)],
         ["File modified", formatFileDate(card.file_modified_ms)], ["Original name", meta.name !== display(card) && meta.name], ["Version", meta.version],

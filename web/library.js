@@ -1,3 +1,4 @@
+import { resultSelection } from "./selection.js";
 import { openInfo } from "./info.js";
 import { assignCategoryBatch, categoryMenu, editCategory, editHiddenCategories, searchText as normalize } from "./categories.js";
 import { baseModelName, baseModelSearch, baseModels } from "./civitai-models.js";
@@ -85,7 +86,15 @@ function about() {
   }), el("p", { textContent: "Local LoRA library and stack loaders for ComfyUI." })));
 }
 
-export function library(root, { choose, active, expanded = false } = {}) {
+function selectionHelp() {
+  const { dialog } = modal("Selection shortcuts", "sml-small");
+  dialog.append(el("div", { className: "sml-form" },
+    el("p", { textContent: "Click a card to select it. Use its checkbox, Space on the checkbox or Ctrl/Cmd + click to toggle it. Shift + click selects a range." }),
+    el("p", { textContent: "In results, Ctrl/Cmd + A selects all filtered LoRAs. Escape clears this view’s selection. Filters keep your selection." }),
+    el("p", { textContent: "Click the name to inspect a LoRA. Add and Replace act only on their own card." })));
+}
+
+export function library(root, { choose, active, expanded = false, replacing = false } = {}) {
   let cards = [];
   let loadRevision = 0;
   let lookup;
@@ -108,7 +117,9 @@ export function library(root, { choose, active, expanded = false } = {}) {
   const showHidden = el("input", { type: "checkbox" });
   const showHiddenOption = el("label", { className: "sml-check", hidden: true }, showHidden, "Show hidden categories");
   const auto = el("input", { type: "checkbox", className: "sml-auto-lookup", checked: automaticCivitaiEnabled() });
-  const list = el("div", { className: "sml-library-list", role: "region", "aria-label": "LoRA results" });
+  const list = el("div", { className: "sml-library-list", role: "region", tabIndex: 0,
+    "aria-label": "LoRA results", "aria-keyshortcuts": "Control+A Meta+A" });
+  const selection = resultSelection(list);
   const resultCount = el("span", { className: "sml-muted", role: "status", "aria-atomic": "true" });
   const state = el("output", { role: "status", className: "sml-status" });
   const progress = el("span", { className: "sml-muted" });
@@ -185,7 +196,15 @@ export function library(root, { choose, active, expanded = false } = {}) {
         try { await load(true); startLookup(); }
         finally { control.disabled = false; }
       }),
-      !choose ? button("About", about) : null));
+      button("Selection shortcuts", () => showTool(selectionHelp)),
+      !choose ? button("About", () => showTool(about)) : null));
+
+  function showTool(open) {
+    tools.open = false;
+    tools.querySelector("summary").focus({ preventScroll: true });
+    open();
+  }
+
   const expand = sidebar ? button("Expand", () => {
     const { dialog } = modal("LoRA Library", "sml-inventory");
     const content = el("div", { className: "sml-library-slot" });
@@ -193,11 +212,26 @@ export function library(root, { choose, active, expanded = false } = {}) {
     library(content, { active, expanded: true }).search.focus();
   }) : null;
   const assignUnassigned = button("Assign LoRAs", () => openBatch("", true), { hidden: true, "aria-label": "Assign unassigned LoRAs" });
+  const view = el("details", { className: "sml-popover" }, el("summary", { textContent: "View" }),
+    el("div", { className: "sml-tool-panel" },
+      el("label", {}, "Sort by", order), el("label", {}, "Grouping", grouping),
+      layoutButtons.length ? el("div", { className: "sml-library-layout", role: "group", "aria-label": "Library view" }, layoutButtons) : null));
+  for (const control of [order, grouping, ...layoutButtons]) {
+    control.addEventListener(control.tagName === "SELECT" ? "change" : "click", () => {
+      view.open = false;
+      view.querySelector("summary").focus({ preventScroll: true });
+    });
+  }
   const panel = el("div", { className: "sml sml-library", lang: "en" },
-    el("div", { className: "sml-library-top" }, search, filters, categoryFilter, tools, button("Backups", openBackups), expand, grouping,
-      layoutButtons.length ? el("div", { className: "sml-library-layout", role: "group", "aria-label": "Library view" }, layoutButtons) : null),
-    el("div", { className: "sml-library-status" }, resultCount, progress, state, assignUnassigned, order),
+    el("div", { className: "sml-library-top" }, search, filters, categoryFilter, view, tools, button("Backups", openBackups), expand),
+    el("div", { className: "sml-library-status" }, resultCount, selection.bar, progress, state, assignUnassigned),
     list);
+  panel.addEventListener("keydown", selection.escape);
+  panel.addEventListener("toggle", (event) => {
+    if (event.target.open && event.target.matches("details.sml-popover")) {
+      for (const menu of [filters, tools, view]) if (menu !== event.target) menu.open = false;
+    }
+  }, true);
   root.replaceChildren(panel);
   panel.addEventListener(catalogChanged, (event) => load(false, true, event.detail));
   panel.addEventListener(visibilityChanged, () => {
@@ -298,13 +332,14 @@ export function library(root, { choose, active, expanded = false } = {}) {
       const [response, categories] = await data;
       if (revision !== loadRevision || !root.isConnected) return;
       availableCategories = categories;
-      cards = response.filter((card) => !choose || card.present).map((card) => {
+      cards = response.map((card) => {
         const data = card.data;
         const name = display(card);
         return { card, name, model: baseModelName(data.type), categories: data.categories, category: data.category || "",
           searchText: normalize([name, data.name, card.file, data.type, data.author,
           ...data.categories, ...(data.tags ?? [])].join(" ")) };
       });
+      selection.prune(cards);
       if (!quiet) state.textContent = "";
       refreshVisibility();
       sortCards();
@@ -372,25 +407,37 @@ export function library(root, { choose, active, expanded = false } = {}) {
     });
     assignUnassigned.hidden = !onlyUnassigned || grouping.value !== "model" || !results.length;
     resultCount.textContent = results.length === visible.length ? `${results.length} LoRAs` : `${results.length} of ${visible.length} LoRAs`;
+    const offset = list.scrollTop;
     const focusKey = list.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
-    const renderCard = (entry) => {
+    const focusedGroup = focusKey && document.activeElement.closest(".sml-library-row")?.dataset.group;
+    selection.resetResults();
+    const renderCard = (entry, group) => {
       // Reuse controls while searching. Grouped cards may appear in several sections.
-      if (!fields.length && entry.row && entry.layout === layout && entry.mode === mode) return entry.row;
+      if (!fields.length && entry.row && entry.layout === layout && entry.mode === mode) return selection.register(entry.row);
       const { card, name } = entry;
       const inspect = () => openInfo({ key: card.id, onChange: reloadAfterEdit, categories: existingCategories });
       const title = button((card.data.favorite ? "★ " : "") + name, inspect,
-        { className: "sml-library-name", title: card.file });
+        { className: "sml-library-name", title: name + "\n" + card.file });
       title.dataset.focusKey = card.id + ":details";
-      const add = card.present || sidebar ? button(sidebar ? "+" : "", async () => {
-        if (choose) choose(card);
-        else {
-          const added = await active?.(card);
-          if (added === true) state.textContent = "Added to the LoRA stack.";
-          else if (added !== null) state.textContent = "Add an SML Power LoRA node to this graph first.";
-        }
-      }, { className: sidebar ? "sml-library-add-button" : "sml-library-add-target", disabled: !card.present,
-        title: "Add to stack", "aria-label": "Add " + name + " to stack" }) : null;
-      if (add) add.dataset.focusKey = card.id + ":add";
+      const verb = replacing ? "Replace" : "Add";
+      const action = replacing ? "Replace with " + name : "Add " + name + " to stack";
+      const add = button(replacing ? "Replace" : "+", async (event) => {
+        const control = event.currentTarget;
+        if (!card.present || control.hasAttribute("aria-busy")) return;
+        state.textContent = "";
+        control.setAttribute("aria-busy", "true");
+        try {
+          const added = choose ? await choose(card) : await active?.(card);
+          if (added === true && !choose) state.textContent = "Added to the LoRA stack.";
+          else if (added === false) state.textContent = choose ? "Stack unchanged." : "Add an SML Power LoRA node to this graph first.";
+        } catch (error) { state.textContent = error.message; }
+        finally { control.removeAttribute("aria-busy"); }
+      }, { className: replacing ? "sml-library-add-button" : "sml-library-add-button sml-plus", disabled: !card.present,
+        title: card.present ? action : "File missing", "aria-label": card.present ? action : verb + " unavailable · File missing · " + name });
+      add.dataset.focusKey = card.id + ":add";
+      const check = el("input", { type: "checkbox", className: "sml-select-card", title: "Toggle selection",
+        "aria-label": "Select " + name });
+      check.dataset.focusKey = card.id + ":select";
       const see = button("See", inspect, { title: "Open LoRA card", "aria-label": "See " + name });
       see.dataset.focusKey = card.id + ":see";
       const categorize = button("Category ▾", (event) => editCategory(event.currentTarget, card, existingCategories, reloadAfterEdit), {
@@ -401,31 +448,32 @@ export function library(root, { choose, active, expanded = false } = {}) {
         decoding: "async", width: 44, height: 44 }) : null;
       if (cover) cover.onerror = () => { cover.hidden = true; };
       const { type, categories } = card.data;
-      const details = [type, ...categories.filter((name) => name !== type), cardSource(card),
-        !card.present ? "File missing" : null].filter(Boolean).join(" · ");
+      const details = [type, ...categories.filter((name) => name !== type), cardSource(card)].filter(Boolean).join(" · ");
       const fileMetric = mode === "size" ? formatFileSize(card.file_size_bytes) :
         mode === "date" ? formatFileDate(card.file_modified_ms) : "";
-      const row = el("li", { className: sidebar ? "sml-library-row sml-library-row-sidebar" : "sml-library-row" }, sidebar ? null : add,
+      const copyButton = !choose && layout === "list" ? button("⧉", async () => {
+        try { await copy(card.file); state.textContent = "Relative path copied."; }
+        catch (error) { state.textContent = error.message; }
+      }, { className: "sml-text-button sml-copy-name", title: "Copy relative path", "aria-label": "Copy relative path for " + name }) : null;
+      if (copyButton) copyButton.dataset.focusKey = card.id + ":copy";
+      const row = el("li", { className: "sml-library-row" }, el("label", { className: "sml-card-check" }, check),
         el("span", { className: "sml-list-cover", "aria-hidden": "true" }, cover),
-        el("div", { className: "sml-list-details" }, title, el("span", { className: "sml-muted", textContent: details }),
+        el("div", { className: "sml-list-details" }, title, !card.present ? el("strong", { className: "sml-muted", textContent: "File missing" }) : null,
+          el("span", { className: "sml-muted", textContent: details, title: details }),
           fileMetric ? el("span", { className: "sml-file-metric", textContent: fileMetric }) : null),
-        el("div", { className: "sml-library-card-actions" }, !choose && layout === "list" ? button("⧉", async () => {
-          try { await copy(card.file); state.textContent = "Filename copied."; }
-          catch (error) { state.textContent = error.message; }
-        }, { className: "sml-text-button sml-copy-name", title: "Copy filename", "aria-label": "Copy filename for " + name }) : null,
-        categorize, see),
-        sidebar ? add : null);
-      if (sidebar && card.present) row.onclick = (event) => {
-        if (!event.target.closest("button")) add.click();
-      };
+        el("div", { className: "sml-library-card-actions" }, copyButton, categorize, see),
+        add);
+      row.dataset.cardId = card.id;
+      if (group) row.dataset.group = group;
       if (!fields.length) Object.assign(entry, { row, layout, mode });
-      return row;
+      return selection.register(row);
     };
-    const grid = (cardsInGroup) => el("ul", { className: "sml-library-cards" + (layout === "tiles" ? " sml-library-tiles" : "") },
-      cardsInGroup.map(renderCard));
-    function renderGroups(entries, depth = 0, parentModel) {
+
+    const grid = (cardsInGroup, group) => el("ul", { className: "sml-library-cards" + (layout === "tiles" ? " sml-library-tiles" : "") },
+      cardsInGroup.map(entry => renderCard(entry, group)));
+    function renderGroups(entries, depth = 0, parentModel, path = []) {
       const field = fields[depth];
-      if (!field) return grid(entries);
+      if (!field) return grid(entries, path.length ? JSON.stringify(path) : "");
       const groups = new Map();
       for (const result of entries) {
         const names = field === "model" ? [result.model] : result.categories.length ? result.categories : [""];
@@ -439,10 +487,10 @@ export function library(root, { choose, active, expanded = false } = {}) {
       const names = [...groups.keys()].sort((a, b) => compareGroups(a, b, sign));
       return names.map((name) => {
         const members = groups.get(name);
-        const action = field === "category" ? button(name ? "Add LoRAs" : "Assign LoRAs",
+        const action = field === "category" ? button("Assign…",
           () => openBatch(name, !name, parentModel),
-          { "aria-label": name ? "Add LoRAs to " + name : "Assign unassigned LoRAs" }) : null;
-        const children = renderGroups(members, depth + 1, field === "model" ? name : parentModel);
+          { "aria-label": name ? "Assign LoRAs to " + name : "Assign unassigned LoRAs" }) : null;
+        const children = renderGroups(members, depth + 1, field === "model" ? name : parentModel, [...path, name]);
         return el("section", { className: "sml-library-group" },
           el("div", { className: "sml-library-group-header" },
             el(depth ? "h4" : "h3", { textContent: name || (field === "model" ? "Unassigned base model" : "Unassigned") }),
@@ -456,7 +504,13 @@ export function library(root, { choose, active, expanded = false } = {}) {
         ? "No LoRA files found. Check your ComfyUI loras folders, then choose Tools → Rescan files."
         : "No matching LoRAs.", filtered ? button("Clear search and filters", clearSearch) : null);
     list.replaceChildren(...[resultsView].flat());
-    if (focusKey) [...list.querySelectorAll("[data-focus-key]")].find((item) => item.dataset.focusKey === focusKey)?.focus({ preventScroll: true });
+    selection.finishResults();
+    if (offset) list.scrollTop = offset;
+    if (focusKey) {
+      const controls = [...list.querySelectorAll(`[data-focus-key="${CSS.escape(focusKey)}"]`)];
+      const target = controls.find(item => item.closest("li").dataset.group === focusedGroup) ?? controls[0];
+      (target && !target.disabled ? target : list).focus({ preventScroll: true });
+    }
   }
 
   search.oninput = () => { render(); list.scrollTop = 0; };
@@ -500,6 +554,8 @@ export function library(root, { choose, active, expanded = false } = {}) {
         const file = fileInput.files[0];
         fileInput.value = "";
         if (!file || importButton.disabled) return;
+        const confirmImport = `Merge “${file.name}” into this library? Existing cards can receive imported fields and examples.`;
+        if (!window.confirm(confirmImport)) return;
         importButton.disabled = true;
         status.textContent = "Importing…";
         try {
@@ -525,9 +581,13 @@ export function library(root, { choose, active, expanded = false } = {}) {
   return { search };
 }
 
-export function pickLoRA(choose) {
-  const { dialog } = modal("Add LoRA", "sml-picker");
+export function pickLoRA(choose, { replacing = false } = {}) {
+  const { dialog } = modal(replacing ? "Replace LoRA" : "Add LoRA", "sml-picker");
   const root = el("div", { className: "sml-library-slot" });
   dialog.append(root);
-  library(root, { choose: (card) => { choose(card); dialog.close(); } }).search.focus();
+  library(root, { replacing, choose: async (card) => {
+    const success = await choose(card);
+    if (success === true) dialog.close();
+    return success;
+  } }).search.focus();
 }
