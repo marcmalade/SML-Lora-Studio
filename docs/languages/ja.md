@@ -5,7 +5,7 @@
 **0.6.0** · Shift＋クリックで範囲を選択し、**Categories** で一括分類できます。**View → List** でサムネイルを省略できます。**Tools → Import example metadata** は Civitai から取得可能なプロンプトと設定をバックグラウンドで読み込みます。**Backups** を開くには鍵を解除します。更新時は ComfyUI のユーザーフォルダーを保持してください。
 
 <p align="center">
-  <img src="../media/v058-node.png" width="439" alt="2 つの LoRA と独立した MODEL・CLIP 強度調整を備える ComfyUI の SML Power LoRA ノード。">
+  <img src="../media/v060-node.png" width="510" alt="2 つの LoRA のスタック">
 </p>
 
 <p align="center">
@@ -39,16 +39,18 @@
 並べ替えると一覧の先頭に戻り、日付順では各ファイルの更新日時が表示されます。サイドバーと選択画面の並び順はブラウザーに保存されます。コピー元の古いタイムスタンプが保持されているファイルは、その日時で並びます。
 
 <p align="center">
-  <img src="../media/v058-library.png" width="782" alt="ファイルの新しい順に並べたライブラリ、2 つの LoRA、行とスタックのメニュー。">
+  <img src="../media/v060-start.png" width="920" alt="ライブラリとスタック">
 </p>
 
 検索結果がないときは **Clear search and filters** で検索条件をリセットできます。非表示のカテゴリーはそのままです。
 
 **Filters** の鍵を閉じると、チェックしたカテゴリーが非表示になります。目のアイコンで **Hidden categories** を開きます。**NSFW** は常に選択されます。**Lock filter at ComfyUI startup** で起動時の設定を変更できます。すべての LoRA が表示され利用可能なプリセットは保存・読み込みができます。非表示または見つからない LoRA が無効な行にあっても、プリセット全体が隠れます。
 
-![View](../media/v060-picker.png)
+<p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
-![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
+選択画面で **View → Tiles** を開くと表紙が並びます。入れ替える場合は、目的の画像の下の **Replace** をクリックします。
+
+<p align="center"><img src="../media/v060-picker.png" width="690" alt="選択画面の View メニュー"></p>
 
 <details>
 <summary><strong>11 種類の並べ替え</strong></summary>
@@ -82,13 +84,13 @@
 
 ### 操作デモ
 
-SML ノードを選び、サイドバーの **+**をクリックします。デモでは LoRA の追加、強度の調整、順序の変更、プリセットの保存と読み込みを紹介します。
+**Move down** で順序を変えると、MODEL と CLIP の強度も一緒に移動します。スタックを *Storm Gate* という名前で保存し、**Presets** で読み込む手順を紹介します。
 
 <p align="center">
-  <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="サイドバーのプラスボタンで DC Sci-Fi Grunge を追加し、スタックの操作部分を拡大します。"></a>
+  <img src="../media/v060-stack.gif" width="900" alt="スタックの保存と読み込み">
 </p>
 
-[デモ全編を MP4 で見る](../media/library-to-stack.mp4) · [デモのクレジット](#studio-credits)
+[0.6.0 のデモ](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>スタックの操作とトリガーワード</strong></summary>
@@ -112,7 +114,7 @@ SML ノードを選び、サイドバーの **+**をクリックします。デ�
 **See** でカードを開きます。**Prompt & settings** で、一度試すなら **Copy prompt**、既定のプロンプトとして保存するなら **Use as default** を選びます。
 
 <p align="center">
-  <img src="../media/v058-card.png" width="860" alt="DC Weirdcore Arthouse Folklore Fantasy のトリガー、タグと dkpc69 の作例。">
+  <img src="../media/v060-card.png" width="810" alt="カードと作例">
 </p>
 
 ---
@@ -120,13 +122,14 @@ SML ノードを選び、サイドバーの **+**をクリックします。デ�
 <a name="studio-presets"></a>
 
 ## スタックの保存と再利用
+ロック中も、すべての LoRA が表示され利用可能なプリセットは保存・読み込みができます。非表示または見つからない LoRA がある場合、無効な行でもプリセット全体が隠れます。
 
 1. **組み合わせを保存する。** **Stack options → Presets → Save current stack** で名前を付けます。LoRA、順序、強度、有効状態、選択した語、グループ化が保存されます。同名のプリセットを上書きする前に確認が表示されます。
 2. **別のワークフローで読み込む。** 同じ ComfyUI インスタンスの別の SML ノードで **Presets** を開き、保存した名前をクリックします。そのノードの現在のスタックが置き換わります。**×** でプリセットを削除できます。
 3. **別の ComfyUI へ移す。** **SML LoRA Library → Backups → Export ZIP** を実行し、移行先で **Import backup** を選びます。**Export JSON** にもプリセットと参照情報が含まれます。移行先の `loras` 以下に、同じ相対パスで LoRA の重みを配置してください。同名のプリセットがある場合は移行先の設定が残ります。
 
 <p align="center">
-  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
+  <img src="../media/v060-saved.png" width="425" alt="スタックの保存と読み込み">
 </p>
 
 ワークフローを保存すると、そのスタックも保存されます。両方の系統に適用する場合は Model and CLIP ノードを使ってください。
@@ -202,7 +205,7 @@ SML ノードを選び、サイドバーの **+**をクリックします。デ�
 </p>
 
 <p align="center">
-  <img src="../media/example-settings.webp" width="600" alt="作例のプロンプトと生成設定。">
+  <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
 </p>
 
 <p align="center">
@@ -270,6 +273,9 @@ rgthree の **Power Lora Loader** は、私がいつも使っていたノード�
 <a name="studio-credits"></a>
 
 ## デモのクレジット
+
+
+[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 
 デモの LoRA は **[dkpc69](https://civitai.com/user/dkpc69)** が制作し、Civitai で無料公開されています。
 

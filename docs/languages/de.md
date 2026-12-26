@@ -5,7 +5,7 @@
 **0.6.0** · Wähle mit Umschalt + Klick einen Bereich und ordne über **Categories** mehrere LoRAs zu. **View → List** blendet Vorschaubilder aus. **Tools → Import example metadata** lädt verfügbare Prompts und Einstellungen von Civitai im Hintergrund. Öffne das Schloss für **Backups**. Behalte beim Update den ComfyUI-Benutzerordner.
 
 <p align="center">
-  <img src="../media/v058-node.png" width="439" alt="SML Power LoRA in ComfyUI mit zwei LoRAs und getrennten Reglern für MODEL und CLIP.">
+  <img src="../media/v060-node.png" width="510" alt="Stack mit zwei LoRAs">
 </p>
 
 <p align="center">
@@ -39,16 +39,18 @@ Das ZIP enthält die aktuelle Version für die direkte Installation. Das Handbuc
 Beim Wechsel der Sortierung springt die Liste nach oben. Der Browser merkt sich die Sortierung für Bibliothek und Picker. Die Datumsansicht zeigt die letzte Änderung jeder Datei. Beim Kopieren beibehaltene Zeitstempel gelten weiter.
 
 <p align="center">
-  <img src="../media/v058-library.png" width="782" alt="Nach Dateidatum sortierte Bibliothek, zwei LoRAs und die Menüs für Zeile und Stack.">
+  <img src="../media/v060-start.png" width="920" alt="Bibliothek und Stack">
 </p>
 
 Bei leerer Trefferliste setzt **Clear search and filters** die Suche zurück. Ausgeblendete Kategorien bleiben verborgen.
 
 Das geschlossene Schloss in **Filters** blendet die markierten Kategorien aus. Über das Auge öffnest du **Hidden categories**. **NSFW** ist immer markiert. **Lock filter at ComfyUI startup** aktiviert den Filter beim Start. Du kannst Presets speichern und laden, wenn alle LoRAs sichtbar und verfügbar sind. Auch eine deaktivierte Zeile mit einer ausgeblendeten oder fehlenden LoRA verbirgt das gesamte Preset.
 
-![View](../media/v060-picker.png)
+<p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
-![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
+Mit **View → Tiles** siehst du die Cover im Auswahlfenster. Klicke beim Tauschen einer LoRA auf **Replace** unter dem gewünschten Bild.
+
+<p align="center"><img src="../media/v060-picker.png" width="690" alt="Menü View im Picker"></p>
 
 <details>
 <summary><strong>Alle 11 Sortieroptionen</strong></summary>
@@ -82,13 +84,13 @@ Nutze **Stack options → Group by category** für einklappbare Gruppen. **Show 
 
 ### So sieht es aus
 
-Wähle die SML-Node aus und klicke in der Seitenleiste auf **+**. Die Demo zeigt das Hinzufügen, die Stärke-Regler, die Reihenfolge im Stack und das Speichern und Laden eines Presets.
+Verschiebe eine LoRA mit **Move down**. Die MODEL- und CLIP-Werte bleiben erhalten. Speichere den Stack als *Storm Gate* und lade ihn über **Presets**.
 
 <p align="center">
-  <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="DC Sci-Fi Grunge wird über das Plus in der Seitenleiste hinzugefügt. Danach folgt eine Nahaufnahme der Stack-Regler."></a>
+  <img src="../media/v060-stack.gif" width="900" alt="Stack speichern und laden">
 </p>
 
-[Vollständiges MP4 ansehen](../media/library-to-stack.mp4) · [Mitwirkende an der Demo](#studio-credits)
+[Demo 0.6.0](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>Stack-Steuerung und Trigger</strong></summary>
@@ -112,7 +114,7 @@ Wähle die SML-Node aus und klicke in der Seitenleiste auf **+**. Die Demo zeigt
 Öffne mit **See** eine Karte. Unter **Prompt & settings** kannst du mit **Copy prompt** einen Prompt ausprobieren oder ihn mit **Use as default** als Standard speichern.
 
 <p align="center">
-  <img src="../media/v058-card.png" width="860" alt="Karte für DC Weirdcore Arthouse Folklore Fantasy mit Trigger, Tags und Beispiel von dkpc69.">
+  <img src="../media/v060-card.png" width="810" alt="Karte und Beispiele">
 </p>
 
 ---
@@ -120,13 +122,14 @@ Wähle die SML-Node aus und klicke in der Seitenleiste auf **+**. Die Demo zeigt
 <a name="studio-presets"></a>
 
 ## Stack speichern und wiederverwenden
+Mit geschlossenem Schloss kannst du Presets mit sichtbaren, verfügbaren LoRAs speichern und laden. Auch eine deaktivierte Zeile mit einer fehlenden oder verborgenen LoRA blendet das ganze Preset aus.
 
 1. **Eine Kombination speichern.** Wähle **Stack options → Presets → Save current stack** und gib ihr einen Namen. LoRAs, Reihenfolge, Stärken, Schalter, Trigger und Gruppierung bleiben erhalten. Studio fragt nach, bevor es ein gleichnamiges Preset ersetzt.
 2. **In einem anderen Workflow laden.** Öffne auf derselben ComfyUI-Instanz **Presets** an einer anderen SML-Node und wähle den Namen. Das ersetzt deren aktuellen Stack. Mit **×** löschst du das Preset.
 3. **Auf eine andere Installation übertragen.** Wähle **SML LoRA Library → Backups → Export ZIP** und am Ziel **Import backup**. **Export JSON** enthält ebenfalls Presets und Referenzen. Lege die LoRA-Gewichte am Ziel unter denselben relativen `loras`-Pfaden ab. Bei Namensgleichheit bleibt das Preset am Ziel erhalten.
 
 <p align="center">
-  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
+  <img src="../media/v060-saved.png" width="425" alt="Stack speichern und laden">
 </p>
 
 Ein gespeicherter Workflow enthält auch seinen Stack. Verwende die Model-and-CLIP-Node, wenn du beide Zweige anwenden willst.
@@ -202,7 +205,7 @@ Ein gespeicherter Workflow enthält auch seinen Stack. Verwende die Model-and-CL
 </p>
 
 <p align="center">
-  <img src="../media/example-settings.webp" width="600" alt="Prompts und Einstellungen für ein Beispiel.">
+  <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
 </p>
 
 <p align="center">
@@ -270,6 +273,9 @@ Daraus wurde eine visuelle Bibliothek mit zwei Loadern, einklappbaren Gruppen, g
 <a name="studio-credits"></a>
 
 ## Mitwirkende an der Demo
+
+
+[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 
 Die gezeigten LoRAs wurden von **[dkpc69](https://civitai.com/user/dkpc69)** erstellt und sind auf Civitai kostenlos verfügbar.
 

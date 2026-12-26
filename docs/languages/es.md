@@ -5,7 +5,7 @@
 **0.6.0** · Selecciona un intervalo con Mayús + clic y usa **Categories** para clasificar el grupo. **View → List** oculta las miniaturas. **Tools → Import example metadata** recupera en segundo plano los prompts y ajustes disponibles en Civitai. Abre el candado para acceder a **Backups**. Conserva la carpeta de usuario de ComfyUI al actualizar.
 
 <p align="center">
-  <img src="../media/v058-node.png" width="439" alt="Nodo SML Power LoRA en ComfyUI con dos LoRA y controles independientes para MODEL y CLIP.">
+  <img src="../media/v060-node.png" width="510" alt="Pila con dos LoRA">
 </p>
 
 <p align="center">
@@ -39,16 +39,18 @@ Usa el ZIP para instalar directamente la última versión. La guía también cub
 Al cambiar el orden, la lista vuelve al principio y muestra la fecha de modificación de cada archivo en el modo de fecha. El navegador recuerda tu elección. Si una copia conserva una fecha anterior, se ordena según esa fecha.
 
 <p align="center">
-  <img src="../media/v058-library.png" width="782" alt="Biblioteca por fecha, dos LoRA y menús de fila y de pila.">
+  <img src="../media/v060-start.png" width="920" alt="Biblioteca y pila">
 </p>
 
 Si no hay resultados, **Clear search and filters** restablece la búsqueda y mantiene ocultas las categorías que elegiste ocultar.
 
 El candado cerrado de **Filters** oculta las categorías marcadas. El ojo abre **Hidden categories**. **NSFW** siempre está marcada. **Lock filter at ComfyUI startup** activa el filtro al iniciar. Puedes guardar y cargar presets si todos sus LoRA están visibles y disponibles. Un solo LoRA oculto o ausente oculta todo el preset, incluso en una fila desactivada.
 
-![View](../media/v060-picker.png)
+<p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
-![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
+En el selector, abre **View → Tiles** para ver las portadas. Para sustituir una fila, pulsa **Replace** debajo de la portada elegida.
+
+<p align="center"><img src="../media/v060-picker.png" width="690" alt="Menú View del selector"></p>
 
 <details>
 <summary><strong>Las 11 opciones de ordenación</strong></summary>
@@ -82,13 +84,13 @@ Agrupa filas con **Stack options → Group by category** y vuelve a la lista pla
 
 ### En acción
 
-Selecciona el nodo SML y pulsa **+** de la biblioteca lateral. La demo muestra cómo añadir un LoRA, ajustar sus intensidades, cambiar el orden y guardar y cargar un preset.
+Usa **Move down** para mover un LoRA con sus intensidades MODEL y CLIP. Guarda la pila con el nombre *Storm Gate* y recupérala desde **Presets**.
 
 <p align="center">
-  <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="Se añade DC Sci-Fi Grunge desde la barra lateral y se muestran de cerca los controles de la pila."></a>
+  <img src="../media/v060-stack.gif" width="900" alt="Guardar y recuperar una pila">
 </p>
 
-[Ver el MP4 completo](../media/library-to-stack.mp4) · [Créditos de la demo](#studio-credits)
+[Demostración 0.6.0](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>Controles de la pila y palabras de activación</strong></summary>
@@ -112,7 +114,7 @@ Selecciona el nodo SML y pulsa **+** de la biblioteca lateral. La demo muestra c
 Pulsa **See** para ver la ficha. En **Prompt & settings**, elige **Copy prompt** para probar el texto o **Use as default** para guardarlo como predeterminado.
 
 <p align="center">
-  <img src="../media/v058-card.png" width="860" alt="Ficha de DC Weirdcore Arthouse Folklore Fantasy con palabra de activación, etiquetas y ejemplo de dkpc69.">
+  <img src="../media/v060-card.png" width="810" alt="Ficha y ejemplos">
 </p>
 
 ---
@@ -120,13 +122,14 @@ Pulsa **See** para ver la ficha. En **Prompt & settings**, elige **Copy prompt**
 <a name="studio-presets"></a>
 
 ## Guardar y reutilizar una pila
+Con el candado cerrado, puedes guardar y cargar presets si todos sus LoRA están visibles y disponibles. Si falta uno o está oculto, se oculta el preset entero incluso cuando la fila está desactivada.
 
 1. **Guarda una combinación.** En **Stack options → Presets → Save current stack**, ponle un nombre. Conserva los LoRA, el orden, las intensidades, los estados, las palabras seleccionadas y la agrupación. Studio pide confirmación antes de reemplazar un preset con el mismo nombre.
 2. **Cárgala en otro flujo.** En la misma instancia de ComfyUI, abre **Presets** en otro nodo SML y elige el nombre. La carga sustituye la pila actual de ese nodo. Usa **×** para borrar un preset.
 3. **Llévala a otra instalación.** Usa **SML LoRA Library → Backups → Export ZIP** y en el destino elige **Import backup**. **Export JSON** también incluye los presets y las referencias. Coloca los pesos bajo las mismas rutas relativas de `loras`. Si coincide un nombre, se conserva el preset del destino.
 
 <p align="center">
-  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
+  <img src="../media/v060-saved.png" width="425" alt="Guardar y recuperar una pila">
 </p>
 
 Al guardar un flujo, también se guarda su pila. Elige el nodo Model and CLIP si quieres aplicar las dos ramas.
@@ -202,7 +205,7 @@ Al guardar un flujo, también se guarda su pila. Elige el nodo Model and CLIP si
 </p>
 
 <p align="center">
-  <img src="../media/example-settings.webp" width="600" alt="Prompt y ajustes de un ejemplo.">
+  <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
 </p>
 
 <p align="center">
@@ -270,6 +273,9 @@ Así nació una biblioteca visual con dos cargadores, grupos plegables, palabras
 <a name="studio-credits"></a>
 
 ## Créditos de la demo
+
+
+[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 
 Los LoRA de la demo son descargas gratuitas creadas por **[dkpc69](https://civitai.com/user/dkpc69)** en Civitai.
 

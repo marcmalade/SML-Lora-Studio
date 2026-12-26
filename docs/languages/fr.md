@@ -5,7 +5,7 @@
 **0.6.0** · Avec Maj + clic, sélectionne une plage puis utilise **Categories** pour classer le lot. Choisis **View → List** pour lire les titres sans charger les vignettes. Lance **Tools → Import example metadata** pour compléter les prompts et réglages disponibles sur Civitai en arrière-plan. Déverrouille le cadenas pour ouvrir **Backups**. Conserve le dossier utilisateur de ComfyUI lors de la mise à jour.
 
 <p align="center">
-  <img src="../media/v058-node.png" width="439" alt="Le node SML Power LoRA avec deux LoRA et des commandes MODEL et CLIP indépendantes.">
+  <img src="../media/v060-node.png" width="510" alt="Pile de deux LoRAs">
 </p>
 
 <p align="center">
@@ -39,16 +39,18 @@ Pour installer directement la dernière version, utilise le ZIP de la release. L
 La liste remonte en haut après un changement de tri et affiche la date de modification de chaque fichier. Le navigateur mémorise ce choix pour la bibliothèque et le sélecteur. Si une copie conserve une ancienne date de modification, c’est cette date qui sert au tri.
 
 <p align="center">
-  <img src="../media/v058-library.png" width="782" alt="Bibliothèque triée par date, pile de deux LoRA et menus de ligne et de pile.">
+  <img src="../media/v060-start.png" width="920" alt="Bibliothèque et pile">
 </p>
 
 Si la recherche ne donne rien, **Clear search and filters** réinitialise les filtres sans révéler les catégories masquées.
 
 Dans **Filters**, le cadenas fermé masque les catégories cochées. L’œil ouvre **Hidden categories**. **NSFW** y figure par défaut. Le réglage **Lock filter at ComfyUI startup** active le filtre au démarrage. Tu peux enregistrer et charger des presets si toutes leurs LoRAs sont visibles et disponibles. Une seule ligne masquée ou introuvable suffit à masquer la pile entière, même si la ligne est désactivée.
 
-![View](../media/v060-picker.png)
+<p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
-![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
+Tu préfères voir les couvertures ? Dans le sélecteur, choisis **View → Tiles**. Quand tu remplaces une ligne, clique sur **Replace** sous l’image voulue.
+
+<p align="center"><img src="../media/v060-picker.png" width="690" alt="Menu View du sélecteur"></p>
 
 Les tuiles verticales affichent les aperçus entiers, à leurs proportions d’origine.
 
@@ -84,13 +86,13 @@ Crée des groupes repliables avec **Stack options → Group by category** et ret
 
 ### En action
 
-Clique sur **+** dans la bibliothèque latérale. La démo montre l’ajout, puis zoome sur le node pour régler les forces, déplacer les LoRA et enregistrer et recharger un preset.
+Vois comment je déplace une LoRA en conservant ses forces MODEL et CLIP, puis comment je sauvegarde et recharge la pile *Storm Gate*.
 
 <p align="center">
-  <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="Ajout de DC Sci-Fi Grunge avec le bouton plus de la barre latérale, puis gros plan sur les commandes de la pile."></a>
+  <img src="../media/v060-stack.gif" width="900" alt="Enregistrer et recharger une pile">
 </p>
 
-[Voir la démo complète en MP4](../media/library-to-stack.mp4) · [Crédits de la démo](#studio-credits)
+[Démo 0.6.0](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>Commandes de la pile et triggers</strong></summary>
@@ -114,7 +116,7 @@ Clique sur **+** dans la bibliothèque latérale. La démo montre l’ajout, pui
 Ouvre **See** pour examiner un exemple. Dans **Prompt & settings**, choisis **Copy prompt** pour un essai ou **Use as default** pour garder le prompt sur la fiche.
 
 <p align="center">
-  <img src="../media/v058-card.png" width="860" alt="Fiche de DC Weirdcore Arthouse Folklore Fantasy avec trigger, tags et exemple de dkpc69.">
+  <img src="../media/v060-card.png" width="810" alt="Fiche et exemples">
 </p>
 
 ---
@@ -122,13 +124,14 @@ Ouvre **See** pour examiner un exemple. Dans **Prompt & settings**, choisis **Co
 <a name="studio-presets"></a>
 
 ## Sauvegarder et réutiliser une pile
+Charger ou sauvegarder un preset avec le cadenas fermé reste possible si chaque LoRA de la pile est visible et disponible. Une ligne masquée ou introuvable suffit à masquer la pile entière, même si tu as désactivé la ligne.
 
 1. **Enregistre une combinaison.** Dans **Stack options → Presets → Save current stack**, donne un nom à la pile. Le preset garde les LoRAs, l’ordre, les forces, les activations, les triggers et le regroupement. Studio demande confirmation avant d’écraser un preset du même nom.
 2. **Réutilise-la dans un autre workflow.** Sur la même instance ComfyUI, ouvre **Presets** sur un autre node SML et choisis le nom enregistré. Cela remplace la pile courante de ce node. Le bouton **×** supprime le preset.
 3. **Transfère-la vers une autre installation.** Choisis **SML LoRA Library → Backups → Export ZIP**, puis **Import backup** à destination. **Export JSON** transporte aussi les presets et les références. Installe les fichiers de poids sous les mêmes chemins relatifs dans `loras`. En cas de doublon de nom, le preset de destination est conservé.
 
 <p align="center">
-  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
+  <img src="../media/v060-saved.png" width="425" alt="Enregistrer et recharger une pile">
 </p>
 
 Un workflow enregistré transporte aussi sa propre pile. Utilise la variante Model and CLIP pour appliquer les deux branches.
@@ -206,7 +209,7 @@ Un workflow enregistré transporte aussi sa propre pile. Utilise la variante Mod
 </p>
 
 <p align="center">
-  <img src="../media/example-settings.webp" width="600" alt="Éditeur des prompts et réglages d’un exemple.">
+  <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
 </p>
 
 <p align="center">
@@ -274,6 +277,9 @@ C’est devenu une bibliothèque visuelle avec deux chargeurs, des groupes repli
 <a name="studio-credits"></a>
 
 ## Crédits de la démo
+
+
+[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 
 Les LoRAs présentés sont disponibles gratuitement sur Civitai et ont été créés par **[dkpc69](https://civitai.com/user/dkpc69)**.
 

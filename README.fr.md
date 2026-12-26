@@ -15,7 +15,9 @@ Bibliothèque visuelle et nodes de pile LoRA pour ComfyUI. Importez les aperçus
 <img src="docs/media/v060-picker.png" width="720" alt="Menu View et grille de remplacement avec trois LoRAs Krea 2">
 
 
-![Enregistrer une pile de LoRAs sous un nom dans Presets](docs/media/v060-save.gif)
+![Déplacer une LoRA puis enregistrer et recharger Storm Gate](docs/media/v060-stack.gif)
+
+Le menu **…** d’une ligne donne accès à **Move up** et **Move down**. Les deux forces suivent la LoRA. Dans le menu **…** à côté de **+ Add LoRA**, choisir **Presets → Save current stack** pour enregistrer la combinaison sous un nom. [Voir la démonstration WebM](docs/media/v060-storm-gate.webm)
 
 ## Installation
 
@@ -52,6 +54,9 @@ Même avec le cadenas fermé, **Presets** permet de créer, remplacer, charger e
 
 ## Bibliothèque et fiches
 
+<img src="docs/media/v060-start.png" width="930" alt="Ajouter deux LoRAs Krea 2 depuis la barre latérale">
+
+
 - Ouvrir **SML LoRA Library** dans la barre latérale. Le catalogue utilise les chemins et les extensions enregistrés par ComfyUI pour `loras`, sous-dossiers compris. **Rescan files** actualise la présence des fichiers. En cas de collision de chemin relatif entre deux racines, ComfyUI choisit le fichier de la première racine correspondante.
 - Dans la barre latérale, **+** envoie le LoRA au seul loader du graphe, même s’il est désélectionné. Si plusieurs loaders sont présents, Studio privilégie celui qui est sélectionné ou le dernier utilisé, puis demande de choisir si nécessaire. Cliquer sur la ligne sélectionne le LoRA. Maj + clic sélectionne une plage. Ctrl/Cmd + clic ajoute ou retire une fiche. Ctrl/Cmd + A dans les résultats sélectionne toutes les fiches filtrées. Vérifier le nombre de fiches hors filtre avant de valider le classement. Le titre et **See** ouvrent la fiche modifiable.
 - Dans **View**, choisir **List** pour afficher les titres et les informations sans charger les vignettes. **Thumbnails** les rétablit dans la barre latérale. Dans **Expand** et le sélecteur, cette option s’appelle **Tiles**. Le navigateur mémorise le choix.
@@ -75,6 +80,12 @@ Cliquer en dehors d’une fenêtre de Studio ou sur sa **×** la ferme.
 - Chaque trigger a sa propre zone de texte, retours à la ligne compris. Cliquer sur son libellé le copie. **Copy selected** copie les triggers cochés. Quand la fiche est ouverte depuis un node, ces cases déterminent aussi sa sortie `STRING`.
 - Une fiche conserve son identifiant lors d’un renommage reconnu par le système de fichiers. Si un déplacement change son identité, ouvrir la fiche signalée absente et utiliser **Relink missing file**. La fiche de destination doit être non renseignée pour éviter de fusionner deux fiches personnelles par inadvertance.
 
+### Retrouver les paramètres d’un exemple
+
+Ouvrir **See**, choisir une image puis **Prompt & settings**. Le bouton **Copy prompt** copie le texte pour un essai. **Use as default** l’enregistre sur la fiche. Pour compléter une fiche associée à Civitai, utiliser **Find metadata**. Pour traiter la bibliothèque, choisir **Tools → Import example metadata**.
+
+<img src="docs/media/v060-card.png" width="800" alt="DC Ancient Futurism et sa galerie">
+
 ## Compatibilité
 
 Les deux variantes utilisent le chargement LoRA natif de ComfyUI. Choisir un LoRA compatible avec le modèle ou l’encodeur relié. Pour un format ou un adaptateur qui exige un chargeur dédié, utiliser ce chargeur dans le workflow. Si aucun poids ne correspond aux entrées actives, SML indique le nom du fichier. [Chargeurs LoRA natifs](https://docs.comfy.org/built-in-nodes/LoraLoader)
@@ -84,6 +95,7 @@ Ouvrir dans ComfyUI les workflows enregistrés avec les anciens nodes propres à
 Le widget s’appuie sur `addDOMWidget` et l’entrée de workflow reste un `STRING`. Sur un frontend où le widget DOM est indisponible, le champ JSON natif reste visible et les fiches sont accessibles depuis la bibliothèque. [Extensions JavaScript ComfyUI](https://docs.comfy.org/custom-nodes/js/javascript_overview) · [Barre latérale ComfyUI](https://docs.comfy.org/custom-nodes/js/javascript_sidebar_tabs)
 
 ## Civitai
+
 
 L’ouverture de la bibliothèque, du sélecteur ou d’une fiche déclenche en arrière-plan une recherche par SHA-256 sur Civitai. Les fiches marquées explicitement **Private** sont ignorées. Un fichier inchangé sans résultat peut être recherché à nouveau après sept jours. Décochez **Auto Civitai lookup** dans **Tools** pour désactiver la recherche automatique. Le menu **Civitai** d’une fiche permet aussi d’associer une URL ou un identifiant de version.
 
@@ -122,7 +134,7 @@ Les routes sont accessibles sous `/api/sml-lora` dans ComfyUI. Les mutations exi
 | `GET` / `POST` / `DELETE /civitai/metadata/import` | Suivre, lancer ou arrêter l’import des réglages |
 | `POST /cards/{id}/metadata` | Rechercher les métadonnées d’un exemple |
 
-![Classement par lot](docs/media/v060-selection.png) ![Presets disponibles sous filtre](docs/media/v060-presets.png)
+<img src="docs/media/v060-batch.png" width="290" alt="Deux LoRAs sélectionnées"> <img src="docs/media/v060-selection.png" width="248" alt="Attribution de catégories au lot">
 
 ## Retour à une version précédente
 
@@ -137,3 +149,5 @@ Installer l’extension et ses dépendances dans l’environnement Python de l�
 Le code et la documentation sont distribués sous licence MIT. Le logo Seventh Moon Labs est un élément de marque et reste la propriété de Seventh Moon Labs. [Licence](LICENSE)
 
 L’interface de rgthree a servi de référence fonctionnelle. Seventh Moon LoRA Studio utilise son propre code et ses propres routes. Les maquettes et les images de test ne font pas partie de l’extension. [rgthree Power LoRA Loader](https://github.com/rgthree/rgthree-comfy/blob/main/src_web/comfyui/power_lora_loader.ts) · [Licence rgthree](https://github.com/rgthree/rgthree-comfy/blob/main/LICENSE)
+
+Les trois LoRAs Krea 2 de la démonstration sont signées **[dkpc69](https://civitai.com/user/dkpc69)**. [DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890).

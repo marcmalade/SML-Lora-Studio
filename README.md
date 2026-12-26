@@ -1,32 +1,14 @@
 # Seventh Moon LoRA Studio
 
-**Just downloaded a LoRA?** Choose **File date · newest first** in ComfyUI and try it straight from the sidebar. Add a second style, swap their order without retyping the strengths, then save the pair for your next workflow.
-
-<p align="center">
-  <img src="docs/media/v058-node.png" width="439" alt="SML Power LoRA with DC Sci-Fi Grunge at 0.8 and DC Weirdcore at 1.0, each with independent MODEL and CLIP controls.">
-</p>
+Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use again. **Seventh Moon LoRA Studio** keeps your example images, prompts, trigger words and notes next to the files in your library.
 
 <p align="center">
   <strong><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip">Download v0.6.0</a></strong> ·
   <a href="https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio">Comfy Registry</a> ·
-  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0">What’s new</a> ·
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0">Release notes</a> ·
   <a href="#see-it-in-action">Watch the demo</a>
 </p>
 
-Seventh Moon LoRA Studio pairs a visual library with two **SML Power LoRA** loaders. Keep the example that caught your eye, its prompt and your own notes together on one card.
-
-**In 0.6.0** · Select several LoRAs to edit categories together, hide sensitive cards with the lock in **Filters**, and reuse visible stack presets while the filter is on. Recover available prompts and generation settings with **Tools → Import example metadata**.
-
-<p align="center">
-  <strong><a href="#installation">Installation</a></strong> ·
-  <a href="#test-your-newest-downloads">Newest downloads</a> ·
-  <a href="#build-and-reorder-a-stack">Build a stack</a> ·
-  <a href="#keep-the-prompt-with-the-picture">Cards</a> ·
-  <a href="#save-and-reuse-a-stack">Presets</a> ·
-  <a href="#back-up-your-library">Backups</a> ·
-  <a href="#all-studio-options">All options</a> ·
-  <a href="#inspiration">Inspiration</a>
-</p>
 <p align="center">
   <a href="docs/languages/fr.md">Français</a> ·
   <a href="docs/languages/de.md">Deutsch</a> ·
@@ -36,24 +18,26 @@ Seventh Moon LoRA Studio pairs a visual library with two **SML Power LoRA** load
   <a href="docs/languages/es.md">Español</a>
 </p>
 
----
-
 <p align="center">
-  <img src="docs/media/v060-hidden.png" width="450" alt="Hidden categories with NSFW and startup filtering enabled.">
+  <img src="docs/media/v060-tiles.png" width="816" alt="Three LoRAs in the 0.6.0 tile view, with a portal, lightning and a pyramid as covers.">
 </p>
 
-[Browse the 0.6.0 menus](docs/guide.md#menu-reference) · [Release history](CHANGELOG.md)
+## What’s new in 0.6.0
 
-<p align="center">
-  <img src="docs/media/v060-picker.png" width="720" alt="Replace LoRA in tile view with three Krea 2 designs and the View menu open.">
-</p>
+- **Edit categories in batches.** Shift-click a range and click **Categories** in the selection bar. Use **View → List** to scan titles or **Tiles** to compare covers in the expanded library.
+- **Reuse presets in SFW mode.** Close the lock in **Filters** to hide the categories you choose. You can save, load and replace a preset whenever all its LoRAs are visible and available.
+- **Recover prompts and settings.** Start a background import from **Tools → Import example metadata**. Studio preserves your edits while it looks up prompts and settings for linked Civitai examples.
+
+[Illustrated guide](docs/guide.md) · [Release history](CHANGELOG.md) · [All controls](#all-studio-options)
+
+[Stack walkthrough](#see-it-in-action) · [Library views](docs/media/v060-view.webm) · [Batch selection](docs/media/v060-batch.webm) · [Card categories](docs/media/v060-categories.webm)
 
 ## Installation
 
 1. Search for **Seventh Moon LoRA Studio** in **ComfyUI Manager** and install the pack. For a manual install, extract the [v0.6.0 ZIP](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip) into `ComfyUI/custom_nodes/` and [install the dependencies](docs/guide.md#installation) with ComfyUI’s Python. Keep one copy of the extension.
 2. Restart ComfyUI. Add **Seventh Moon Labs → SML Power LoRA** to your graph and open **SML LoRA Library** in the sidebar.
 
----
+**Updating from a ZIP?** Stop ComfyUI and copy the node and its user folder to a safe place. Replace the extension folder under `custom_nodes`. Keep your existing ComfyUI user directory to retain imported cards, categories, media and presets. Restart and hard-refresh your browser. [Installation and rollback](docs/guide.md#update-and-rollback)
 
 ## Test your newest downloads
 
@@ -62,10 +46,8 @@ Seventh Moon LoRA Studio pairs a visual library with two **SML Power LoRA** load
 3. Click **+** to add the LoRA. Click the row to select it or the title to inspect its card. Use **Replace** when swapping an existing row.
 
 <p align="center">
-  <img src="docs/media/v058-library.png" width="782" alt="The sidebar sorted by file date, the two-LoRA stack and its two menus. Row options include Move up and Move down. Stack options include Presets.">
+  <img src="docs/media/v060-start.png" width="920" alt="The library sidebar and the SML Power LoRA node with separate MODEL and CLIP strengths.">
 </p>
-
-**Two menus, two jobs.** The **…** on a row moves that LoRA. The **…** beside **+ Add LoRA** groups the stack or opens its presets.
 
 File date uses the last modification time on disk. A copy that retains an older timestamp sorts by that date. To revisit a card you just edited, choose **Card updates · newest first**.
 
@@ -92,8 +74,6 @@ File date uses the last modification time on disk. A copy that retains an older 
 
 </details>
 
----
-
 ## Build and reorder a stack
 
 | Node | How to connect it |
@@ -101,21 +81,19 @@ File date uses the last modification time on disk. A copy that retains an older 
 | **SML Power LoRA (Model Only)** | Wire `MODEL` between your model loader and sampler or guider. Each LoRA has one strength. |
 | **SML Power LoRA (Model and CLIP)** | Wire `MODEL` and `CLIP` from your loader, then send the `CLIP` output to your text encoder. Each LoRA has independent model and CLIP strengths. |
 
-**Try the pair in the screenshot.** Set *DC Sci-Fi Grunge* to `0.8` and *DC Weirdcore Arthouse Folklore Fantasy* to `1.0`. Open **… → Move up** on Weirdcore. It moves to the top at `1.0`, and Grunge stays at `0.8` in the second row. **Move down** reverses the swap. Each row keeps its MODEL and CLIP strengths, checkbox, category and selected triggers.
-
-**Try it with the same seed and prompt.** Uncheck one row to see what the other contributes. Switch **Enabled** off to compare the entire stack with the base model.
+**Compare with a fixed seed.** Add a second LoRA with **+**. Toggle one row to compare each contribution, then switch **Enabled** off to compare the whole stack with your base model.
 
 **Group by category** folds long stacks into sections. Choose **Show application order** to see the sequence the loader actually uses. [Workflow wiring and model compatibility](docs/guide.md#add-loras-to-a-workflow)
 
 ### See it in action
 
-Follow one stack from the sidebar to a saved preset. The recording shows an earlier layout of the same controls.
+The first row starts at **0.8 MODEL** and **0.65 CLIP**. Choose **… → Move down** on that row. Both numbers follow the LoRA. Next, open the **…** beside **+ Add LoRA** and choose **Presets → Save current stack**. The demo removes one row and reloads the pair from *Storm Gate*.
 
 <p align="center">
-  <a href="docs/media/library-to-stack.mp4"><img src="docs/media/library-to-stack-preview.gif" width="600" alt="DC Sci-Fi Grunge is added with the sidebar plus button, followed by a close-up of the stack controls."></a>
+  <img src="docs/media/v060-stack.gif" width="920" alt="Move a LoRA, save the Storm Gate preset, remove a row and load both strengths again.">
 </p>
 
-[Watch the full MP4](docs/media/library-to-stack.mp4) · [Demo credits](#demo-credits)
+[Watch the 14-second WebM](docs/media/v060-storm-gate.webm) · [View the two menus](docs/media/v060-library-stack.png) · [Open the replacement picker](docs/media/v060-picker.png) · [Demo credits](#demo-credits)
 
 <details>
 <summary><strong>Stack controls and trigger words</strong></summary>
@@ -139,39 +117,53 @@ Follow one stack from the sidebar to a saved preset. The recording shows an earl
 
 </details>
 
----
-
 ## Keep the prompt with the picture
 
-Open **See** on a LoRA. The Weirdcore card below gives you the trigger `DCWRDFNTSY` and a gallery of examples. Find a look you like, open **Prompt & settings**, then **Copy prompt** for one test or **Use as default** to keep it on the card.
+Click the title or **See** to open a LoRA card. Choose an example, then click **Prompt & settings**. Click **Copy prompt** to test it once or **Use as default** to save it on that LoRA’s card.
+
+**Missing settings?** Use **Find metadata** for one example, or **Tools → Import example metadata** to check linked examples in the background. Reopen the library to follow progress. Studio skips private and offline cards. The fields available depend on the source.
 
 <p align="center">
-  <img src="docs/media/v058-card.png" width="860" alt="DC Weirdcore Arthouse Folklore Fantasy by dkpc69. Its card shows the trigger DCWRDFNTSY, tags, file details, an example and Prompt &amp; settings.">
+  <img src="docs/media/v060-card.png" width="805" alt="DC Ancient Futurism with three examples and Prompt and settings in the toolbar.">
 </p>
 
 **Make it yours.** Drag in a result you made and choose **Example actions → Set as cover**. Add a note about the strength that worked, or star the card and find it later under **Filters → Favorites**.
 
----
-
 ## Save and reuse a stack
 
-![Saving a stack as a named preset in ComfyUI](docs/media/v060-save.gif)
-
-Open **…** beside **+ Add LoRA**, choose **Presets → Save current stack** and name it *Grunge + Weirdcore*. The preset keeps row order, strengths, toggles, selected triggers and grouping. Studio asks before overwriting a preset with the same name.
+Open **…** beside **+ Add LoRA** and select **Presets → Save current stack**. Enter a name and click **Apply**. The preset keeps row order, strengths, toggles, selected triggers and grouping. Studio asks before overwriting a preset with the same name.
 
 <p align="center">
-  <img src="docs/media/v060-presets.png" width="450" alt="Stack presets for the visible Ancient Futurism and Vast Expanse cards.">
+  <img src="docs/media/v060-saved.png" width="436" alt="Storm Gate saved under Stack presets.">
 </p>
 
-With the SFW filter locked, you can save, replace, load and delete presets made entirely of visible, available LoRAs. Studio hides the whole preset if even one row is hidden or unavailable, including disabled rows. It checks the current library categories again on load. Unlock in **Filters** to see all presets. Hidden presets keep their names and contents.
+With the SFW filter locked, you can save, replace, load and delete presets made entirely of visible, available LoRAs. One hidden or unavailable LoRA hides the entire preset, even when its row is disabled. Studio checks the current library categories again when you load a preset. Unlock in **Filters** to see all presets. Hidden presets keep their names and contents.
 
 In a different workflow on the same ComfyUI instance, open **Presets** on another SML Power LoRA node and click the name. **Loading replaces the current stack on that node.** Use **×** to delete a preset. Saving a workflow also saves its own stack.
 
----
+## Choose which LoRAs appear
+
+Select a row, **Shift-click** to select a range, or **Ctrl/Cmd-click** to toggle individual cards. In the results, **Ctrl/Cmd+A** selects filtered matches. Check how many selected cards are outside the current results before you apply a change.
+
+**To label a batch**, click **Categories** in the selection bar, tick the categories you want and click **Apply**. For example, check **NSFW** to include the selection in the global filter. **Categories** in the top toolbar filters the results.
+
+<p align="center">
+  <img src="docs/media/v060-batch.png" width="300" alt="Two cards selected in the sidebar">
+  <img src="docs/media/v060-selection.png" width="248" alt="Batch category menu with NSFW, Apply and Remove from selected LoRAs">
+</p>
+
+Open **Filters**. The **lock** turns the SFW filter on or off for the shared catalog. The **eye** opens **Hidden categories**. Studio starts locked by default. Change **Lock filter at ComfyUI startup** to choose how the next session starts.
+
+<p align="center">
+  <img src="docs/media/v060-filters.png" width="241" alt="Filters with the closed lock and eye">
+  <img src="docs/media/v060-hidden.png" width="443" alt="NSFW included in hidden categories and the startup lock enabled">
+</p>
+
+A model or version rated explicit on Civitai is automatically assigned **NSFW**. An explicit example can be hidden on its own. Review unrated cards before sharing your screen. The lock controls library visibility. Saved workflows can still run.
 
 ## Back up your library
 
-When updating, replace only the node folder under `custom_nodes`. Keep the same ComfyUI user directory to retain imported Civitai cards, cached media, categories and visibility preferences. On first opening the library, Studio merges previous hidden categories from the browser into the catalog. Both JSON and ZIP include hidden categories.
+Keep the same ComfyUI user directory to retain imported Civitai cards, cached media, categories and visibility preferences. On first opening the library, Studio merges previous hidden categories from the browser into the catalog. Both JSON and ZIP include hidden categories.
 
 Unlock the filter in **Filters** and open **Backups** in the sidebar, the expanded library or **+ Add LoRA**. The file downloads to your browser, even when ComfyUI runs on a different machine.
 
@@ -222,10 +214,11 @@ Open **Category** on a row or **Categories** on a full card, check the categorie
 Press **Esc** to close an open menu. Click outside a Studio dialog or use its **×** to close it.
 
 <p align="center">
-  <img src="docs/media/v050-library-tiles.webp" width="760" alt="The same LoRA shown in two category groups in the expanded library.">
+  <img src="docs/media/v060-picker.png" width="704" alt="The View menu in the Replace LoRA picker.">
 </p>
+
 <p align="center">
-  <img src="docs/media/v050-category-batch.webp" width="600" alt="Two uncategorized LoRAs selected for batch assignment to Characters and Styles.">
+  <img src="docs/media/v060-categories.png" width="252" alt="Toolbar category filter.">
 </p>
 
 </div>
@@ -285,13 +278,7 @@ Press **Esc** to close an open menu. Click outside a Studio dialog or use its **
 ---
 
 <p align="center">
-  <img src="docs/media/gallery-actions.webp" width="600" alt="Example gallery with controls for setting a cover, reordering, captioning, and removing examples.">
-</p>
-<p align="center">
-  <img src="docs/media/example-settings.webp" width="600" alt="Prompt and settings for an example, with generation metadata and a button to use the prompt as the LoRA default.">
-</p>
-<p align="center">
-  <img src="docs/media/gallery-video.webp" width="600" alt="An imported Civitai video playing in the DC Organic Mechanical example gallery.">
+  <img src="docs/media/v060-metadata.png" width="488" alt="Generation settings with a saved local edit and a Civitai lookup.">
 </p>
 
 </div>
@@ -358,7 +345,9 @@ Studio grew into a visual library and a pair of dedicated loaders for that workf
 
 The featured LoRAs are free downloads by **[dkpc69](https://civitai.com/user/dkpc69)** on Civitai.
 
-- [DC Weirdcore Arthouse Folklore Fantasy](https://civitai.com/models/3039756) and [DC Sci-Fi Grunge](https://civitai.com/models/3053219), featured in the stack and card walkthrough.
+[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890) appear in the 0.6.0 walkthrough. The screenshots use a test catalog with local previews from the DC series. *Storm Gate* is a sample preset.
+
+- [DC Weirdcore Arthouse Folklore Fantasy](https://civitai.com/models/3039756) and [DC Sci-Fi Grunge](https://civitai.com/models/3053219), featured in the earlier stack and card walkthrough.
 - [DC Organic Mechanical](https://civitai.com/models/3077304?modelVersionId=3507407), featured in the video gallery. The imported gallery clip is by [yajukun](https://civitai.com/user/yajukun).
 - [DC 1980's Sword and Sorcery Movie](https://civitai.com/models/2395594?modelVersionId=3452387), featured in the image gallery and prompt editor.
 

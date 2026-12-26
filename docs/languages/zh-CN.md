@@ -5,7 +5,7 @@
 **0.6.0** · 按住 Shift 点击可连续选择多项，再通过 **Categories** 批量分类。**View → List** 可隐藏缩略图。**Tools → Import example metadata** 会在后台从 Civitai 导入可用的提示词和生成参数。解锁后可使用 **Backups**。更新时请保留 ComfyUI 用户目录。
 
 <p align="center">
-  <img src="../media/v058-node.png" width="439" alt="ComfyUI 的 SML Power LoRA 节点，显示两个 LoRA 及独立的 MODEL 和 CLIP 强度控制。">
+  <img src="../media/v060-node.png" width="510" alt="含两个 LoRA 的堆栈">
 </p>
 
 <p align="center">
@@ -39,16 +39,18 @@
 更改排序时，列表会回到顶部。日期模式显示各文件的修改日期，浏览器会为侧栏和选择器记住你的选择。复制时保留的旧时间戳仍用于排序。
 
 <p align="center">
-  <img src="../media/v058-library.png" width="782" alt="按文件日期从新到旧排列的库、两个 LoRA 及行菜单和堆栈菜单。">
+  <img src="../media/v060-start.png" width="920" alt="资料库与堆栈">
 </p>
 
 没有搜索结果时，点击 **Clear search and filters** 即可重置搜索条件，隐藏的类别仍然隐藏。
 
 在 **Filters** 中锁上挂锁即可隐藏勾选的类别。点击眼睛图标打开 **Hidden categories**。**NSFW** 始终勾选。**Lock filter at ComfyUI startup** 控制启动时是否锁定。只要所有 LoRA 均可见且可用，就能保存和加载预设。即使某行已停用，只要其中的 LoRA 被隐藏或缺失，整个预设也会隐藏。
 
-![View](../media/v060-picker.png)
+<p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
-![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
+在选择器中打开 **View → Tiles** 即可查看封面。替换某一行时，点击目标封面下方的 **Replace**。
+
+<p align="center"><img src="../media/v060-picker.png" width="690" alt="选择器的 View 菜单"></p>
 
 <details>
 <summary><strong>11 种排序方式</strong></summary>
@@ -82,13 +84,13 @@
 
 ### 操作演示
 
-先选中 SML 节点，再点击侧栏库中的 **+**。演示展示如何添加 LoRA、调整强度、更改堆栈顺序，以及保存和加载预设。
+用 **Move down** 移动 LoRA 时，它的 MODEL 和 CLIP 强度会随之移动。把堆栈保存为 *Storm Gate*，然后在 **Presets** 中重新加载。
 
 <p align="center">
-  <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="点击侧栏的加号添加 DC Sci-Fi Grunge，随后放大显示堆栈控件。"></a>
+  <img src="../media/v060-stack.gif" width="900" alt="保存和加载堆栈">
 </p>
 
-[观看完整 MP4](../media/library-to-stack.mp4) · [演示素材署名](#studio-credits)
+[0.6.0 演示](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>堆栈控制和触发词</strong></summary>
@@ -112,7 +114,7 @@
 点击 **See** 打开卡片。在 **Prompt & settings** 中，选择 **Copy prompt** 即可试用提示词，选择 **Use as default** 可将其存为默认提示词。
 
 <p align="center">
-  <img src="../media/v058-card.png" width="860" alt="DC Weirdcore Arthouse Folklore Fantasy 卡片中的触发词、标签和 dkpc69 的示例。">
+  <img src="../media/v060-card.png" width="810" alt="卡片与示例">
 </p>
 
 ---
@@ -120,13 +122,14 @@
 <a name="studio-presets"></a>
 
 ## 保存和复用堆栈
+锁定时，只要所有 LoRA 均可见且可用，就可以保存和加载预设。即使某行已停用，只要其中的 LoRA 被隐藏或缺失，整个预设就会隐藏。
 
 1. **保存组合。** 选择 **Stack options → Presets → Save current stack** 并命名。预设保留 LoRA、行顺序、强度、启用状态、选中的触发词和分组。覆盖同名预设之前，Studio 会要求确认。
 2. **在另一个工作流中加载。** 在同一 ComfyUI 实例的另一个 SML 节点中打开 **Presets**，点击已保存的名称。加载会替换该节点的当前堆栈。点击 **×** 可删除预设。
 3. **迁移到另一套 ComfyUI。** 用 **SML LoRA Library → Backups → Export ZIP** 导出，然后在目标库选择 **Import backup**。**Export JSON** 同样包含预设及引用。请将 LoRA 权重放到目标安装中相同的 `loras` 相对路径。同名预设以目标库原有的为准。
 
 <p align="center">
-  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
+  <img src="../media/v060-saved.png" width="425" alt="保存和加载堆栈">
 </p>
 
 保存工作流也会保留它自己的堆栈。如果需要同时应用到两个分支，请使用 Model and CLIP 节点。
@@ -202,7 +205,7 @@
 </p>
 
 <p align="center">
-  <img src="../media/example-settings.webp" width="600" alt="示例的提示词和生成设置。">
+  <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
 </p>
 
 <p align="center">
@@ -270,6 +273,9 @@ rgthree 的 **Power Lora Loader** 一直是我的常用工具。紧凑的堆栈�
 <a name="studio-credits"></a>
 
 ## 演示素材署名
+
+
+[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 
 演示中的 LoRA 由 **[dkpc69](https://civitai.com/user/dkpc69)** 制作，可在 Civitai 免费下载。
 

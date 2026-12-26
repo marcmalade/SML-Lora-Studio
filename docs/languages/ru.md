@@ -5,7 +5,7 @@
 **0.6.0** · Выделите диапазон с помощью Shift и щелчка и назначьте категории через **Categories**. **View → List** скрывает миниатюры. **Tools → Import example metadata** загружает доступные промпты и настройки из Civitai в фоновом режиме. Откройте замок для доступа к **Backups**. При обновлении сохраните папку пользователя ComfyUI.
 
 <p align="center">
-  <img src="../media/v058-node.png" width="439" alt="Узел SML Power LoRA в ComfyUI с двумя LoRA и отдельными регуляторами MODEL и CLIP.">
+  <img src="../media/v060-node.png" width="510" alt="Стек из двух LoRA">
 </p>
 
 <p align="center">
@@ -39,16 +39,18 @@
 После смены сортировки список возвращается к началу. Режим по дате показывает время изменения файла, а браузер помнит выбор для библиотеки и окна выбора. Если копирование сохранило старую метку времени, сортировка учитывает её.
 
 <p align="center">
-  <img src="../media/v058-library.png" width="782" alt="Библиотека по дате файла, стек из двух LoRA и меню строки и стека.">
+  <img src="../media/v060-start.png" width="920" alt="Библиотека и стек">
 </p>
 
 Если результатов нет, **Clear search and filters** сбросит поиск и фильтры. Скрытые категории останутся скрытыми.
 
 Закрытый замок в **Filters** скрывает отмеченные категории. Значок глаза открывает **Hidden categories**. Категория **NSFW** отмечена всегда. **Lock filter at ComfyUI startup** включает фильтр при запуске. Можно сохранять и загружать пресеты, если все LoRA видимы и доступны. Скрытая или отсутствующая LoRA скрывает весь пресет даже в отключённой строке.
 
-![View](../media/v060-picker.png)
+<p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
-![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
+Откройте **View → Tiles** для просмотра обложек. При замене строки нажмите **Replace** под нужной обложкой.
+
+<p align="center"><img src="../media/v060-picker.png" width="690" alt="Меню View в окне выбора"></p>
 
 <details>
 <summary><strong>Все 11 вариантов сортировки</strong></summary>
@@ -82,13 +84,13 @@
 
 ### Демонстрация
 
-Выберите узел SML и нажмите **+** в боковой библиотеке. В ролике показаны добавление LoRA, настройка силы, изменение порядка в стеке, сохранение и загрузка пресета.
+Команда **Move down** переносит LoRA вместе со значениями MODEL и CLIP. Сохраните стек как *Storm Gate* и загрузите его через **Presets**.
 
 <p align="center">
-  <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="Добавление DC Sci-Fi Grunge через плюс в боковой панели, затем крупный план элементов управления стеком."></a>
+  <img src="../media/v060-stack.gif" width="900" alt="Сохранение и загрузка стека">
 </p>
 
-[Смотреть полный MP4](../media/library-to-stack.mp4) · [Авторы материалов демонстрации](#studio-credits)
+[Демонстрация 0.6.0](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>Управление стеком и триггерами</strong></summary>
@@ -112,7 +114,7 @@
 Откройте карточку кнопкой **See**. В разделе **Prompt & settings** выберите **Copy prompt** для разовой пробы или **Use as default**, чтобы сохранить промпт по умолчанию.
 
 <p align="center">
-  <img src="../media/v058-card.png" width="860" alt="Карточка DC Weirdcore Arthouse Folklore Fantasy с триггером, тегами и примером от dkpc69.">
+  <img src="../media/v060-card.png" width="810" alt="Карточка и примеры">
 </p>
 
 ---
@@ -120,13 +122,14 @@
 <a name="studio-presets"></a>
 
 ## Сохранение и перенос стека
+При закрытом замке можно сохранять и загружать пресеты со всеми видимыми и доступными LoRA. Скрытая или отсутствующая LoRA скрывает весь пресет даже в выключенной строке.
 
 1. **Сохраните сочетание.** Выберите **Stack options → Presets → Save current stack** и задайте имя. В пресет входят LoRA, порядок, силы, состояния, триггеры и группировка. Studio запросит подтверждение перед заменой одноимённого пресета.
 2. **Загрузите в другой схеме.** В той же установке ComfyUI откройте **Presets** в другом узле SML и выберите имя. Это заменит стек этого узла. Кнопка **×** удаляет пресет.
 3. **Перенесите в другую установку.** Выберите **SML LoRA Library → Backups → Export ZIP**, а на новом месте — **Import backup**. **Export JSON** тоже переносит пресеты и ссылки. Разместите файлы весов по тем же относительным путям в `loras`. Если имена пресетов совпадают, сохраняется пресет из целевой библиотеки.
 
 <p align="center">
-  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
+  <img src="../media/v060-saved.png" width="425" alt="Сохранение и загрузка стека">
 </p>
 
 Сохранённая схема также содержит свой стек. Для применения к обеим ветвям используйте узел Model and CLIP.
@@ -202,7 +205,7 @@
 </p>
 
 <p align="center">
-  <img src="../media/example-settings.webp" width="600" alt="Промпты и настройки примера.">
+  <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
 </p>
 
 <p align="center">
@@ -270,6 +273,9 @@
 <a name="studio-credits"></a>
 
 ## Авторы материалов демонстрации
+
+
+[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 
 Показанные LoRA созданы **[dkpc69](https://civitai.com/user/dkpc69)** и доступны бесплатно на Civitai.
 
