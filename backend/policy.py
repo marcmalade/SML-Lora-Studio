@@ -1,73 +1,100 @@
-"""One reversible gallery policy shared by API, previews, sync and offline reads."""
+"""Reversible gallery filtering shared by API, previews, sync and offline reads."""
 import json
+import re
+from functools import lru_cache
+
+# Include R. A model's level is often the union of many different examples.
+BROWSING = 7
+EXPLICIT = re.compile(
+    r"\b(?:porn(?:o|ography|ographic)?|hardcore sex|sex(?:ual intercourse| tape)?|"
+    r"blow ?jobs?|hand ?jobs?|deep ?throat|fellatio|cunnilingus|anal(?: sex)?|"
+    r"creampie|cum(?:shot|shots|ming)?|ejaculat(?:e|ing|ion)|semen|bukkake|"
+    r"gang ?bang|double penetration|doggy ?style|masturbat(?:e|ing|ion)|"
+    r"orgasm|hentai|penis|vagina|pussy|erect cock|genitals|penetration|blowbang|cock face slap|"
+    r"reverse cowgirl vaginal|vaginal sex|hard cock|orgy|threesome|fucking|fisting|anilingus|"
+    r"hardcore gore|graphic gore|extreme gore|gore|dismember(?:ed|ment)|"
+    r"disembowel(?:ed|led|ment)|exposed (?:entrails|intestines|organs)|"
+    r"sexe explicite|pornographie|démembrement|éviscération)\b")
 
 
-def level(item):
+def explicit_text(value):
+    if not isinstance(value, str):
+        return False
+    text = value.lower().replace("_", " ").replace("-", " ")
+    for match in EXPLICIT.finditer(text):
+        before = text[max(0, match.start() - 12):match.start()]
+        if not before.endswith(("no ", "without ", "avoid ", "sans ", "non ", "not ")):
+            return True
+    return False
+
+
+def level(item, *, aggregate=False):
     if not isinstance(item, dict):
         return "unknown"
-    mask = item.get("browsingLevel", item.get("nsfwLevel"))
-    if item.get("nsfwLevel") is not None and "browsingLevel" in item:
-        label = level({"nsfwLevel": item["nsfwLevel"]})
-        if label != "safe":
-            return label
-    if type(mask) is int:
-        return "safe" if mask in (1, 2, 3) else "mature" if mask > 3 else "unknown"
-    if isinstance(mask, str):
-        name = mask.upper().replace("-", "")
-        if name in ("NONE", "SOFT", "PG", "PG13", "G"):
-            return "safe"
-        if name in ("MATURE", "R", "X", "XXX"):
-            return "mature"
-        return "unknown"
-    if mask is not None:
-        return "unknown"
-    if item.get("nsfw") is True:
-        return "mature"
-    return "safe" if item.get("nsfw") is False else "unknown"
+    result = "unknown"
+    for mask in (item.get("browsingLevel"), item.get("nsfwLevel")):
+        if isinstance(mask, str):
+            name = mask.strip().upper().replace("-", "")
+            if name in ("X", "XXX", "EXPLICIT", "BLOCKED"):
+                return "explicit"
+            if name in ("NONE", "SOFT", "PG", "PG13", "G", "MATURE", "R"):
+                result = "safe"
+            elif name.isascii() and name.isdecimal() and len(name) <= 2:
+                mask = int(name)
+        if type(mask) is int and 0 < mask <= 63:
+            if mask & 56 and not (aggregate and mask & BROWSING):
+                return "explicit"
+            result = "safe"
+    # nsfw=true also occurs for Soft and Mature examples. It is not an X rating.
+    return "safe" if item.get("nsfw") is False and result == "unknown" else result
 
 
-def classification(remote, local):
-    if local.get("sensitive") or remote.get("red") or ".red/" in str(remote.get("url", "")).lower():
+def classification(remote, local, path=""):
+    if local.get("sensitive"):
         return "restricted"
-    if remote:
-        flags = remote.get("model_rating"), remote.get("version_rating")
-        if "mature" in flags:
+    # The old "mature" value combined R, mixed masks and X. Keep legacy cards
+    # available and recheck them by ID instead of treating them all as explicit.
+    version = remote.get("version_rating")
+    if version == "explicit" or (remote.get("model_rating") == "explicit" and version != "safe"):
+        return "restricted"
+    for data in (remote, local):
+        if any(tag.lower() == "xxx" for tag in data.get("tags", [])):
             return "restricted"
-        if flags != ("safe", "safe"):
-            return "unknown"
-    elif local.get("origin") in ("Civitai", "Hybride"):
-        return "unknown"
+        if any(explicit_text(value) for value in (data.get("name"), data.get("display_name"), *data.get("tags", []))):
+            return "restricted"
+    if explicit_text(path.rsplit("/", 1)[-1]):
+        return "restricted"
     return "allowed"
 
 
 def setup(conn, enabled):
     from .catalog import stored_fields
 
-    def card_allowed(metadata, overrides):
+    @lru_cache(maxsize=32)
+    def card_allowed(metadata, overrides, path):
         try:
             local, remote = stored_fields({"user_overrides": overrides, "remote_metadata": metadata})
-            return classification(remote, local) == "allowed"
+            return classification(remote, local, path) == "allowed"
         except (ValueError, TypeError, AttributeError, RecursionError):
             return False
 
-    def media_allowed(source, raw):
+    def media_allowed(raw, positive, caption):
         try:
             details = json.loads(raw)
         except (ValueError, TypeError, RecursionError):
             return False
-        if not isinstance(details, dict):
-            return False
-        return not details.get("red") and not details.get("sensitive") and (
-            source == "local" or details.get("rating") == "safe")
+        return (isinstance(details, dict) and not details.get("sensitive")
+                and details.get("rating") != "explicit"
+                and not explicit_text(positive) and not explicit_text(caption))
 
-    conn.create_function("sml_card", 2, card_allowed, deterministic=True)
-    conn.create_function("sml_media", 2, media_allowed, deterministic=True)
-    # Historical entries may retain only examples after a relink or a manual change of origin.
-    condition = """WHERE sml_card(remote_metadata,user_overrides)
-        AND (remote_metadata<>'{}' OR NOT EXISTS
-            (SELECT 1 FROM media WHERE lora_id=loras.id AND source='civitai'))""" if enabled else ""
+    conn.create_function("sml_card", 3, card_allowed, deterministic=True)
+    conn.create_function("sml_media", 3, media_allowed, deterministic=True)
+    condition = "WHERE sml_card(remote_metadata,user_overrides,path)" if enabled else ""
     conn.execute("CREATE TEMP VIEW allowed_cards AS SELECT * FROM loras " + condition)
-    condition = "WHERE sml_media(source,details) AND EXISTS (SELECT 1 FROM allowed_cards WHERE id=media.lora_id)" if enabled else ""
+    # Inspect the positive prompt only. Negative prompts often exclude adult content.
+    condition = """WHERE EXISTS (SELECT 1 FROM allowed_cards WHERE id=media.lora_id)
+                   AND sml_media(details, CASE WHEN json_valid(remote_generation)
+                     THEN json_extract(remote_generation,'$.prompt') END, caption)""" if enabled else ""
     conn.execute("CREATE TEMP VIEW allowed_media AS SELECT * FROM media " + condition)
 
 

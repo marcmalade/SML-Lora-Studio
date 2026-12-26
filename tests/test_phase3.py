@@ -125,7 +125,7 @@ class Changes(Storage, unittest.IsolatedAsyncioTestCase):
 
     async def test_policy_persistence_direct_access_and_reversal(self):
         self.service.record(self.key, remote, [photo, photo | {"id": 12, "url": "https://image.civitai.com/test/m/x.png",
-                            "browsingLevel": 4, "meta": {"prompt": "restricted sample"}}], "", "version")
+                            "browsingLevel": 8, "meta": {"prompt": "restricted sample"}}], "", "version")
         items = self.media.page(self.key, 0, 15)["items"]
         mid = items[-1]["id"]
         self.media.cache_remote(self.key, mid, items[-1]["url"], image(17), False, "image")
@@ -148,8 +148,8 @@ class Changes(Storage, unittest.IsolatedAsyncioTestCase):
         async with TestClient(TestServer(studio.ServiceTest().studio_app(self.catalog))) as http:
             response = await http.post("/sml-lora/policy", headers=headers, json={"sfw": True})
             self.assertEqual(response.status, 200)
-            self.assertEqual(await (await http.get("/sml-lora/catalog")).json(), [])
-            self.assertEqual((await http.get("/sml-lora/cards/" + self.key)).status, 404)
+            self.assertEqual((await (await http.get("/sml-lora/catalog")).json())[0]["id"], self.key)
+            self.assertEqual((await http.get("/sml-lora/cards/" + self.key)).status, 200)
             self.assertEqual((await http.get("/sml-lora/backup/json")).status, 400)
             self.assertEqual((await http.get("/sml-lora/catalog?view=stack")).status, 200)
         self.catalog.set_safe_mode(False)
@@ -191,7 +191,7 @@ class Changes(Storage, unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.catalog.cards("stack")[0]["id"], self.key)
 
     def test_workspace_restrictions_and_restore(self):
-        self.service.record(self.key, remote | {"red": True}, [photo], "", "version")
+        self.service.record(self.key, remote | {"red": True, "version_rating": "explicit"}, [photo], "", "version")
         self.catalog.edit(self.key, {"origin": "Privé"})
         payload = backup.serialize(self.catalog, self.media)
         other = Catalog(self.root / "other", self.folders)

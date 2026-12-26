@@ -12,8 +12,9 @@ from uuid import uuid4
 
 import aiohttp
 
-from .catalog import GALLERY_LIMIT, dump, now, resolve, signature
+from .catalog import GALLERY_LIMIT, dump, now, readable_fields, resolve, signature
 from .media import MAX_IMAGE
+from .generation import example_generation, merge_generation
 
 API_HOST = "civitai.com"
 BASE = f"https://{API_HOST}/api/v1/"
@@ -111,51 +112,6 @@ def image_size(url, width=None):
     return edge_variant(url, transform) or url
 
 
-def merge_generation(saved, incoming):
-    result = saved | incoming
-    if "settings" in saved and "settings" in incoming:
-        try:
-            a, b = json.loads(saved["settings"]), json.loads(incoming["settings"])
-            if isinstance(a, dict) and isinstance(b, dict):
-                combined = json.dumps(a | b, ensure_ascii=False, indent=2)
-                if len(combined) <= 262144:
-                    result["settings"] = combined
-        except ValueError:
-            pass
-    return result
-
-
-def example_generation(item):
-    meta = item.get("meta")
-    if not isinstance(meta, dict):
-        return {}
-    aliases = {"prompt": ("prompt", "positivePrompt", "positive_prompt", "Prompt", "positive", "Positive prompt"),
-               "negative_prompt": ("negativePrompt", "negative_prompt", "Negative prompt", "negative", "Negative Prompt")}
-    result = {}
-    for key, names in aliases.items():
-        value = next((meta[name] for name in names if isinstance(meta.get(name), str) and meta[name].strip()), "")
-        if value:
-            result[key] = value[:65536]
-    names = ("seed", "sampler", "steps", "cfgScale", "Model", "Size", "Clip skip", "Schedule type",
-             "sampler_name", "scheduler", "cfg", "cfg_scale", "clipSkip", "width", "height", "model",
-             "denoise", "denoisingStrength", "fps", "frameRate", "duration", "frames", "numFrames",
-             "motionBucketId", "guidance", "aspectRatio", "modelVersionId")
-    settings = {name: meta[name] for name in names if type(meta.get(name)) in (str, int, bool) or
-                (type(meta.get(name)) is float and -1e20 <= meta[name] <= 1e20)}
-    for field in ("resources", "civitaiResources", "additionalNetworks"):
-        resources = meta.get(field, item.get(field))
-        if isinstance(resources, list):
-            settings[field] = [{k: v for k, v in resource.items() if k in (
-                "name", "id", "modelVersionId", "type", "weight", "strength", "hash", "modelName")
-                and type(v) in (str, int, float, bool) and len(str(v)) <= 500}
-                for resource in resources[:64] if isinstance(resource, dict)]
-    if settings:
-        encoded = json.dumps(settings, ensure_ascii=False, indent=2, allow_nan=False)
-        if len(encoded) <= 262144:
-            result["settings"] = encoded
-    return result
-
-
 class Civitai:
     def __init__(self, catalog, media):
         self.catalog = catalog
@@ -191,8 +147,8 @@ class Civitai:
             model = await self.json(session, BASE + "models/" + model_id) if model_id else version.get("model")
             if model_id and number(model.get("id")) != model_id:
                 return False
-        ratings = {"model_rating": policy.level(model), "version_rating": policy.level(version)}
-        if "unknown" in ratings.values() and "mature" not in ratings.values():
+        ratings = {"model_rating": policy.level(model, aggregate=True), "version_rating": policy.level(version, aggregate=True)}
+        if "unknown" in ratings.values() and "explicit" not in ratings.values():
             return False
         with self.catalog.connection(write=True) as conn:
             if not policy.enabled(conn):
@@ -201,13 +157,169 @@ class Civitai:
             if not latest or latest["remote_metadata"] != row["remote_metadata"] or latest["user_overrides"] != row["user_overrides"]:
                 return False
             conn.execute("UPDATE loras SET remote_metadata=?,updated=? WHERE id=?", (dump(prior | ratings), now(), key))
+            entries = {}
+            for entry in conn.execute("SELECT id,details,url,remote_id FROM media WHERE lora_id=? AND source='civitai'", (key,)):
+                try:
+                    entries[image_key(entry["url"])] = entry
+                except RemoteError:
+                    continue
             for item in version.get("images") or []:
-                if isinstance(item, dict) and number(item.get("id")) and policy.level(item) != "unknown":
-                    for entry in conn.execute("SELECT id,details FROM media WHERE lora_id=? AND source='civitai' AND remote_id=?",
-                                              (key, number(item["id"]))):
-                        info = json.loads(entry["details"]) | {"rating": policy.level(item)}
-                        conn.execute("UPDATE media SET details=? WHERE id=?", (dump(info), entry["id"]))
+                if not isinstance(item, dict) or policy.level(item) == "unknown":
+                    continue
+                try:
+                    entry = entries.get(image_key(item.get("url")))
+                except RemoteError:
+                    continue
+                if entry and (not entry["remote_id"] or not item.get("id") or number(item["id"]) == entry["remote_id"]):
+                    info = json.loads(entry["details"]) | {"rating": policy.level(item)}
+                    conn.execute("UPDATE media SET details=? WHERE id=?", (dump(info), entry["id"]))
         return True
+
+    def metadata_keys(self):
+        with self.catalog.connection() as conn:
+            rows = conn.execute("""SELECT id,user_overrides,remote_metadata FROM allowed_cards a
+                WHERE EXISTS(SELECT 1 FROM allowed_media WHERE lora_id=a.id AND source='civitai'
+                             AND kind='image' AND hidden=0)""")
+            return [row["id"] for row, (local, remote) in readable_fields(rows)
+                    if number(remote.get("version_id")) and not local.get("offline") and local.get("origin") != "Privé"]
+
+    async def enrich(self, key, mid=None):
+        """Refresh only metadata of existing examples, without touching order, cover or files."""
+        card = await asyncio.to_thread(self.network_allowed, key)
+        meta = card["remote_metadata"]
+        version = number(meta.get("version_id"))
+        model = number(meta.get("model_id"))
+        if not version:
+            raise RemoteError("Paste the public Civitai image link to identify this example.")
+        with self.catalog.connection() as conn:
+            examples = [dict(row) for row in conn.execute("""SELECT * FROM allowed_media
+                WHERE lora_id=? AND source='civitai' AND hidden=0 AND (? IS NULL OR id=?)""", (key, mid, mid))]
+        if not examples:
+            raise RemoteError("No accessible example.")
+        async with self.session() as session:
+            result = await self.json(session, BASE + "model-versions/" + version)
+            if number(result.get("id")) != version or (model and number(result.get("modelId")) not in (None, model)):
+                raise RemoteError("Civitai version identity mismatch.")
+            pages = [result.get("images") or []]
+            queries = [{"modelVersionId": version}]
+            if model and any(row["scope"] == "extended" for row in examples):
+                queries.append({"modelId": model})
+            for query in queries:
+                await asyncio.to_thread(self.network_allowed, key)
+                query.update(limit=100, withMeta="true", browsingLevel=policy.BROWSING if self.catalog.safe_mode() else 31)
+                try:
+                    page = await self.json(session, BASE + "images?" + urlencode(query))
+                except RemoteError as error:
+                    if error.status == 404:
+                        continue
+                    raise
+                pages.append(page.get("items") or [])
+            # Older examples can fall beyond the current first page. Query only their
+            # recorded numeric IDs and still verify the returned asset and version.
+            seen = set()
+            for page in pages:
+                for item in page if isinstance(page, list) else ():
+                    if not isinstance(item, dict):
+                        continue
+                    try:
+                        seen.add(image_key(item.get("url")))
+                    except RemoteError:
+                        continue
+            for row in examples:
+                remote_id = number(row["remote_id"])
+                if not remote_id or image_key(row["url"]) in seen:
+                    continue
+                await asyncio.sleep(.35)
+                await asyncio.to_thread(self.network_allowed, key)
+                current = await asyncio.to_thread(self.media.read, key, row["id"])
+                if current["url"] != row["url"] or current["remote_id"] != remote_id:
+                    continue
+                query = {"imageId": remote_id, "limit": 1, "withMeta": "true",
+                         "browsingLevel": policy.BROWSING if self.catalog.safe_mode() else 31}
+                try:
+                    page = await self.json(session, BASE + "images?" + urlencode(query))
+                except RemoteError as error:
+                    if error.status == 404:
+                        continue
+                    raise
+                matches = [it for it in page.get("items") or [] if isinstance(it, dict) and number(it.get("id")) == remote_id]
+                if len(matches) == 1:
+                    pages.append(matches)
+        return await asyncio.to_thread(self.save_examples, key, version, examples, pages, mid)
+
+    def save_examples(self, key, version, examples, pages, mid):
+        by_url = {}
+        for page in pages:
+            if not isinstance(page, list):
+                continue
+            for item in page:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    identity = image_key(item.get("url"))
+                except RemoteError:
+                    continue
+                by_url.setdefault(identity, []).append(item)
+        updated = 0
+        state = "No matching public image. Check access or retry later."
+        with self.catalog.connection(write=True) as conn:
+            latest = self.catalog.row(conn, key)
+            local = json.loads(latest["user_overrides"])
+            if (local.get("offline") or local.get("origin") == "Privé"
+                    or json.loads(latest["remote_metadata"]).get("version_id") != version):
+                raise RemoteError("The card changed during lookup.")
+            for row in examples:
+                try:
+                    current = self.media.row(conn, key, row["id"])
+                    matches = by_url.get(image_key(row["url"]), [])
+                except (KeyError, RemoteError):
+                    continue
+                if any(current[field] != row[field] for field in ("url", "remote_id", "kind", "scope")):
+                    continue
+                details = json.loads(current["details"])
+                if row["scope"] == "version" and details.get("version") not in (None, version):
+                    continue
+                ids = {number(row["remote_id"])}
+                fields = {}
+                ratings = set()
+                for item in matches:
+                    if item.get("type", row["kind"]) != row["kind"]:
+                        continue
+                    versions = item.get("modelVersionIds")
+                    if row["scope"] == "version" and versions and (
+                            not isinstance(versions, list) or version not in map(number, versions)):
+                        continue
+                    ids.add(number(item.get("id")))
+                    ratings.add(policy.level(item))
+                    fields = merge_generation(fields, example_generation(item))
+                ids.discard(None)
+                if len(ids) > 1 or (not ratings and not mid):
+                    continue
+                if "explicit" in ratings:
+                    details["rating"] = "explicit"
+                elif "safe" in ratings:
+                    details["rating"] = "safe"
+                if policy.enabled(conn) and (details.get("rating") == "explicit" or policy.explicit_text(fields.get("prompt"))):
+                    conn.execute("UPDATE media SET details=? WHERE id=?",
+                                 (dump(details | {"rating": "explicit"}), row["id"]))
+                    state = "The media is unavailable in SFW mode."
+                    continue
+                previous = json.loads(current["remote_generation"])
+                saved = merge_generation(previous, fields)
+                if saved != previous:
+                    updated += 1
+                if fields:
+                    details["provenance"] = "Civitai"
+                    state = "Saved Civitai metadata."
+                elif ratings:
+                    state = "No public generation settings for this example."
+                if mid:
+                    details.update(checked=time.time(), state=state)
+                conn.execute("UPDATE media SET remote_generation=?,details=?,remote_id=? WHERE id=?",
+                             (dump(saved), dump(details), next(iter(ids), None) if ratings else row["remote_id"], row["id"]))
+        if mid and state == "The media is unavailable in SFW mode.":
+            raise RemoteError(state)
+        return {"updated": updated, "status": state}
 
     async def recover(self, key, mid, link, retry):
         card = await asyncio.to_thread(self.network_allowed, key)
@@ -223,8 +335,6 @@ class Civitai:
             if not match or (remote_id and remote_id != match[1]):
                 raise RemoteError("Use the matching Civitai image URL.")
             remote_id = match[1]
-        if not remote_id:
-            raise RemoteError("Paste the public Civitai image link to identify this example.")
         cached = json.loads(row["details"])
         if not retry and cached.get("checked", 0) > time.time() - 86400:
             return {"status": cached.get("state", "unavailable")}
@@ -233,8 +343,10 @@ class Civitai:
             raise RemoteError("Lookup already in progress.")
         async with lock:
             try:
+                if not remote_id:
+                    return await self.enrich(key, mid)
                 query = {"imageId": remote_id, "withMeta": "true", "limit": 1,
-                         "browsingLevel": 3 if self.catalog.safe_mode() else 31}
+                         "browsingLevel": policy.BROWSING if self.catalog.safe_mode() else 31}
                 async with self.session() as session:
                     result = await self.json(session, BASE + "images?" + urlencode(query))
                 matches = [item for item in result.get("items", []) if isinstance(item, dict) and number(item.get("id")) == remote_id]
@@ -249,37 +361,16 @@ class Civitai:
                 if len(matches) != 1:
                     raise RemoteError("Several matches returned. No changes were saved.")
                 item = matches[0]
-                if not row["remote_id"] and image_key(item.get("url")) != image_key(row["url"]):
+                if image_key(item.get("url")) != image_key(row["url"]):
                     raise RemoteError("The link points to a different media file.")
-                if self.catalog.safe_mode() and policy.level(item) != "safe":
-                    with self.catalog.connection(write=True) as conn:
-                        latest = self.media.row(conn, key, mid)
-                        if latest["url"] == row["url"] and latest["remote_id"] == row["remote_id"]:
-                            updated = json.loads(latest["details"]) | {"rating": policy.level(item)}
-                            conn.execute("UPDATE media SET details=? WHERE id=?", (dump(updated), mid))
-                    raise RemoteError("The media is unavailable in SFW mode.")
-                with self.catalog.connection(write=True) as conn:
-                    current = self.media.row(conn, key, mid)
-                    latest = self.catalog.row(conn, key)
-                    local = json.loads(latest["user_overrides"])
-                    if local.get("offline") or local.get("origin") == "Privé":
-                        raise RemoteError("Lookup has been disabled.")
-                    if current["url"] != row["url"] or current["remote_id"] != row["remote_id"]:
-                        raise RemoteError("The example changed during lookup.")
-                    if current["kind"] != item.get("type", current["kind"]):
-                        raise RemoteError("The media type does not match.")
-                    version = card["remote_metadata"].get("version_id")
-                    if current["scope"] == "version" and version and item.get("modelVersionIds") and (
-                            version not in map(number, item["modelVersionIds"])):
-                        raise RemoteError("The media belongs to another model version.")
-                    fields = example_generation(item)
-                    data = merge_generation(json.loads(current["remote_generation"]), fields)
-                    state = "Saved Civitai metadata" if fields else "No public generation settings"
-                    details = json.loads(current["details"]) | {"provenance": "Civitai image", "checked": time.time(),
-                             "date": text(item.get("createdAt"), 100), "state": state, "rating": policy.level(item)}
-                    conn.execute("UPDATE media SET remote_id=?,remote_generation=?,details=? WHERE id=?",
-                                 (remote_id, dump(data), dump(details), mid))
-                return {"status": state}
+                if row["kind"] != item.get("type", row["kind"]):
+                    raise RemoteError("The media type does not match.")
+                version = card["remote_metadata"].get("version_id")
+                versions = item.get("modelVersionIds")
+                if row["scope"] == "version" and version and versions and (
+                        not isinstance(versions, list) or version not in map(number, versions)):
+                    raise RemoteError("The media belongs to another model version.")
+                return await asyncio.to_thread(self.save_examples, key, version, [row], [[item]], mid)
             except RemoteError as error:
                 if error.status in (403, 404, 429):
                     state = {403: "Access denied", 404: "No public example found", 429: "Rate limited. Retry later."}[error.status]
@@ -298,7 +389,7 @@ class Civitai:
         for _ in range(5):
             parts = allowed(url, hosts)
             if api and parts.path.rstrip("/").endswith("/images") and await asyncio.to_thread(self.catalog.safe_mode):
-                url = urlunsplit(parts._replace(query=urlencode(parse_qs(parts.query) | {"browsingLevel": ["3"]}, doseq=True)))
+                url = urlunsplit(parts._replace(query=urlencode(parse_qs(parts.query) | {"browsingLevel": [str(policy.BROWSING)]}, doseq=True)))
             if api:
                 path = unquote(parts.path)
                 if (not parts.path.startswith("/api/v1/") or "\\" in path or
@@ -409,8 +500,8 @@ class Civitai:
                 if existing and remote_id and existing.get("remote_id") and existing["remote_id"] != remote_id:
                     continue
                 details = json.loads(existing.get("details", "{}")) if existing else {}
-                if safe and (rating != "safe" or details.get("sensitive") or details.get("red")):
-                    if existing and rating != "safe":
+                if safe and (rating == "explicit" or details.get("sensitive") or details.get("red")):
+                    if existing and rating == "explicit":
                         # Revoke even an already cached example if its current level changed.
                         conn.execute("UPDATE media SET details=? WHERE id=?",
                                      (dump(details | {"rating": rating}), existing["id"]))
@@ -576,7 +667,7 @@ class Civitai:
                       "url": f"https://civitai.com/models/{model_id}?modelVersionId={version_id}" if model_id
                       else BASE + f"model-versions/{version_id}", "synced_at": now()}
             remote.update(red=bool(prior.get("red") or ".red/" in str(value).lower()),
-                          model_rating=policy.level(model or model_summary), version_rating=policy.level(version))
+                          model_rating=policy.level(model or model_summary, aggregate=True), version_rating=policy.level(version, aggregate=True))
             if base.strip():
                 remote["type"] = base.strip()
             strength = version.get("recommendedStrength")
@@ -584,12 +675,12 @@ class Civitai:
                 remote["strength"] = strength
             count = await job.write(self.record, key, remote, version.get("images") or [], author, "version", digest=sha)
             if safe and policy.classification(remote, card["user_overrides"]) != "allowed":
-                raise RemoteError("Unknown or restricted version. Check the ratings in Tools.")
+                raise RemoteError("This version is restricted in SFW mode.")
             scopes = [("version", "modelVersionId", version_id)]
             if extended and model_id:
                 scopes.append(("extended", "modelId", model_id))
             for scope, field, identifier in scopes:
-                query = {field: identifier, "limit": GALLERY_LIMIT, "browsingLevel": 3 if safe else 31, "withMeta": "true"}
+                query = {field: identifier, "limit": GALLERY_LIMIT, "browsingLevel": policy.BROWSING if safe else 31, "withMeta": "true"}
                 url = BASE + "images?" + urlencode(query)
                 seen = set()
                 while len(seen) < 3:
@@ -630,7 +721,7 @@ class Civitai:
                     try:
                         page = await self.json(session, BASE + "images?" + urlencode({
                             "modelVersionId": version_id, "limit": 100, "withMeta": "true",
-                            "browsingLevel": 3 if safe else 31}))
+                            "browsingLevel": policy.BROWSING if safe else 31}))
                         await job.write(self.record, key, None, page.get("items", []), author, "version")
                     except RemoteError as error:
                         job.warnings.append(str(error))

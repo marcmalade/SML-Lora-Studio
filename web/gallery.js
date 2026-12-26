@@ -1,4 +1,4 @@
-import { autoSave, button, copy, el, imageUrl, modal, request } from "./ui.js";
+import { automaticCivitaiEnabled, autoSave, button, copy, el, imageUrl, modal, request } from "./ui.js";
 
 const PAGE = 15;
 const sizeKey = "sml.gallerySize";
@@ -291,9 +291,13 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
     form.append(message);
     dialog.append(form);
     try {
-      const saved = await request(`${endpoint}/${id}/generation`);
+      const sourcePath = endpoint + "/" + id;
+      const sources = await request(sourcePath + "/sources");
       if (!dialog.open) return;
+      const saved = sources.values;
+      const manual = new Set(sources.manual);
       const inputs = new Map();
+      const updateControls = new Map();
       const actionStatus = el("output", { className: "sml-status", role: "status" });
       const details = [
         ["prompt", "Prompt", "Example prompt", "default_prompt"],
@@ -304,6 +308,7 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
         const input = el("textarea", { value: saved[field] ?? "", placeholder, rows: field === "negative_prompt" ? 3 : 5,
           maxLength: 262144, spellcheck: false });
         inputs.set(field, input);
+        input.addEventListener("input", () => manual.add(field));
         const controls = el("div", { className: "sml-actions" });
         if (destination) {
           const copyPrompt = button(field === "prompt" ? "Copy prompt" : "Copy negative prompt", async () => {
@@ -323,7 +328,33 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
           const updateButtons = () => { copyPrompt.disabled = usePrompt.disabled = !input.value.trim(); };
           input.addEventListener("input", updateButtons);
           updateButtons();
+          updateControls.set(field, updateButtons);
           controls.append(copyPrompt, usePrompt);
+        } else {
+          const copySettings = button("Copy settings", async () => {
+            try { await copy(input.value); actionStatus.textContent = "Copied."; }
+            catch (error) { actionStatus.textContent = error.message; }
+          });
+          const summary = el("span", { className: "sml-muted" });
+          const update = () => {
+            copySettings.disabled = !input.value.trim();
+            summary.textContent = "";
+            try {
+              const data = JSON.parse(input.value);
+              const parts = [
+                ["Sampler", data.sampler ?? data.sampler_name ?? data.samplerName ?? data.Sampler],
+                ["Scheduler", data.scheduler ?? data.Scheduler ?? data["Schedule type"]],
+                ["Steps", data.steps ?? data.Steps],
+                ["CFG", data.cfgScale ?? data.cfg ?? data.cfg_scale ?? data.CFG ?? data["CFG scale"]],
+              ];
+              summary.textContent = parts.filter(([, value]) => ["string", "number"].includes(typeof value))
+                .map(([name, value]) => name + " " + value).join(" · ");
+            } catch { /* Plain-text settings stay readable in the field itself. */ }
+          };
+          updateControls.set(field, update);
+          input.addEventListener("input", update);
+          update();
+          controls.append(copySettings, summary);
         }
         form.insertBefore(el("section", { className: "sml-example-field" }, el("label", {}, label, input), controls), message);
       }
@@ -338,13 +369,21 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
       });
       const sourceInfo = el("output", { role: "status", className: "sml-muted", textContent: source });
       const preview = el("section", { className: "sml-import-preview" });
-      const sourcePath = endpoint + "/" + id;
       const inspect = (options) => {
         preview.replaceChildren();
         options.forEach((values, index) => {
           const content = el("details", {}, el("summary", { textContent: "Preview " + (index + 1) }),
             el("pre", { textContent: Object.entries(values)
               .map(([field, text]) => field.replaceAll("_", " ") + "\n" + text).join("\n\n") }));
+          if ([...inputs].some(([field, input]) => !manual.has(field) && !input.value && values[field])) {
+            content.append(button("Fill empty fields", () => {
+              for (const [field, input] of inputs) {
+                if (manual.has(field) || input.value || !values[field]) continue;
+                input.value = values[field];
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+              }
+            }));
+          }
           for (const [field, input] of inputs) {
             if (typeof values[field] !== "string") continue;
             content.append(button("Use " + field.replaceAll("_", " "), () => {
@@ -357,59 +396,99 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
           preview.append(content);
         });
       };
-      const manual = new Set();
-      const file = el("input", { type: "file", accept: ".json,application/json", hidden: true });
+      const file = el("input", { type: "file", accept: ".json,.png,.jpg,.jpeg,.webp", hidden: true });
+      let selectedFile = false;
       file.onchange = async () => {
         const picked = file.files[0];
         file.value = "";
         if (!picked) return;
         try {
-          if (picked.size > 1048576) throw new Error("JSON must be 1 MiB or smaller.");
-          const data = await request(sourcePath + "/inspect", "POST", picked);
-          if (dialog.open) inspect(data.candidates);
+          const image = /\.(png|jpe?g|webp)$/i.test(picked.name);
+          if (picked.size > (image ? 48 : 1) * 1048576) throw new Error(image ? "Image limit is 48 MiB." : "JSON limit is 1 MiB.");
+          const data = await request(sourcePath + "/inspect" + (image ? "?image=1" : ""), "POST", picked);
+          if (!dialog.open) return;
+          selectedFile = true;
+          inspect(data.candidates);
+          actionStatus.textContent = "Choose the fields to import from " + picked.name + ".";
         } catch (error) { actionStatus.textContent = error.message; }
       };
-      const actions = el("div", { className: "sml-actions" }, file, button("Import JSON…", () => file.click()));
+      const actions = el("div", { className: "sml-actions" }, file, button("Import JSON or image…", () => file.click()));
       form.prepend(sourceInfo, actions, preview);
-      if (source === "civitai") {
-        const link = el("input", { type: "url", placeholder: "https://civitai.com/images/…", "aria-label": "Civitai image link" });
-        const fetchMeta = button("Find metadata", async () => {
-          if (fetchMeta.disabled) return;
-          fetchMeta.disabled = true;
-          if (!await edits.flush() || !dialog.open) { fetchMeta.disabled = false; return; }
-          actionStatus.textContent = "Looking for this exact example…";
-          try {
-            const result = await request(sourcePath + "/recover", "POST", { link: link.value.trim(), retry: !!link.value || tried });
-            tried = true;
-            if (!dialog.open) return;
-            actionStatus.textContent = result.status;
-            const updated = await request(sourcePath + "/sources");
-            const latest = updated.automatic;
-            sourceInfo.textContent = [updated.source, "ID " + updated.remote_id, updated.date].filter(Boolean).join(" · ");
-            if (dialog.open) inspect([latest]);
-            if (item?.id === id && Object.values(latest).some(Boolean)) {
-              item.has_generation = true;
-              generationDetails.classList.add("sml-has-generation");
-            }
-          } catch (error) {
-            if (dialog.open) actionStatus.textContent = error.message;
-          } finally {
-            tried = true;
-            fetchMeta.textContent = "Retry metadata";
-            fetchMeta.disabled = false;
-          }
-        });
-        let tried = false;
-        actions.append(link, fetchMeta);
+      function populate(data) {
+        for (const name of data.manual) manual.add(name);
+        for (const [field, input] of inputs) {
+          if (manual.has(field) || !data.automatic[field]) continue;
+          input.value = data.automatic[field];
+          updateControls.get(field)();
+        }
+        sourceInfo.textContent = [data.source, data.remote_id && "ID " + data.remote_id, data.date,
+          manual.size && "Edited locally · " + [...manual].map(name => name.replaceAll("_", " ")).join(", ")].filter(Boolean).join(" · ");
+        if (!selectedFile) {
+          if (data.candidates?.length > 1) inspect(data.candidates);
+          else if (manual.size && Object.keys(data.automatic).length) inspect([data.automatic]);
+        }
+        if (item?.id === id) {
+          item.has_generation = [...inputs.values()].some(input => input.value);
+          generationDetails.classList.toggle("sml-has-generation", item.has_generation);
+        }
       }
-      const sources = await request(sourcePath + "/sources");
-      if (!dialog.open) return;
-      for (const name of sources.manual) manual.add(name);
-      sourceInfo.textContent = [sources.source, sources.remote_id && "ID " + sources.remote_id, sources.date,
-        manual.size && "Edited locally · " + [...manual].join(", ")].filter(Boolean).join(" · ");
-      if (sources.candidates?.length > 1) inspect(sources.candidates);
-      else if (manual.size && Object.keys(sources.automatic ?? {}).length) inspect([sources.automatic]);
-    } catch (error) { message.textContent = error.message; }
+      populate(sources);
+      const empty = () => ![...inputs.values()].some(input => input.value);
+      if (!sources.online) {
+        if (empty()) actionStatus.textContent = source === "civitai" ? "No local metadata. Network lookup is disabled." :
+          "No embedded settings found. Import an image or JSON, or enter your own values.";
+        return;
+      }
+      const link = el("input", { type: "url", placeholder: "https://civitai.com/images/…", "aria-label": "Civitai image link" });
+      const fetchMeta = button("Find metadata", () => lookup(true));
+      const original = button("Read original", () => lookup(false, true),
+        { hidden: item.kind !== "image" || item.cached, title: "Download and inspect this full-size image (up to 48 MiB)" });
+      actions.append(link, fetchMeta, original);
+      async function lookup(retry, readFile = false) {
+        if (fetchMeta.disabled) return;
+        fetchMeta.disabled = original.disabled = true;
+        try {
+          if (!await edits.flush() || !dialog.open) return;
+          actionStatus.textContent = readFile ? "Reading the full-size image…" : "Looking for this exact example…";
+          let status;
+          if (readFile) {
+            await request(sourcePath + "/download", "POST");
+            if (item?.id === id) {
+              item.cached = true;
+              original.hidden = true;
+              renderMain();
+            }
+          } else {
+            const result = await request(sourcePath + "/recover", "POST", { link: link.value.trim(), retry });
+            status = result.status;
+          }
+          if (!dialog.open) return;
+          const updated = await request(sourcePath + "/sources");
+          if (!dialog.open) return;
+          populate(updated);
+          if (!selectedFile) {
+            actionStatus.textContent = status || (updated.candidates?.length ? "Read embedded metadata." :
+              "No supported generation settings in the original.");
+            if (empty() && !original.hidden) actionStatus.textContent += " Try Read original.";
+          }
+        } catch (error) {
+          if (dialog.open) actionStatus.textContent = error.message;
+        } finally {
+          fetchMeta.textContent = "Retry metadata";
+          fetchMeta.disabled = original.disabled = false;
+        }
+      }
+      const incomplete = (!saved.prompt && !manual.has("prompt")) ||
+        (!manual.has("settings") && (!saved.settings || !/scheduler|schedule type/i.test(saved.settings)));
+      if (incomplete && sources.lookup && automaticCivitaiEnabled() && sources.candidates.length <= 1) {
+        await lookup(false);
+      } else if (empty()) {
+        actionStatus.textContent = sources.state || "No saved metadata. Try Find metadata or Read original.";
+      }
+    } catch (error) {
+      message.textContent = error.message;
+      if (!message.isConnected) form.prepend(message);
+    }
   }
 
   function editCaption() {

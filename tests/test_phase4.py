@@ -292,7 +292,7 @@ class Service(Storage, unittest.IsolatedAsyncioTestCase):
         mid = self.media.page(self.key, 0, 1)["items"][0]["id"]
         self.media.cache_remote(self.key, mid, photo["url"], image(4), False, "image")
         self.catalog.set_safe_mode(True)
-        with patch.object(self.civitai, "json", return_value={"items": [photo | {"browsingLevel": 4}]}):
+        with patch.object(self.civitai, "json", return_value={"items": [photo | {"browsingLevel": 8}]}):
             with self.assertRaises(RemoteError):
                 await self.civitai.recover(self.key, mid, None, True)
         with self.assertRaises(KeyError):
@@ -301,7 +301,7 @@ class Service(Storage, unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.media.file(mid, "thumbnail").is_file())
 
     async def test_policy_toggle_during_download_blocks_cache_and_fallback(self):
-        self.civitai.record(self.key, remote, [photo | {"browsingLevel": 4}], "", "version")
+        self.civitai.record(self.key, remote, [photo | {"browsingLevel": 8}], "", "version")
         entry = self.media.page(self.key, 0, 1)["items"][0]
         calls = []
         async def received(session, url, **kwargs):

@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from aiohttp import web
 
 from . import backup
-from .generation import import_json, LIMIT
+from .generation import image_candidates, import_json, LIMIT
 from .civitai import Civitai, RemoteError, association
 from .media import MAX_IMAGE, MEDIA_CONTENT_TYPES, Media
 
@@ -232,12 +232,36 @@ def register(routes, catalog):
     async def inspect(request):
         key, mid = request.match_info["key"], request.match_info["mid"]
         await asyncio.to_thread(media.read, key, mid)
+        image = request.query.get("image") == "1"
         raw = bytearray()
         async for part in request.content.iter_chunked(65536):
             raw.extend(part)
-            if len(raw) > LIMIT:
-                raise ValueError("JSON must be 1 MiB or smaller.")
-        return {"candidates": await asyncio.to_thread(import_json, raw)}
+            if len(raw) > (MAX_IMAGE if image else LIMIT):
+                raise ValueError("Images must be 48 MiB or smaller." if image else "JSON must be 1 MiB or smaller.")
+        variants = await asyncio.to_thread(image_candidates if image else import_json, bytes(raw))
+        if not variants:
+            raise ValueError("No supported generation metadata found in this image.")
+        return {"candidates": variants}
+
+    @route("GET", "/civitai/metadata")
+    async def metadata_keys(request):
+        return {"keys": await asyncio.to_thread(civitai.metadata_keys)}
+
+    @route("POST", "/cards/{key}/metadata")
+    async def enrich(request):
+        key = request.match_info["key"]
+        async with network:
+            if key in active:
+                raise ValueError("This card is already syncing.")
+            active[key] = "metadata"
+            try:
+                return await civitai.enrich(key)
+            except RemoteError as error:
+                if error.status in (401, 403, 429):
+                    return web.json_response({"error": str(error)}, status=error.status)
+                raise
+            finally:
+                active.pop(key, None)
 
     @route("POST", "/cards/{key}/media/{mid}/recover")
     async def recover(request):

@@ -71,6 +71,8 @@
 .sml button.sml-reset { position: absolute; top: -1px; right: 0; padding: 0 3px; min-height: 18px; line-height: 16px; }
 .sml-form textarea { width: 100%; resize: vertical; }
 .sml-example-field, .sml-trigger-edit { display: grid; gap: 6px; }
+.sml-example-field .sml-muted { overflow-wrap: anywhere; min-width: 0; }
+.sml-editor .sml-form { grid-template-columns: minmax(0, 1fr); }
 .sml-trigger-edit > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-bottom: 6px; }
 .sml-autosave { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--sml-line); }
 .sml-copy-fallback { position: absolute; opacity: 0; }

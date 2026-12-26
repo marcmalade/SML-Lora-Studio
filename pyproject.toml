@@ -1,6 +1,6 @@
 [project]
 name = "seventh-moon-lora-studio"
-version = "0.5.8"
+version = "0.6.0"
 description = "Try your newest LoRAs first in ComfyUI. Browse Civitai previews and your own examples, reorder a stack without losing MODEL or CLIP strengths, and save it as a preset. Back up your library as ZIP or JSON."
 readme = "README.md"
 requires-python = ">=3.11"

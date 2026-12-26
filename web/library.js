@@ -200,6 +200,44 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     el("div", { className: "sml-filter-panel" }, familyFilter, origin,
       el("label", { className: "sml-check" }, favorites, "Favorites"),
       el("label", { className: "sml-check" }, withPrompt, "Has a prompt"), manageHidden, showHiddenOption));
+  let importing = false;
+  let cancelled = false;
+  const importMetadata = button("Import example metadata", async () => {
+    if (importing) {
+      cancelled = true;
+      importMetadata.disabled = true;
+      return;
+    }
+    if (!window.confirm("Check linked examples across the library on Civitai? This uses version IDs, skips private and offline cards, and keeps manual edits. No full-size downloads.")) return;
+    importing = true;
+    cancelled = false;
+    importMetadata.textContent = "Stop metadata import";
+    let checked = 0, updated = 0, skipped = 0;
+    try {
+      const { keys } = await request("/civitai/metadata");
+      for (const key of keys) {
+        if (cancelled || !panel.isConnected) break;
+        state.textContent = `Civitai metadata · ${checked + 1} / ${keys.length} · ${updated} examples updated`;
+        try {
+          const result = await request(`/cards/${key}/metadata`, "POST", {});
+          updated += result.updated;
+        } catch (error) {
+          if ([401, 403, 429].includes(error.status) || !error.status) throw error;
+          skipped++;
+        }
+        checked++;
+        if (checked < keys.length) await new Promise(resolve => setTimeout(resolve, 350));
+      }
+      await reloadAfterEdit();
+      state.textContent = (cancelled ? "Stopped · " : "") + `${checked} cards checked · ${updated} examples updated · ${skipped} cards skipped`;
+    } catch (error) {
+      state.textContent = `${updated} examples updated · ${error.message}`;
+    } finally {
+      importing = false;
+      importMetadata.disabled = false;
+      importMetadata.textContent = "Import example metadata";
+    }
+  });
   const sfw = el("input", { type: "checkbox", disabled: true });
   const recheck = button("Check unknown ratings", async () => {
     if (!window.confirm("Check up to 20 previously linked versions by Civitai ID? Private and offline cards are skipped.")) return;
@@ -234,8 +272,8 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     el("div", { className: "sml-tool-panel" },
       el("label", { className: "sml-check", title: "Look up files by SHA-256. Cards explicitly set to Private are skipped." },
         auto, "Auto Civitai lookup"),
-      el("label", { className: "sml-check", title: "Shared by every Studio view on this server. Switching mode closes Studio detail windows." }, sfw, "SFW mode"),
-      recheck,
+      el("label", { className: "sml-check", title: "Hide explicit sexual content, graphic gore and examples marked sensitive. Unrated examples may be visible. Shared across Studio views." }, sfw, "SFW mode"),
+      recheck, importMetadata,
       button("Rescan files", async (event) => {
         const control = event.currentTarget;
         tools.open = false;

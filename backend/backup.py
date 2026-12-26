@@ -282,7 +282,7 @@ def _restore(catalog, media, raw, archive, staged):
         if remote.get("red") is True:
             safe_remote["red"] = True
         for field in ("version_rating", "model_rating"):
-            if remote.get(field) in ("safe", "mature", "unknown"):
+            if remote.get(field) in ("safe", "explicit", "mature", "unknown"):
                 safe_remote[field] = remote[field]
         if remote.get("extended") is True:
             safe_remote["extended"] = True
@@ -424,8 +424,10 @@ def _restore(catalog, media, raw, archive, staged):
                     generation = item["generation"] | local_generation
                     old_details = json.loads(other["details"])
                     details = item["details"] | old_details
-                    if item["details"].get("rating") == "mature" or item["details"].get("red"):
-                        details["rating"] = "mature"
+                    if item["details"].get("rating") == "explicit":
+                        details["rating"] = "explicit"
+                    if item["details"].get("sensitive"):
+                        details["sensitive"] = True
                     conn.execute("UPDATE media SET details=? WHERE id=?", (dump(details), actual))
                     previous_remote = other["remote_generation"]
                     remote_generation = item["remote_generation"] | (json.loads(previous_remote) if isinstance(previous_remote, str) else previous_remote)

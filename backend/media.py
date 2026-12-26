@@ -18,7 +18,7 @@ from .catalog import GALLERY_LIMIT, GALLERY_ORDER, dump, now
 from . import policy
 from .image_headers import identify
 from .animation import animated, first_frame
-from .generation import png_candidates
+from .generation import image_candidates, merge_generation
 
 MAX_IMAGE = 48 * 1024 * 1024
 MAX_PIXELS = 64_000_000
@@ -154,7 +154,7 @@ class Media:
         original, thumbnail = (self.store_video(content), None) if video else self.decode(content)
         kind = "video" if video else "image"
         animation = not video and animated(content, identify(content)[1] or (1, 1))
-        candidates = png_candidates(content)
+        candidates = image_candidates(content)
         extracted = generation_data(candidates[0]) if len(candidates) == 1 else {}
         with self.catalog.connection(write=True) as conn:
             self.catalog.row(conn, key)
@@ -185,7 +185,7 @@ class Media:
             if animation:
                 details["animated"] = True
             if candidates:
-                details["provenance"] = "Embedded PNG"
+                details["provenance"] = "Embedded " + original.rsplit(".", 1)[-1].upper()
                 details["candidates"] = len(candidates)
             if details and (replace or (not duplicate and not missing)):
                 conn.execute("UPDATE media SET details=?,remote_generation=? WHERE id=?",
@@ -253,28 +253,36 @@ class Media:
             return dict(self.row(conn, key, media_id))
 
     def generation(self, key, media_id):
-        with self.catalog.connection() as conn:
-            row = self.row(conn, key, media_id)
-            saved = json.loads(row["remote_generation"])
-            if not saved and row["original"] and row["original"].endswith(".png"):
-                path = self.path(row["original"])
-                if path.is_file() and path.stat().st_size <= MAX_IMAGE:
-                    candidates = png_candidates(path.read_bytes())
-                    if len(candidates) == 1:
-                        saved = generation_data(candidates[0])
-            return saved | json.loads(row["generation"])
+        return self.generation_sources(key, media_id)["values"]
 
     def generation_sources(self, key, media_id):
-        row = self.read(key, media_id)
-        details = json.loads(row["details"])
-        candidates = []
-        if row["original"] and row["original"].endswith(".png") and self.path(row["original"]).is_file():
-            path = self.path(row["original"])
-            if path.stat().st_size <= MAX_IMAGE:
-                candidates = png_candidates(path.read_bytes())
-        return {"source": details.get("provenance", row["source"]), "manual": list(json.loads(row["generation"])),
-                "remote_id": row["remote_id"], "date": details.get("date"), "candidates": candidates,
-                "automatic": json.loads(row["remote_generation"])}
+        with self.catalog.connection() as conn:
+            row = self.row(conn, key, media_id)
+            card = self.catalog.row(conn, key)
+            local = json.loads(card["user_overrides"])
+            remote = json.loads(card["remote_metadata"])
+            online = (row["source"] == "civitai" and not local.get("offline") and local.get("origin") != "Privé"
+                      and (not policy.enabled(conn) or bool(remote.get("version_id"))))
+            details = json.loads(row["details"])
+            candidates = []
+            saved = json.loads(row["remote_generation"])
+            manual = json.loads(row["generation"])
+            source = details.get("provenance", row["source"])
+            blob = row["original"] or row["thumbnail"]
+            if row["kind"] == "image" and blob:
+                path = self.path(blob)
+                if path.is_file() and path.stat().st_size <= MAX_IMAGE:
+                    candidates = image_candidates(path.read_bytes())
+                    if len(candidates) == 1:
+                        embedded = generation_data(candidates[0])
+                        merged = merge_generation(embedded, saved)
+                        if merged != saved:
+                            source = "Embedded " + path.suffix[1:].upper() + (" + Civitai" if saved else "")
+                        saved = merged
+            return {"source": source, "manual": list(manual), "values": saved | manual,
+                    "remote_id": row["remote_id"], "date": details.get("date"), "candidates": candidates,
+                    "online": online, "lookup": bool(row["remote_id"] or remote.get("version_id")),
+                    "automatic": saved, "state": details.get("state")}
 
     def file(self, media_id, variant):
         with self.catalog.connection() as conn:
@@ -334,14 +342,18 @@ class Media:
                 original, thumbnail = self.store_video(content), None
             else:
                 original, thumbnail = self.decode(content, preview_only=thumbnail_only)
-            if kind == "image" and not thumbnail_only and original and original.endswith(".png"):
-                variants = png_candidates(content)
+            if kind == "image" and not thumbnail_only and original:
+                variants = image_candidates(content)
                 if len(variants) == 1:
-                    from .civitai import merge_generation
                     saved = merge_generation(generation_data(variants[0]), json.loads(current["remote_generation"]))
-                    conn.execute("UPDATE media SET remote_generation=? WHERE id=?", (dump(saved), media_id))
+                    info = json.loads(current["details"])
+                    info["provenance"] = "Embedded " + original.rsplit(".", 1)[-1].upper() + (
+                        " + Civitai" if current["remote_generation"] != "{}" else "")
+                    conn.execute("UPDATE media SET remote_generation=?,details=? WHERE id=?",
+                                 (dump(saved), dump(info), media_id))
             if kind == "image" and animated(content, identify(content)[1] or (1, 1)):
-                details = json.loads(current["details"]) | {"animated": True}
+                details = json.loads(conn.execute("SELECT details FROM media WHERE id=?", (media_id,)).fetchone()[0])
+                details["animated"] = True
                 conn.execute("UPDATE media SET details=? WHERE id=?", (dump(details), media_id))
             if check_cancel:
                 check_cancel()

@@ -316,15 +316,13 @@ class Catalog:
 
     def recheckable(self):
         with self.connection() as conn:
-            rows = conn.execute("SELECT id,user_overrides,remote_metadata FROM loras WHERE remote_metadata<>'{}'")
+            rows = conn.execute("SELECT id,path,user_overrides,remote_metadata FROM loras WHERE remote_metadata<>'{}'")
             keys = []
             for row, (local, remote) in readable_fields(rows):
-                unknown_media = conn.execute("""SELECT 1 FROM media WHERE lora_id=? AND source='civitai'
-                    AND hidden=0 AND CASE WHEN json_valid(details) THEN
-                    COALESCE(json_extract(details,'$.rating'),'unknown')='unknown' ELSE 0 END LIMIT 1""", (row["id"],)).fetchone()
+                needs_check = any(remote.get(field) not in ("safe", "explicit")
+                                  for field in ("version_rating", "model_rating"))
                 if (remote.get("version_id") and not local.get("offline") and local.get("origin") != "Privé"
-                        and (policy.classification(remote, local) == "unknown"
-                             or (unknown_media and policy.classification(remote, local) == "allowed"))):
+                        and needs_check and policy.classification(remote, local, row["path"]) == "allowed"):
                     keys.append(row["id"])
             return keys
 
@@ -340,11 +338,11 @@ class Catalog:
             if not policy.enabled(conn):
                 return {"sfw": False}
             groups = {"unknown": 0, "restricted": 0}
-            for row in conn.execute("""SELECT remote_metadata,user_overrides FROM loras
+            for row in conn.execute("""SELECT path,remote_metadata,user_overrides FROM loras
                                        WHERE id NOT IN (SELECT id FROM allowed_cards)"""):
                 try:
                     local, remote = stored_fields(row)
-                    label = policy.classification(remote, local)
+                    label = policy.classification(remote, local, row["path"])
                 except DamagedCard:
                     label = "unknown"
                 groups[label if label in groups else "unknown"] += 1
@@ -550,7 +548,7 @@ class Catalog:
                     merged.pop(field, None)
                 else:
                     merged[field] = value
-            if policy.enabled(conn) and policy.classification(remote, merged) != "allowed":
+            if policy.enabled(conn) and policy.classification(remote, merged, row["path"]) != "allowed":
                 raise ValueError("Turn off SFW before restricting this card.")
             save_category_names(conn, card_categories(merged, remote))
             conn.execute("UPDATE loras SET user_overrides=?,updated=? WHERE id=?", (dump(merged), now(), key))
