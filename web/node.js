@@ -471,39 +471,64 @@ export function installWidget(node) {
       } });
   }
 
-  async function openPresets() {
+  function openPresets() {
     const { dialog } = modal("Stack presets", "sml-small");
-    const list = el("div", { className: "sml-form" });
-    const status = el("output", { role: "status" });
-    dialog.append(list);
-    async function renderPresets() {
+    const status = el("output", { role: "status", className: "sml-status" });
+    const list = el("div", { className: "sml-presets" });
+    const save = button("Save current stack", saveStack, { className: "sml-primary", disabled: invalid !== undefined });
+    dialog.append(el("div", { className: "sml-form sml-preset-form" }, save, status, list));
+
+    async function refresh(message = "") {
       try {
-        const entries = await request("/presets");
-        list.replaceChildren(button("Save current stack", async () => {
-          const name = (await promptField("Save preset", "Preset name"))?.trim();
-          if (!name) return;
-          try {
-            const current = await request("/presets");
-            if (current.some((entry) => entry.name === name) && !window.confirm(`Replace preset "${name}"?`)) return;
-            await request("/presets", "POST", { name, stack: state });
-            await renderPresets();
-          }
-          catch (error) { status.textContent = error.message; }
-        }, { className: "sml-primary", disabled: invalid !== undefined }), status,
-        ...entries.map(({ name, stack }) => el("div", { className: "sml-actions" },
-          button(name, () => {
-            if (invalid !== undefined && !window.confirm("Replace the unreadable stack with this preset?")) return;
-            setValue(stack);
-            if (invalid === undefined) commit(false);
-            dialog.close();
-          }), button("×", async () => {
-            if (!window.confirm(`Delete preset “${name}”?`)) return;
-            try { await request(`/presets?name=${encodeURIComponent(name)}`, "DELETE"); await renderPresets(); }
-            catch (error) { status.textContent = error.message; }
-          }, { title: "Delete preset", "aria-label": `Delete ${name}` }))));
-      } catch (error) { list.replaceChildren(status); status.textContent = error.message; }
+        const entries = await request("/presets?view=names");
+        if (!dialog.open) return;
+        list.replaceChildren(...entries.map(({ name }) => el("div", { className: "sml-preset-row" },
+          button(name, () => loadPreset(name)),
+          button("×", () => removePreset(name), { title: "Delete preset", "aria-label": "Delete " + name }))));
+        status.textContent = message || (entries.length ? "" : "No presets available.");
+      } catch (error) {
+        list.replaceChildren();
+        status.textContent = error.message;
+      }
     }
-    renderPresets();
+
+    async function saveStack() {
+      const name = (await promptField("Save preset", "Preset name"))?.trim();
+      if (!name || !dialog.open) return;
+      save.disabled = true;
+      try {
+        const current = await request("/presets?view=names");
+        if (!dialog.open) return;
+        if (current.some(entry => entry.name === name) && !window.confirm(`Replace preset "${name}"?`)) return;
+        await request("/presets?view=ack", "POST", { name, stack: state });
+        await refresh();
+      } catch (error) { status.textContent = error.message; }
+      finally { save.disabled = invalid !== undefined; }
+    }
+
+    async function loadPreset(name) {
+      if (invalid !== undefined && !window.confirm("Replace the unreadable stack with this preset?")) return;
+      list.inert = true;
+      try {
+        // A category can change in another view while this dialog is open.
+        const { stack } = await request("/presets?name=" + encodeURIComponent(name));
+        if (!dialog.open) return;
+        setValue(stack);
+        if (invalid === undefined) commit(false);
+        dialog.close();
+      } catch (error) { await refresh(error.message); }
+      finally { list.inert = false; }
+    }
+
+    async function removePreset(name) {
+      if (!window.confirm(`Delete preset “${name}”?`)) return;
+      try {
+        await request("/presets?name=" + encodeURIComponent(name), "DELETE");
+        await refresh();
+      } catch (error) { await refresh(error.message); }
+    }
+
+    refresh();
   }
 
   toggle.onchange = () => {

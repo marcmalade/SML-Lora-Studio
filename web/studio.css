@@ -61,6 +61,11 @@
 .sml-header h2 { flex: 1; min-width: 0; font-size: clamp(16px, 2vw, 21px); font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
 .sml button.sml-icon { flex: none; width: 32px; padding: 0; font-size: 18px; }
 .sml-small { width: 450px; }
+.sml-presets { display: grid; gap: 5px; min-width: 0; }
+.sml-presets:empty, .sml-preset-form > .sml-status:empty { display: none; }
+.sml-preset-row { display: grid; grid-template-columns: minmax(0, 1fr) 32px; gap: 5px; }
+.sml-preset-row button:first-child { text-align: left; overflow-wrap: anywhere; }
+.sml-preset-row button:last-child { padding: 0; color: var(--sml-muted); font-size: 17px; }
 .sml-editor { width: 540px; }
 .sml-form { display: grid; gap: 10px; padding: 13px 14px; }
 .sml-form label:not(.sml-check) { display: grid; min-width: 0; gap: 4px; color: var(--sml-muted); }

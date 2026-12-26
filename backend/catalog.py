@@ -260,6 +260,54 @@ def parse_stack(raw):
     return stack
 
 
+class _PresetAccess:
+    """Resolve all preset references against one snapshot of the library filter."""
+
+    def __init__(self, conn):
+        self.filtered = policy.enabled(conn)
+        self.conn = conn
+        self.resolved = {}
+
+    def lookup(self, key, path):
+        # Both lookups are indexed. Only classify the references used by presets.
+        # A known hidden ID or path cannot be bypassed with a visible fallback.
+        primary = fallback = None
+        for card in self.conn.execute("""SELECT l.id,l.path,l.present,a.id IS NOT NULL AS visible
+                FROM loras l LEFT JOIN allowed_cards a ON a.id=l.id
+                WHERE l.id=? OR l.path=?""", (key, path)):
+            if not card["visible"]:
+                return None
+            if card["id"] == key:
+                primary = card
+            if card["path"] == path:
+                fallback = card
+        return primary if primary is not None and primary["present"] else fallback
+
+    def resolve(self, stack):
+        if not self.filtered:
+            return stack
+        # A preset is indivisible. Disabled rows can be re-enabled after loading.
+        for item in stack["rows"]:
+            ref = item["id"], item["file"]
+            if ref not in self.resolved:
+                self.resolved[ref] = self.lookup(*ref)
+            card = self.resolved[ref]
+            if card is None or not card["present"]:
+                return None
+            # Return the current path after a rename, without rewriting stored presets.
+            item.update(id=card["id"], file=card["path"])
+        return stack
+
+    def read(self, raw):
+        if not self.filtered:
+            return json.loads(raw)
+        try:
+            return self.resolve(parse_stack(raw))
+        except ValueError:
+            # A damaged preset cannot be checked and must not hide valid presets.
+            return None
+
+
 class Catalog:
     def __init__(self, directory, folders, *, start_session=False):
         self._start_session = start_session
@@ -752,25 +800,46 @@ class Catalog:
                 raise ValueError("The LoRA file changed while calculating its SHA-256 hash.")
         return result
 
-    def presets(self):
+    def presets(self, name=None, *, names_only=False):
+        self.scan()
         with self.connection() as conn:
-            if policy.enabled(conn):
-                return []
-            return [{"name": row["name"], "stack": json.loads(row["stack"])}
-                    for row in conn.execute("SELECT * FROM presets ORDER BY name COLLATE NOCASE")]
+            access = _PresetAccess(conn)
+            if name is not None:
+                row = conn.execute("SELECT stack FROM presets WHERE name=?", (name,)).fetchone()
+                stack = access.read(row["stack"]) if row else None
+                if stack is None:
+                    raise KeyError("Preset unavailable.")
+                return {"name": name, "stack": stack}
+            entries = []
+            for row in conn.execute("SELECT name,stack FROM presets ORDER BY name COLLATE NOCASE"):
+                stack = access.read(row["stack"])
+                if stack is not None:
+                    entries.append({"name": row["name"]} if names_only else {"name": row["name"], "stack": stack})
+            return entries
 
-    def save_preset(self, name, stack):
+    def save_preset(self, name, stack, *, acknowledge=False):
         if not isinstance(name, str) or not name.strip() or len(name) > 120:
             raise ValueError("Preset names must contain 1 to 120 characters.")
+        name = name.strip()
         stack = parse_stack(stack)
+        self.scan()
         with self.connection(write=True) as conn:
-            if policy.enabled(conn):
-                raise ValueError("Presets are locked in SFW mode.")
-            conn.execute("INSERT OR REPLACE INTO presets VALUES (?,?)", (name.strip(), dump(stack)))
-        return self.presets()
+            access = _PresetAccess(conn)
+            if access.filtered:
+                if access.resolve(stack) is None:
+                    raise ValueError("Remove hidden or missing LoRAs from this stack before saving it in SFW mode.")
+                previous = conn.execute("SELECT stack FROM presets WHERE name=?", (name,)).fetchone()
+                if previous and access.read(previous["stack"]) is None:
+                    raise ValueError("This preset name is unavailable. Choose a different name.")
+            conn.execute("INSERT OR REPLACE INTO presets VALUES (?,?)", (name, dump(stack)))
+        return {"ok": True} if acknowledge else self.presets()
 
     def delete_preset(self, name):
+        self.scan()
         with self.connection(write=True) as conn:
-            if policy.enabled(conn):
-                raise ValueError("Presets are locked in SFW mode.")
+            access = _PresetAccess(conn)
+            if access.filtered:
+                row = conn.execute("SELECT stack FROM presets WHERE name=?", (name,)).fetchone()
+                if not row or access.read(row["stack"]) is None:
+                    raise KeyError("Preset unavailable.")
             conn.execute("DELETE FROM presets WHERE name=?", (name,))

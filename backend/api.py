@@ -84,7 +84,7 @@ def register(routes, catalog):
                     if isinstance(response, dict) and response.get("hidden_by_sfw"):
                         # Do not let an older read return a newly hidden card or example.
                         policy_revision += 1
-                    if (revision != policy_revision and (method == "GET" or path == "/scan") and
+                    if (revision != policy_revision and (method == "GET" or path in ("/scan", "/presets")) and
                             not (isinstance(response, web.StreamResponse) and response.prepared)):
                         raise ValueError("Visibility changed. Retry this request.")
                     if isinstance(response, web.StreamResponse):
@@ -375,12 +375,14 @@ def register(routes, catalog):
 
     @route("GET", "/presets")
     async def presets(request):
-        return await asyncio.to_thread(catalog.presets)
+        return await asyncio.to_thread(catalog.presets, request.query.get("name"),
+                                       names_only=request.query.get("view") == "names")
 
     @route("POST", "/presets")
     async def save_preset(request):
         data = await object_body(request)
-        return await asyncio.to_thread(catalog.save_preset, data.get("name"), data.get("stack"))
+        return await asyncio.to_thread(catalog.save_preset, data.get("name"), data.get("stack"),
+                                       acknowledge=request.query.get("view") == "ack")
 
     @route("DELETE", "/presets")
     async def remove_preset(request):

@@ -151,6 +151,8 @@ Open **…** beside **+ Add LoRA**, choose **Presets → Save current stack** an
   <img src="docs/media/v058-presets.png" width="450" alt="Stack presets with Save current stack and a saved Grunge + Weirdcore combination.">
 </p>
 
+With the SFW filter locked, you can save, replace, load and delete presets made entirely of visible, available LoRAs. Studio hides the whole preset if even one row is hidden or unavailable, including disabled rows. It checks the current library categories again on load. Unlock in **Filters** to see all presets. Hidden presets keep their names and contents.
+
 In a different workflow on the same ComfyUI instance, open **Presets** on another SML Power LoRA node and click the name. **Loading replaces the current stack on that node.** Use **×** to delete a preset. Saving a workflow also saves its own stack.
 
 ---

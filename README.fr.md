@@ -37,6 +37,8 @@ Dans le menu du graphe, chercher **SML Power LoRA** ou ouvrir la catégorie **Se
 3. La corbeille d’une ligne retire le LoRA du stack. Dans **… → Set category**, laisser le champ vide place la ligne sans catégorie. **Use library category** reprend celle de la fiche. **Stack options → Group by category** affiche des groupes repliables en conservant l’ordre d’application et les forces.
 4. Enregistrer les piles dans **Stack options → Presets**. Le workflow conserve sa propre pile, ses catégories et l’état des groupes repliés. Un clic hors d’un menu le ferme.
 
+Même avec le cadenas fermé, **Presets** permet de créer, remplacer, charger et supprimer les piles dont toutes les LoRAs sont visibles et disponibles. Studio masque la pile entière si une seule de ses LoRAs est masquée ou introuvable, même sur une ligne désactivée. Le contrôle utilise les catégories actuelles de la bibliothèque et s’effectue à nouveau au chargement. Les presets masqués conservent leur nom et leurs réglages. Ils réapparaissent au déverrouillage dans **Filters**.
+
 ## Bibliothèque et fiches
 
 - Ouvrir **SML LoRA Library** dans la barre latérale. Le catalogue utilise les chemins et les extensions enregistrés par ComfyUI pour `loras`, sous-dossiers compris. **Rescan files** actualise la présence des fichiers. En cas de collision de chemin relatif entre deux racines, ComfyUI choisit le fichier de la première racine correspondante.
