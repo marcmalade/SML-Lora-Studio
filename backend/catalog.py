@@ -22,7 +22,8 @@ FIELDS = TEXT_FIELDS | {"categories", "sensitive", "offline", "type", "origin", 
 REMOTE_FIELDS = FIELDS - PROMPT_FIELDS
 ID = re.compile(r"[a-f0-9]{32}\Z")
 KREA_CATEGORY = re.compile(r"krea[\s_-]*2(?:[\s_-]*turbo)?", re.IGNORECASE)
-DEFAULT_CATEGORIES = ("Artistic", "Characters", "NSFW", "Styles")
+NSFW = "NSFW"
+DEFAULT_CATEGORIES = ("Artistic", "Characters", NSFW, "Styles")
 GALLERY_LIMIT = 15
 GALLERY_ORDER = """(id=?) DESC, (source='local') DESC, (generation<>'{}' OR caption<>'') DESC,
                    (kind='video') DESC, position,id"""
@@ -152,6 +153,15 @@ def card_categories(overrides, remote):
     source = overrides if "category" in overrides or "categories" in overrides else remote
     names = source.get("categories", [source.get("category")])
     return list(dict.fromkeys(name for value in (names or []) if (name := category_name(value))))
+
+
+def display_categories(local, remote, path):
+    names = card_categories(local, remote)
+    automatic = policy.detected(remote, local, path)
+    manual = bool(local.get("sensitive") or NSFW in names)
+    if (automatic or manual) and NSFW not in names:
+        names.append(NSFW)
+    return names, automatic, manual
 
 
 def set_categories(data, names):
@@ -296,6 +306,8 @@ class Catalog:
                                 raise ValueError("Unsupported catalog version.")
                             if "kind" not in {row[1] for row in conn.execute("PRAGMA table_info(media)")}:
                                 conn.execute("ALTER TABLE media ADD COLUMN kind TEXT NOT NULL DEFAULT 'image'")
+                            # Older catalogs could delete this category before it controlled SFW.
+                            save_category_names(conn, [NSFW])
                             # Additive extension to v4, readable by the previous release.
                             columns = {row[1] for row in conn.execute("PRAGMA table_info(media)")}
                             if "details" not in columns:
@@ -430,7 +442,7 @@ class Catalog:
         if remote.get("version_id") and (local or local_media):
             merged["origin"] = "Hybride"
         merged.update(local)
-        merged["categories"] = card_categories(local, remote)
+        merged["categories"], automatic, manual = display_categories(local, remote, row["path"])
         if merged["categories"]:
             merged["category"] = merged["categories"][0]
         else:
@@ -438,6 +450,7 @@ class Catalog:
         return {"id": row["id"], "file": row["path"], "present": bool(row["present"]),
                 "cover": row["cover"], "updated": row["updated"], "data": merged,
                 "user_overrides": local, "remote_metadata": remote,
+                "nsfw_auto": automatic, "nsfw_manual": manual,
                 "unlinked": not remote.get("version_id") and local.get("origin") != "Privé"}
 
     def cards(self, view=None, *, rescan=False, diagnostics=None):
@@ -455,7 +468,7 @@ class Catalog:
                             for field in ("name", "display_name") if field in local or field in remote}
                     if "name" not in data:
                         data["name"] = PurePosixPath(row["path"]).stem
-                    names = card_categories(local, remote)
+                    names, _, _ = display_categories(local, remote, row["path"])
                     if names:
                         data["category"] = names[0]
                     labels.append({"id": row["id"], "file": row["path"], "present": bool(row["present"]),
@@ -548,17 +561,20 @@ class Catalog:
                     merged.pop(field, None)
                 else:
                     merged[field] = value
-            if policy.enabled(conn) and policy.classification(remote, merged, row["path"]) != "allowed":
+            names = card_categories(merged, remote)
+            hidden = policy.enabled(conn) and policy.classification(remote, merged, row["path"]) != "allowed"
+            if hidden and not (merged.get("sensitive") or NSFW in names):
                 raise ValueError("Turn off SFW before restricting this card.")
-            save_category_names(conn, card_categories(merged, remote))
+            save_category_names(conn, names)
             conn.execute("UPDATE loras SET user_overrides=?,updated=? WHERE id=?", (dump(merged), now(), key))
-        return self.get(key)
+        return {"hidden_by_sfw": True} if hidden else self.get(key)
 
     def categories(self):
         with self.connection() as conn:
             if policy.enabled(conn):
-                return sorted({name for _, fields in readable_fields(conn.execute("SELECT * FROM allowed_cards"))
-                               for name in card_categories(*fields)}, key=str.casefold)
+                names = {name for _, fields in readable_fields(conn.execute("SELECT * FROM allowed_cards"))
+                         for name in card_categories(*fields)}
+                return sorted(names | {NSFW}, key=str.casefold)
             return read_category_names(conn)
 
     def create_category(self, category):
@@ -569,6 +585,8 @@ class Catalog:
 
     def delete_category(self, category):
         name = require_category_name(category, maximum=65536)
+        if name == NSFW:
+            raise ValueError("NSFW controls SFW mode. Remove it from selected LoRAs instead.")
         orphaned = 0
         with self.connection(write=True) as conn:
             if policy.enabled(conn):
@@ -606,6 +624,7 @@ class Catalog:
         changes = []
         with self.connection(write=True) as conn:
             save_category_names(conn, additions)
+            hidden = NSFW in additions and policy.enabled(conn)
             unique = list(dict.fromkeys(keys))
             for start in range(0, len(unique), 500):
                 batch = unique[start:start + 500]
@@ -618,16 +637,23 @@ class Catalog:
                     overrides, remote = stored_fields(row)
                     current = card_categories(overrides, remote)
                     names = list(dict.fromkeys([name for name in current if name not in removals] + additions))
+                    clear_sensitive = NSFW in removals and NSFW not in additions and overrides.get("sensitive")
+                    if clear_sensitive:
+                        overrides.pop("sensitive")
                     if names != current:
                         if len(names) > 2000 and len(names) >= len(current):
                             raise ValueError("A LoRA can have up to 2,000 categories. Remove categories first.")
                         set_categories(overrides, names)
+                    if names != current or clear_sensitive:
                         changes.append((dump(overrides), row["id"]))
             if changes:
                 updated = now()
                 conn.executemany("UPDATE loras SET user_overrides=?,updated=? WHERE id=?",
                                  ((overrides, updated, key) for overrides, key in changes))
-        return {"updated": len(changes)}
+        result = {"updated": len(changes)}
+        if hidden:
+            result["hidden_by_sfw"] = True
+        return result
 
     def relink(self, key, name):
         name = file_name(name)

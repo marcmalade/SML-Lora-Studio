@@ -1,5 +1,5 @@
 import { gallery } from "./gallery.js";
-import { editCategory } from "./categories.js";
+import { editCategory, saveCardCategories } from "./categories.js";
 import { autoSave, baseModelField, button, cardSource, copy, display, el,
   formatFileDate, formatFileSize, modal, origins, request, select, watchCivitai } from "./ui.js";
 
@@ -91,11 +91,16 @@ function editCard(card, onSave, existingCategories) {
   let editedCard = card;
   const categoryButton = button((card.data.categories.join(", ") || "Unassigned") + " ▾", (event) => {
     editCategory(event.currentTarget, editedCard, [...categoryChoices], (updated) => {
+      if (updated.hidden_by_sfw) {
+        dialog.close();
+        onSave(updated);
+        return;
+      }
       editedCard = updated;
       for (const name of updated.data.categories) categoryChoices.add(name);
       categoryButton.textContent = (updated.data.categories.join(", ") || "Unassigned") + " ▾";
       onSave(updated);
-    });
+    }, () => saver.flush());
   }, { "aria-label": "Categories", "aria-expanded": "false" });
   grid.append(el("div", { className: "sml-edit-field" }, el("label", {}, "Categories"), categoryButton));
   const words = el("div", { className: "sml-trigger-edit" });
@@ -239,10 +244,17 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
     }
 
     function replaceCard(updated) {
+      if (updated.hidden_by_sfw) {
+        dialog.close();
+        window.dispatchEvent(new Event("sml-nsfw-changed"));
+        return;
+      }
+      const changedNSFW = card.data.categories.includes("NSFW") !== updated.data.categories.includes("NSFW");
       card = updated;
       if (!dialog.open) return;
       render();
       onChange?.(card);
+      if (stack && changedNSFW) window.dispatchEvent(new Event("sml-nsfw-changed"));
     }
 
     async function relink() {
@@ -330,12 +342,15 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
         try {
           const changed = await request(`/cards/${key}`, "PATCH", { [field]: !local[field] });
           replaceCard(changed);
-          onChange?.();
         } catch (error) { status(error.message); }
       }, { "aria-pressed": String(Boolean(local[field])) });
       const menu = el("details", { className: "sml-popover" }, el("summary", { textContent: "Civitai" }),
         el("div", { className: "sml-tool-panel" },
-          privacy("sensitive", local.sensitive ? "Clear sensitive flag" : "Mark LoRA as sensitive"),
+          button(card.nsfw_manual ? "Remove manual NSFW label" : card.nsfw_auto ? "NSFW · Automatic" : "Mark LoRA as NSFW", async () => {
+            try {
+              await saveCardCategories(card, card.nsfw_manual ? [] : ["NSFW"], card.nsfw_manual ? ["NSFW"] : [], replaceCard);
+            } catch (error) { status(error.message); }
+          }, { disabled: card.nsfw_auto && !card.nsfw_manual }),
           privacy("offline", local.offline ? "Allow network" : "Keep offline"),
           card.present ? button("Look up by SHA-256", () => start({ method: "hash" })) : null,
           button("Link manually", () => syncOptions(card, start)),

@@ -56,7 +56,9 @@ function createCategory(initial, onCreate) {
 
 const openMenus = new WeakMap();
 
-export function categoryMenu(trigger, names, selection, { onChange, onApply, onCreate, onDelete, batch = false }) {
+export function categoryMenu(trigger, names, selection, { onChange, onApply, onCreate, onDelete, batch = false, autoNSFW = false }) {
+  // A hidden category can still be assigned as a safety flag.
+  if (onApply) names = [...names, "NSFW"];
   const open = openMenus.get(trigger);
   if (open?.matches(":popover-open")) {
     open.hidePopover();
@@ -74,6 +76,7 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
   const errorLine = el("output", { role: "status" });
   const clear = button("Clear", () => {
     selection.clear();
+    if (autoNSFW) selection.add("NSFW");
     render();
     onChange?.();
     search.focus();
@@ -107,20 +110,24 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
     const rows = [...new Set(names)].sort((a, b) => !a || !b ? Number(!a) - Number(!b) : categoryOrder(a, b))
       .filter((name) => searchText(name || "Unassigned").startsWith(query)).map((name) => {
         const label = name || "Unassigned";
-        const check = el("input", { type: "checkbox", checked: selection.has(name), onchange: (event) => {
+        const automatic = name === "NSFW" && autoNSFW;
+        const check = el("input", { type: "checkbox", checked: selection.has(name), disabled: automatic, onchange: (event) => {
           if (event.currentTarget.checked) selection.add(name);
           else selection.delete(name);
           updateStatus();
           onChange?.();
         } });
-        const remove = onDelete && name ? button("×", () => {
+        const remove = onDelete && name && name !== "NSFW" ? button("×", () => {
           close();
           trigger.focus({ preventScroll: true });
           const confirmCancel = categoryDialog("Delete category", "Delete category",
             el("p", { textContent: `Delete “${name}”? LoRAs in no other category move to Unassigned.` }), () => onDelete(name));
           confirmCancel.focus();
         }, { className: "sml-text-button", title: "Delete category from the whole library · " + name, "aria-label": "Delete " + name }) : null;
-        return el("div", { className: "sml-category-menu-row" }, el("label", { className: "sml-check" }, check, label), remove);
+        const title = name === "NSFW" ? (automatic ? "Detected automatically by the SFW filter." :
+          "LoRAs in this category are hidden when SFW mode is on.") : "";
+        return el("div", { className: "sml-category-menu-row" },
+          el("label", { className: "sml-check", title }, check, automatic ? "NSFW · Automatic" : label), remove);
       });
     choices.replaceChildren(...(rows.length ? rows : [el("span", { className: "sml-muted", textContent: "No matching categories." })]));
     updateStatus();
@@ -173,21 +180,43 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
   search.focus({ preventScroll: true });
   window.addEventListener("resize", position, { signal: listeners.signal });
   document.addEventListener("scroll", (event) => {
-    if (!panel.contains(event.target) && panel.matches(":popover-open")) panel.hidePopover();
+    if (panel.contains(event.target) || !panel.matches(":popover-open")) return;
+    // The host may scroll the sidebar to focus the trigger while the menu opens.
+    if (event.target.contains(trigger)) {
+      const area = event.target === document ? { top: 0, bottom: innerHeight } : event.target.getBoundingClientRect();
+      const bounds = trigger.getBoundingClientRect();
+      if (bounds.bottom > area.top && bounds.top < area.bottom) {
+        position();
+        return;
+      }
+    }
+    panel.hidePopover();
   }, { capture: true, signal: listeners.signal });
 }
 
-export function editCategory(trigger, card, names, onSave) {
+function applyVisibility(result) {
+  if (!result.hidden_by_sfw) return;
+  for (const node of document.querySelectorAll(".sml-node")) node.dispatchEvent(new Event("sml-visibility"));
+  try { localStorage.setItem("sml.policyRevision", String(Date.now())); } catch { /* Single tab */ }
+}
+
+export async function saveCardCategories(card, add, remove, onSave) {
+  const updated = await request(`/cards/${card.id}/categories`, "PATCH", { add, remove });
+  applyVisibility(updated);
+  onSave(updated);
+}
+
+export function editCategory(trigger, card, names, onSave, flush) {
   const original = new Set(card.data.categories ?? []);
   const selection = new Set(original);
   const save = async (next) => {
     const add = [...next].filter((name) => !original.has(name));
     const remove = [...original].filter((name) => !next.has(name) && names.includes(name));
     if (!add.length && !remove.length) return;
-    const updated = await request(`/cards/${card.id}/categories`, "PATCH", { add, remove });
-    onSave(updated);
+    if (flush && add.includes("NSFW") && !await flush()) throw new Error("Save your edits first.");
+    await saveCardCategories(card, add, remove, onSave);
   };
-  categoryMenu(trigger, names, selection, { onApply: save, onCreate: (name) => {
+  categoryMenu(trigger, names, selection, { autoNSFW: card.nsfw_auto && !card.nsfw_manual, onApply: save, onCreate: (name) => {
     selection.add(name);
     return save(selection);
   } });
@@ -295,6 +324,7 @@ export function assignCategoryBatch(name, cards, existing, onSave, { unassignedO
       const ids = searchable.filter(({ card }) => selected.has(card.id) && needsCategory(card))
         .map(({ card }) => card.id);
       const result = await request("/categories/assign", "POST", { ids, categories: [...destinations] });
+      applyVisibility(result);
       dialog.close();
       onSave([...destinations].join(", "), result.updated);
     } catch (error) {
@@ -339,7 +369,8 @@ export function categorizeSelection(trigger, ids, hidden, existing, onSave) {
           const result = await request("/categories/assign", "POST", {
             ids, categories: remove ? [] : chosen, remove: remove ? chosen : [],
           });
-          await onSave(result.updated);
+          applyVisibility(result);
+          await onSave(result.updated, result.hidden_by_sfw, remove && chosen.includes("NSFW"));
         } finally {
           busy = false;
         }

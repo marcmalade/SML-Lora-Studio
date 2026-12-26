@@ -121,9 +121,10 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     "aria-label": "LoRA results", "aria-keyshortcuts": "Control+A Meta+A" });
   const selection = resultSelection(list, choose ? null : (trigger, ids, hidden) => {
     trigger.title = ids.length + " selected · " + hidden + " hidden";
-    categorizeSelection(trigger, ids, hidden, existingCategories, async (updated) => {
+    categorizeSelection(trigger, ids, hidden, existingCategories, async (updated, restricted, removedNSFW) => {
       await reloadAfterEdit();
-      state.textContent = updated + " LoRAs updated.";
+      state.textContent = restricted ? updated + " hidden by SFW mode." :
+        updated + " LoRAs updated." + (removedNSFW ? " Automatic NSFW labels remain." : "");
     });
   });
   const resultCount = el("span", { className: "sml-muted", role: "status", "aria-atomic": "true" });
@@ -272,7 +273,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     el("div", { className: "sml-tool-panel" },
       el("label", { className: "sml-check", title: "Look up files by SHA-256. Cards explicitly set to Private are skipped." },
         auto, "Auto Civitai lookup"),
-      el("label", { className: "sml-check", title: "Hide explicit sexual content, graphic gore and examples marked sensitive. Unrated examples may be visible. Shared across Studio views." }, sfw, "SFW mode"),
+      el("label", { className: "sml-check", title: "Hide the NSFW category, including manually assigned LoRAs, and sensitive examples. Unrated examples may be visible. Shared across Studio views." }, sfw, "SFW mode"),
       recheck, importMetadata,
       button("Rescan files", async (event) => {
         const control = event.currentTarget;
@@ -399,7 +400,8 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     const unassigned = families.delete("unknown");
     familyOptions = [...families].sort(collator.compare).concat(unassigned ? ["unknown"] : []);
     filterModelChoices();
-    existingCategories = availableCategories.filter((name) => showHidden.checked || !hiddenCategories.has(name));
+    existingCategories = availableCategories.filter((name) =>
+      !(sfw.checked && name === "NSFW") && (showHidden.checked || !hiddenCategories.has(name)));
     for (const name of selectedCategories) if (name && !existingCategories.includes(name)) selectedCategories.delete(name);
     updateFilterCount();
   }
@@ -562,7 +564,9 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     title.title = name + "\n" + card.file;
     if (!card.present) summary.before(el("strong", { className: "sml-muted", textContent: "File missing" }));
     const { type, categories } = card.data;
-    summary.title = summary.textContent = [type, ...categories.filter(n => n !== type), cardSource(card)].filter(Boolean).join(" · ");
+    const nsfw = categories.includes("NSFW");
+    summary.title = summary.textContent = [nsfw && "NSFW", type,
+      ...categories.filter(n => n !== type && n !== "NSFW"), cardSource(card)].filter(Boolean).join(" · ");
     const [copyButton, categorize, see] = actions.children;
     if (choose || layout !== "list") copyButton.remove();
     else copyButton.setAttribute("aria-label", "Copy relative path for " + name);
@@ -782,6 +786,7 @@ function policyChanged(event) {
   }
 }
 window.addEventListener("sml-policy", policyChanged);
+window.addEventListener("sml-nsfw-changed", () => notifyLibraries("sml-visibility"));
 window.addEventListener("storage", event => {
   if (event.key === "sml.policyRevision") request("/policy").then(data => policyChanged({ detail: data.sfw })).catch(() => {});
 });

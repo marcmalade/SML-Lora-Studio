@@ -49,22 +49,28 @@ def level(item, *, aggregate=False):
     return "safe" if item.get("nsfw") is False and result == "unknown" else result
 
 
-def classification(remote, local, path=""):
-    if local.get("sensitive"):
-        return "restricted"
+def detected(remote, local, path):
+    """Automatic signals are recomputed, never written into manual categories."""
     # The old "mature" value combined R, mixed masks and X. Keep legacy cards
     # available and recheck them by ID instead of treating them all as explicit.
     version = remote.get("version_rating")
     if version == "explicit" or (remote.get("model_rating") == "explicit" and version != "safe"):
-        return "restricted"
+        return True
     for data in (remote, local):
         if any(tag.lower() == "xxx" for tag in data.get("tags", [])):
-            return "restricted"
+            return True
         if any(explicit_text(value) for value in (data.get("name"), data.get("display_name"), *data.get("tags", []))):
-            return "restricted"
+            return True
     if explicit_text(path.rsplit("/", 1)[-1]):
-        return "restricted"
-    return "allowed"
+        return True
+    return False
+
+
+def classification(remote, local, path=""):
+    from .catalog import display_categories
+
+    _, automatic, manual = display_categories(local, remote, path)
+    return "restricted" if automatic or manual else "allowed"
 
 
 def setup(conn, enabled):

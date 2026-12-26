@@ -67,6 +67,7 @@ def register(routes, catalog):
     def route(method, path):
         def wrapper(handler):
             async def handle(request):
+                nonlocal policy_revision
                 try:
                     origin = request.headers.get("Origin")
                     if (request.headers.get("Sec-Fetch-Site") == "cross-site" or
@@ -78,6 +79,9 @@ def register(routes, catalog):
                         raise ValueError("Full backups are locked while SFW mode is active.")
                     revision = policy_revision
                     response = await handler(request)
+                    if isinstance(response, dict) and response.get("hidden_by_sfw"):
+                        # Do not let an older read return a newly hidden card or example.
+                        policy_revision += 1
                     if (revision != policy_revision and (method == "GET" or path == "/scan") and
                             not (isinstance(response, web.StreamResponse) and response.prepared)):
                         raise ValueError("Visibility changed. Retry this request.")
@@ -189,7 +193,9 @@ def register(routes, catalog):
     async def edit_categories(request):
         key = request.match_info["key"]
         data = await object_body(request)
-        await asyncio.to_thread(catalog.change_categories, [key], data.get("add"), data.get("remove"))
+        result = await asyncio.to_thread(catalog.change_categories, [key], data.get("add"), data.get("remove"))
+        if result.get("hidden_by_sfw"):
+            return result
         return await asyncio.to_thread(catalog.get, key)
 
     @route("POST", "/cards/{key}/relink")
