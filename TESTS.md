@@ -4,7 +4,16 @@ Verified with ComfyUI 0.44.0 (`2c75dc1b3`), frontend 1.57.6, Python 3.13, and Py
 
 ## Passed
 
-The 0.5.8 release checks cover 38 Python tests and a CPU run of the native loader with synthetic weights. Browser checks used separate ComfyUI profiles with automatic Civitai lookup disabled. They covered ZIP export and restore, prefixed downloads, the narrow sidebar, stack controls, and recovery from an unreadable stack. Live service checks below refer to earlier runs.
+The 0.6.0 checks cover 105 Python tests and native CPU patches with synthetic weights. Chrome ran against a clean ComfyUI instance with the packaged extension. The release scenarios use simulated Civitai responses. Earlier live checks are listed separately below.
+
+| 0.6.0 scenario | Observed result |
+| --- | --- |
+| Visibility | Startup lock, custom categories, manual and automatic NSFW assignments, unlock and relock, protected gallery access and batch operations passed. |
+| Presets | Create, load, replace and delete allowed stacks. Mixed stacks stay hidden even with a disabled row. Reclassification during a load rejects the stale result. |
+| Upgrade and restore | A 0.5.8 fixture upgraded and the original snapshot reopened on the earlier loader. A second catalog copy survived restarts and JSON and ZIP restoration. ZIP retained captions, generation fields, presets and local card settings. |
+| UI and jobs | Tested multiple loader targets, filtered selection, narrow sidebar, list and tile modes, preset strengths, metadata progress and cancellation, and MP4/WebM playback. |
+
+The browser suite ran on Windows with Chrome and CPU ComfyUI. Two unrelated extras lacked OpenGL and simpleeval. Live Civitai, macOS, GPU inference and a hosted Modal deployment require separate coverage.
 
 | Check | Result |
 | --- | --- |

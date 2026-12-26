@@ -2,7 +2,7 @@
 
 **新しく入れた LoRA を試し、スタックを組み替え、気に入った組み合わせを保存。** Seventh Moon LoRA Studio は、画像付きライブラリ、編集できるカード、2 種類のスタックローダーを ComfyUI に追加します。**File date · newest first** を選べば、最近のファイルを先頭に表示できます。
 
-**0.5.8** · 検索を高速化し、スタック読み込み時のメモリ使用量を削減しました。専用の **Backups** メニューから **+ Add LoRA** でもエクスポートできます。復元はライブラリで行います。
+**0.6.0** · Shift＋クリックで範囲を選択し、**Categories** で一括分類できます。**View → List** でサムネイルを省略できます。**Tools → Import example metadata** は Civitai から取得可能なプロンプトと設定をバックグラウンドで読み込みます。**Backups** を開くには鍵を解除します。更新時は ComfyUI のユーザーフォルダーを保持してください。
 
 <p align="center">
   <img src="../media/v058-node.png" width="439" alt="2 つの LoRA と独立した MODEL・CLIP 強度調整を備える ComfyUI の SML Power LoRA ノード。">
@@ -34,7 +34,7 @@
 
 1. ファイルを ComfyUI で設定している `loras` フォルダーのいずれかに置きます。
 2. **SML LoRA Library** または **+ Add LoRA** を開き、**File date · newest first** を選びます。ファイル名で検索したり一覧をスクロールしたりせず、最近のファイルから試せます。表示されない場合は **Tools → Rescan files** を実行します。
-3. ライブラリや選択画面で行またはタイルをクリックすると、選択中のノードに LoRA が追加されます。タイトルまたは **See** をクリックすると詳細カードが開きます。
+3. 行をクリックして選択し、**+** で追加、**Replace** で置き換えます。タイトルまたは **See** でカードを開きます。
 
 並べ替えると一覧の先頭に戻り、日付順では各ファイルの更新日時が表示されます。サイドバーと選択画面の並び順はブラウザーに保存されます。コピー元の古いタイムスタンプが保持されているファイルは、その日時で並びます。
 
@@ -43,6 +43,12 @@
 </p>
 
 検索結果がないときは **Clear search and filters** で検索条件をリセットできます。非表示のカテゴリーはそのままです。
+
+**Filters** の鍵を閉じると、チェックしたカテゴリーが非表示になります。目のアイコンで **Hidden categories** を開きます。**NSFW** は常に選択されます。**Lock filter at ComfyUI startup** で起動時の設定を変更できます。すべての LoRA が表示され利用可能なプリセットは保存・読み込みができます。非表示または見つからない LoRA が無効な行にあっても、プリセット全体が隠れます。
+
+![View](../media/v060-picker.png)
+
+![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
 
 <details>
 <summary><strong>11 種類の並べ替え</strong></summary>
@@ -76,7 +82,7 @@
 
 ### 操作デモ
 
-SML ノードを選び、サイドバーの **+** または行をクリックします。デモでは LoRA の追加、強度の調整、順序の変更、プリセットの保存と読み込みを紹介します。
+SML ノードを選び、サイドバーの **+**をクリックします。デモでは LoRA の追加、強度の調整、順序の変更、プリセットの保存と読み込みを紹介します。
 
 <p align="center">
   <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="サイドバーのプラスボタンで DC Sci-Fi Grunge を追加し、スタックの操作部分を拡大します。"></a>
@@ -120,7 +126,7 @@ SML ノードを選び、サイドバーの **+** または行をクリックし
 3. **別の ComfyUI へ移す。** **SML LoRA Library → Backups → Export ZIP** を実行し、移行先で **Import backup** を選びます。**Export JSON** にもプリセットと参照情報が含まれます。移行先の `loras` 以下に、同じ相対パスで LoRA の重みを配置してください。同名のプリセットがある場合は移行先の設定が残ります。
 
 <p align="center">
-  <img src="../media/v058-presets.png" width="450" alt="スタックを保存するか、Grunge + Weirdcore を読み込みます。">
+  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
 </p>
 
 ワークフローを保存すると、そのスタックも保存されます。両方の系統に適用する場合は Model and CLIP ノードを使ってください。
@@ -184,7 +190,7 @@ SML ノードを選び、サイドバーの **+** または行をクリックし
 
 <p align="justify">画像や動画にプロンプトと生成設定を添えて、後から試し直せます。</p>
 
-- PNG、JPEG、WebP を追加またはドラッグできます。作例は最大 15 件で、カバー、個人の作例、編集済みの作例を優先します。アーカイブ済みの作例もエクスポートに含まれます。
+- PNG、JPEG、GIF、WebP、MP4、WebM を追加またはドラッグできます。作例は最大 15 件で、カバー、個人の作例、編集済みの作例を優先します。アーカイブ済みの作例もエクスポートに含まれます。
 - サムネイルまたは **←/→** で移動し、**+/−** または Ctrl/Cmd とホイールで拡大縮小します。**0** で画面に合わせ、ダブルクリックで拡大表示します。
 - **Load full size** で Civitai の元画像を読み込みます。**Play video** と **Expand video** で取り込んだ MP4 や WebM を再生・拡大できます。
 - **Prompt & settings** で作例のプロンプトやテキストまたは JSON の設定を編集できます。プロンプトをコピーしたり **Use as default** で既定値にしたりできます。**Example actions** からカバー設定、並べ替え、キャプション、ローカル作例の差し替え、作例の削除を行えます。
@@ -240,7 +246,7 @@ SML ノードを選び、サイドバーの **+** または行をクリックし
 - **Tools → About** では Seventh Moon Labs のロゴと Studio の説明が表示されます。
 
 <p align="center">
-  <img src="../media/v058-backups.png" width="450" alt="ライブラリで ZIP または JSON を書き出し、バックアップを読み込めます。">
+  <img src="../media/v060-backups.png" width="450" alt="ライブラリで ZIP または JSON を書き出し、バックアップを読み込めます。">
 </p>
 
 </div>

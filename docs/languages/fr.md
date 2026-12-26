@@ -2,7 +2,7 @@
 
 **Teste tes derniers LoRAs, réorganise ta pile et garde le résultat.** Seventh Moon LoRA Studio ajoute à ComfyUI une bibliothèque visuelle, des fiches modifiables et deux chargeurs. **File date · newest first** place les téléchargements récents en haut de la liste.
 
-**0.5.8** · La recherche est plus rapide et les piles consomment moins de mémoire. Avec **Backups**, tu peux aussi exporter depuis **+ Add LoRA** et restaurer depuis la bibliothèque.
+**0.6.0** · Avec Maj + clic, sélectionne une plage puis utilise **Categories** pour classer le lot. Choisis **View → List** pour lire les titres sans charger les vignettes. Lance **Tools → Import example metadata** pour compléter les prompts et réglages disponibles sur Civitai en arrière-plan. Déverrouille le cadenas pour ouvrir **Backups**. Conserve le dossier utilisateur de ComfyUI lors de la mise à jour.
 
 <p align="center">
   <img src="../media/v058-node.png" width="439" alt="Le node SML Power LoRA avec deux LoRA et des commandes MODEL et CLIP indépendantes.">
@@ -34,7 +34,7 @@ Pour installer directement la dernière version, utilise le ZIP de la release. L
 
 1. Place le fichier dans l’un des dossiers `loras` configurés dans ComfyUI.
 2. Ouvre **SML LoRA Library** ou **+ Add LoRA**, puis choisis **File date · newest first**. Tu accèdes aux fichiers récents sans chercher leur nom ni faire défiler la collection. Si un fichier n’apparaît pas, lance **Tools → Rescan files**.
-3. Clique sur une ligne ou une tuile pour ajouter le LoRA au loader. Le **+** de la bibliothèque latérale fonctionne aussi quand le loader est désélectionné. Le titre et **See** ouvrent la fiche.
+3. Clique sur une ligne pour la sélectionner, sur **+** pour ajouter la LoRA ou sur **Replace** pour la remplacer. Le titre et **See** ouvrent la fiche.
 
 La liste remonte en haut après un changement de tri et affiche la date de modification de chaque fichier. Le navigateur mémorise ce choix pour la bibliothèque et le sélecteur. Si une copie conserve une ancienne date de modification, c’est cette date qui sert au tri.
 
@@ -44,7 +44,13 @@ La liste remonte en haut après un changement de tri et affiche la date de modif
 
 Si la recherche ne donne rien, **Clear search and filters** réinitialise les filtres sans révéler les catégories masquées.
 
-Les tuiles verticales affichent les aperçus entiers, à leurs proportions d’origine. Pour masquer des catégories par défaut dans la bibliothèque et le sélecteur, ouvre **Filters → Hidden categories** et enregistre ta sélection. **Show hidden categories** les révèle dans la vue en cours. Un clic en dehors d’une fenêtre de Studio la ferme, tout comme la **×**.
+Dans **Filters**, le cadenas fermé masque les catégories cochées. L’œil ouvre **Hidden categories**. **NSFW** y figure par défaut. Le réglage **Lock filter at ComfyUI startup** active le filtre au démarrage. Tu peux enregistrer et charger des presets si toutes leurs LoRAs sont visibles et disponibles. Une seule ligne masquée ou introuvable suffit à masquer la pile entière, même si la ligne est désactivée.
+
+![View](../media/v060-picker.png)
+
+![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
+
+Les tuiles verticales affichent les aperçus entiers, à leurs proportions d’origine.
 
 <details>
 <summary><strong>Les 11 modes de tri</strong></summary>
@@ -78,7 +84,7 @@ Crée des groupes repliables avec **Stack options → Group by category** et ret
 
 ### En action
 
-Clique sur **+** ou sur la ligne dans la bibliothèque latérale. La démo montre l’ajout, puis zoome sur le node pour régler les forces, déplacer les LoRA et enregistrer et recharger un preset.
+Clique sur **+** dans la bibliothèque latérale. La démo montre l’ajout, puis zoome sur le node pour régler les forces, déplacer les LoRA et enregistrer et recharger un preset.
 
 <p align="center">
   <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="Ajout de DC Sci-Fi Grunge avec le bouton plus de la barre latérale, puis gros plan sur les commandes de la pile."></a>
@@ -122,7 +128,7 @@ Ouvre **See** pour examiner un exemple. Dans **Prompt & settings**, choisis **Co
 3. **Transfère-la vers une autre installation.** Choisis **SML LoRA Library → Backups → Export ZIP**, puis **Import backup** à destination. **Export JSON** transporte aussi les presets et les références. Installe les fichiers de poids sous les mêmes chemins relatifs dans `loras`. En cas de doublon de nom, le preset de destination est conservé.
 
 <p align="center">
-  <img src="../media/v058-presets.png" width="450" alt="Enregistrer la pile ou charger Grunge + Weirdcore.">
+  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
 </p>
 
 Un workflow enregistré transporte aussi sa propre pile. Utilise la variante Model and CLIP pour appliquer les deux branches.
@@ -188,7 +194,7 @@ Un workflow enregistré transporte aussi sa propre pile. Utilise la variante Mod
 
 <p align="justify">Conserve les images, vidéos et paramètres qui t’aident à reproduire tes essais.</p>
 
-- Ajoute ou glisse des PNG, JPEG ou WebP. La galerie montre jusqu’à 15 exemples et privilégie la couverture, les ajouts personnels et les exemples modifiés. Les archives restent dans les exports.
+- Ajoute ou glisse des PNG, JPEG, GIF, WebP, MP4 ou WebM. La galerie montre jusqu’à 15 exemples et privilégie la couverture, les ajouts personnels et les exemples modifiés. Les archives restent dans les exports.
 - Navigue avec les miniatures ou **←/→**. Zoome avec **+/−** ou Ctrl/Cmd et la molette, utilise **0** pour ajuster ou double-clique pour agrandir.
 - **Load full size** charge l’image originale de Civitai. **Play video** et **Expand video** lisent ou agrandissent un clip MP4 ou WebM importé.
 - **Prompt & settings** permet d’éditer les prompts de l’exemple et ses réglages en texte ou JSON. Copie un prompt ou utilise **Use as default**. **Example actions** définit la couverture, déplace, légende, remplace un exemple local ou retire un exemple.
@@ -244,7 +250,7 @@ Un workflow enregistré transporte aussi sa propre pile. Utilise la variante Mod
 - **Tools → About** affiche le logo Seventh Moon Labs et une description du Studio.
 
 <p align="center">
-  <img src="../media/v058-backups.png" width="450" alt="Export ZIP ou JSON et import depuis la bibliothèque.">
+  <img src="../media/v060-backups.png" width="450" alt="Export ZIP ou JSON et import depuis la bibliothèque.">
 </p>
 
 </div>

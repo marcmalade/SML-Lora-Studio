@@ -2,7 +2,7 @@
 
 **Teste deine neuesten LoRAs, ändere die Reihenfolge und speichere das Ergebnis.** Seventh Moon LoRA Studio ergänzt ComfyUI um eine visuelle Bibliothek, bearbeitbare Karten und zwei Stack-Loader. **File date · newest first** bringt neue Downloads nach oben.
 
-**0.5.8** · Schnellere Suche, schlankere Stacks und ein eigenes Menü **Backups**. Der Export ist auch in **+ Add LoRA** möglich. Zum Wiederherstellen öffne die Bibliothek.
+**0.6.0** · Wähle mit Umschalt + Klick einen Bereich und ordne über **Categories** mehrere LoRAs zu. **View → List** blendet Vorschaubilder aus. **Tools → Import example metadata** lädt verfügbare Prompts und Einstellungen von Civitai im Hintergrund. Öffne das Schloss für **Backups**. Behalte beim Update den ComfyUI-Benutzerordner.
 
 <p align="center">
   <img src="../media/v058-node.png" width="439" alt="SML Power LoRA in ComfyUI mit zwei LoRAs und getrennten Reglern für MODEL und CLIP.">
@@ -34,7 +34,7 @@ Das ZIP enthält die aktuelle Version für die direkte Installation. Das Handbuc
 
 1. Lege die Datei in einem der in ComfyUI konfigurierten `loras`-Ordner ab.
 2. Öffne **SML LoRA Library** oder **+ Add LoRA** und wähle **File date · newest first**. Neue Dateien stehen oben, ohne Suche nach Dateinamen oder langes Scrollen. Falls eine Datei fehlt, nutze **Tools → Rescan files**.
-3. Klicke in der Bibliothek oder im Picker auf die Zeile oder Kachel, um die LoRA zur ausgewählten Node hinzuzufügen. Der Titel und **See** öffnen die Karte.
+3. Ein Klick auf eine Zeile wählt die LoRA aus. **+** fügt sie hinzu, **Replace** ersetzt die bisherige LoRA. Der Titel und **See** öffnen die Karte.
 
 Beim Wechsel der Sortierung springt die Liste nach oben. Der Browser merkt sich die Sortierung für Bibliothek und Picker. Die Datumsansicht zeigt die letzte Änderung jeder Datei. Beim Kopieren beibehaltene Zeitstempel gelten weiter.
 
@@ -43,6 +43,12 @@ Beim Wechsel der Sortierung springt die Liste nach oben. Der Browser merkt sich 
 </p>
 
 Bei leerer Trefferliste setzt **Clear search and filters** die Suche zurück. Ausgeblendete Kategorien bleiben verborgen.
+
+Das geschlossene Schloss in **Filters** blendet die markierten Kategorien aus. Über das Auge öffnest du **Hidden categories**. **NSFW** ist immer markiert. **Lock filter at ComfyUI startup** aktiviert den Filter beim Start. Du kannst Presets speichern und laden, wenn alle LoRAs sichtbar und verfügbar sind. Auch eine deaktivierte Zeile mit einer ausgeblendeten oder fehlenden LoRA verbirgt das gesamte Preset.
+
+![View](../media/v060-picker.png)
+
+![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
 
 <details>
 <summary><strong>Alle 11 Sortieroptionen</strong></summary>
@@ -76,7 +82,7 @@ Nutze **Stack options → Group by category** für einklappbare Gruppen. **Show 
 
 ### So sieht es aus
 
-Wähle die SML-Node aus und klicke in der Seitenleiste auf **+** oder auf eine Zeile. Die Demo zeigt das Hinzufügen, die Stärke-Regler, die Reihenfolge im Stack und das Speichern und Laden eines Presets.
+Wähle die SML-Node aus und klicke in der Seitenleiste auf **+**. Die Demo zeigt das Hinzufügen, die Stärke-Regler, die Reihenfolge im Stack und das Speichern und Laden eines Presets.
 
 <p align="center">
   <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="DC Sci-Fi Grunge wird über das Plus in der Seitenleiste hinzugefügt. Danach folgt eine Nahaufnahme der Stack-Regler."></a>
@@ -120,7 +126,7 @@ Wähle die SML-Node aus und klicke in der Seitenleiste auf **+** oder auf eine Z
 3. **Auf eine andere Installation übertragen.** Wähle **SML LoRA Library → Backups → Export ZIP** und am Ziel **Import backup**. **Export JSON** enthält ebenfalls Presets und Referenzen. Lege die LoRA-Gewichte am Ziel unter denselben relativen `loras`-Pfaden ab. Bei Namensgleichheit bleibt das Preset am Ziel erhalten.
 
 <p align="center">
-  <img src="../media/v058-presets.png" width="450" alt="Stack speichern oder Grunge + Weirdcore laden.">
+  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
 </p>
 
 Ein gespeicherter Workflow enthält auch seinen Stack. Verwende die Model-and-CLIP-Node, wenn du beide Zweige anwenden willst.
@@ -240,7 +246,7 @@ Ein gespeicherter Workflow enthält auch seinen Stack. Verwende die Model-and-CL
 - **Tools → About** zeigt das Seventh Moon Labs-Logo und eine kurze Beschreibung.
 
 <p align="center">
-  <img src="../media/v058-backups.png" width="450" alt="ZIP oder JSON exportieren und ein Backup aus der Bibliothek importieren.">
+  <img src="../media/v060-backups.png" width="450" alt="ZIP oder JSON exportieren und ein Backup aus der Bibliothek importieren.">
 </p>
 
 </div>

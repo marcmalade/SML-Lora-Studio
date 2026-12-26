@@ -2,9 +2,20 @@
 
 Bibliothèque visuelle et nodes de pile LoRA pour ComfyUI. Importez les aperçus Civitai, ajoutez vos propres images et retrouvez vos LoRA par modèle de base ou par catégorie. Chaque fiche peut aussi conserver ses prompts et ses images de référence.
 
-**Nouveautés de la 0.5.8** · Recherche plus rapide dans les grandes collections, chargement des piles allégé et menu **Backups** dédié. Exportez depuis la barre latérale, **Expand** ou **+ Add LoRA**. Restaurez depuis la bibliothèque.
+**Nouveautés de la 0.6.0** · Classez plusieurs LoRAs à la fois, masquez les catégories sensibles et utilisez vos presets SFW avec le cadenas fermé. Retrouvez les prompts et réglages disponibles dans **Tools → Import example metadata**.
 
-**[Télécharger le ZIP 0.5.8](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.5.8/SeventhMoon-LoRA-Studio.zip)** · [Nouveautés de la 0.5.8](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.5.8) · [English documentation](README.md)
+**[Télécharger le ZIP 0.6.0](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip)** · [Nouveautés de la 0.6.0](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0) · [English documentation](README.md)
+
+<img src="docs/media/v060-hidden.png" width="450" alt="Catégories masquées et activation au démarrage">
+
+[Menus en images](docs/guide.md#menu-reference) · [Historique](CHANGELOG.md)
+
+## Démonstration
+
+<img src="docs/media/v060-picker.png" width="720" alt="Menu View et grille de remplacement avec trois LoRAs Krea 2">
+
+
+![Enregistrer une pile de LoRAs sous un nom dans Presets](docs/media/v060-save.gif)
 
 ## Installation
 
@@ -32,7 +43,7 @@ Pour mettre à jour une installation Git, lancer `git pull --ff-only` dans le do
 
 Dans le menu du graphe, chercher **SML Power LoRA** ou ouvrir la catégorie **Seventh Moon Labs**. Le node applique les LoRA sans exiger de prompt. La sortie `STRING` peut rester débranchée et ne renvoie que les trigger words cochés explicitement.
 
-1. Ouvrir **Add LoRA**, puis cliquer sur la ligne ou la tuile. Sa force recommandée est copiée dans la ligne si elle existe. La valeur initiale est `1` pour une fiche sans force enregistrée. Les flèches des champs **MODEL** et **CLIP** ajustent chaque force par pas de `0,05`.
+1. Ouvrir **Add LoRA**, puis cliquer sur **+** dans la ligne ou la tuile. Sa force recommandée est copiée dans la ligne si elle existe. La valeur initiale est `1` pour une fiche sans force enregistrée. Les flèches des champs **MODEL** et **CLIP** ajustent chaque force par pas de `0,05`.
 2. Modifier la **force** directement dans la ligne. La variante Model and CLIP possède des valeurs `MODEL` et `CLIP` indépendantes. Mettre une force à `0` pour ignorer cette branche. Dans `ⓘ`, **Apply to stack** recopie la force recommandée sur la branche modèle.
 3. La corbeille d’une ligne retire le LoRA du stack. Dans **… → Set category**, laisser le champ vide place la ligne sans catégorie. **Use library category** reprend celle de la fiche. **Stack options → Group by category** affiche des groupes repliables en conservant l’ordre d’application et les forces.
 4. Enregistrer les piles dans **Stack options → Presets**. Le workflow conserve sa propre pile, ses catégories et l’état des groupes repliés. Un clic hors d’un menu le ferme.
@@ -42,7 +53,7 @@ Même avec le cadenas fermé, **Presets** permet de créer, remplacer, charger e
 ## Bibliothèque et fiches
 
 - Ouvrir **SML LoRA Library** dans la barre latérale. Le catalogue utilise les chemins et les extensions enregistrés par ComfyUI pour `loras`, sous-dossiers compris. **Rescan files** actualise la présence des fichiers. En cas de collision de chemin relatif entre deux racines, ComfyUI choisit le fichier de la première racine correspondante.
-- Dans la barre latérale, **+** envoie le LoRA au seul loader du graphe, même s’il est désélectionné. Si plusieurs loaders sont présents, Studio privilégie celui qui est sélectionné ou le dernier utilisé, puis demande de choisir si nécessaire. Cliquer sur la ligne sélectionne le LoRA. Le titre et **See** ouvrent la fiche modifiable.
+- Dans la barre latérale, **+** envoie le LoRA au seul loader du graphe, même s’il est désélectionné. Si plusieurs loaders sont présents, Studio privilégie celui qui est sélectionné ou le dernier utilisé, puis demande de choisir si nécessaire. Cliquer sur la ligne sélectionne le LoRA. Maj + clic sélectionne une plage. Ctrl/Cmd + clic ajoute ou retire une fiche. Ctrl/Cmd + A dans les résultats sélectionne toutes les fiches filtrées. Vérifier le nombre de fiches hors filtre avant de valider le classement. Le titre et **See** ouvrent la fiche modifiable.
 - Dans **View**, choisir **List** pour afficher les titres et les informations sans charger les vignettes. **Thumbnails** les rétablit dans la barre latérale. Dans **Expand** et le sélecteur, cette option s’appelle **Tiles**. Le navigateur mémorise le choix.
 - **Group by…** groupe les fiches par modèle de base, par catégorie, ou par les deux dans l’ordre choisi. **Add LoRAs** ouvre une sélection multiple avec recherche instantanée. **Unassigned → Assign LoRAs** permet d’affecter plusieurs fiches sans catégorie à une catégorie existante ou nouvelle.
 - Le menu **Categories** de la bibliothèque et du sélecteur permet de rechercher puis de cocher les catégories à afficher. **Artistic**, **Characters**, **NSFW** et **Styles** sont proposées par défaut. Ce filtre se combine avec le filtre de modèles de base.
@@ -58,7 +69,7 @@ Même avec le cadenas fermé, **Presets** permet de créer, remplacer, charger e
 
 Cliquer en dehors d’une fenêtre de Studio ou sur sa **×** la ferme.
 - Dans **Prompts**, écrire ou coller un **Default prompt** et éventuellement un **Default negative prompt**, y compris pour un LoRA privé. Le formulaire enregistre automatiquement les modifications. **Save now** permet de lancer l’écriture immédiatement ou de réessayer après une erreur. Les actions de copie de la fiche permettent de réutiliser ces prompts.
-- Dans une fiche, ajouter ou déposer des PNG, JPEG et WebP. La visionneuse conserve les proportions. Utiliser `←` et `→` pour naviguer, `+` et `−` pour zoomer, `0` pour revenir à l’ajustement et `Échap` pour quitter le plein écran ou fermer la fiche. Au zoom, faire glisser l’image pour la déplacer. Le ruban accepte la molette et le trackpad.
+- Dans une fiche, ajouter ou déposer des PNG, JPEG, GIF, WebP, MP4 et WebM. La visionneuse conserve les proportions. Utiliser `←` et `→` pour naviguer, `+` et `−` pour zoomer, `0` pour revenir à l’ajustement et `Échap` pour quitter le plein écran ou fermer la fiche. Au zoom, faire glisser l’image pour la déplacer. Le ruban accepte la molette et le trackpad.
 - Les commandes de galerie permettent de déplacer une image, lui donner une légende, la choisir comme couverture, remplacer une image personnelle ou la retirer. La copie locale originale reste disponible en pleine définition pendant la consultation.
 - **Prompt & settings** présente les données de génération fournies par Civitai quand elles sont disponibles. Pour n’importe quelle image d’exemple, écris ou colle tes propres valeurs, puis utilise **Copy prompt** ou **Use as default** pour le transférer dans la fiche. Les prompts négatifs ont les mêmes commandes. L’éditeur d’image enregistre automatiquement les saisies et propose **Save now**. Les données locales et les métadonnées récupérées sont incluses dans la sauvegarde ZIP.
 - Chaque trigger a sa propre zone de texte, retours à la ligne compris. Cliquer sur son libellé le copie. **Copy selected** copie les triggers cochés. Quand la fiche est ouverte depuis un node, ces cases déterminent aussi sa sortie `STRING`.
@@ -86,7 +97,7 @@ Les données se trouvent dans `seventh-moon-lora-studio` sous le répertoire uti
 
 Toute personne ayant accès à l’instance ComfyUI peut consulter ce catalogue partagé. Pour un accès à distance, protège ComfyUI par une passerelle authentifiée ou utilise un réseau privé.
 
-Dans **SML LoRA Library → Backups**, **Export ZIP** sauvegarde les fiches, les exemples déjà mis en cache, leur ordre, les couvertures et les presets. L’export s’arrête si un exemple personnel visible a perdu son original. **Export JSON** sauvegarde les métadonnées et les références. **Import backup** fusionne les fiches en préservant les modifications locales et signale les originaux manquants dans les anciens ZIP. Les poids sont à copier séparément vers les chemins `loras` de la nouvelle installation. Studio demande confirmation avant d’écraser un preset enregistré depuis un node.
+Ouvrir le cadenas dans **Filters** pour accéder aux sauvegardes. Dans **SML LoRA Library → Backups**, **Export ZIP** sauvegarde les fiches, les exemples déjà mis en cache, leur ordre, les couvertures et les presets. L’export s’arrête si un exemple personnel visible a perdu son original. **Export JSON** sauvegarde les métadonnées et les références. **Import backup** fusionne les fiches en préservant les modifications locales et signale les originaux manquants dans les anciens ZIP. Les poids sont à copier séparément vers les chemins `loras` de la nouvelle installation. Les presets de même nom déjà présents sont prioritaires à l’import.
 
 ## API locale
 
@@ -105,8 +116,17 @@ Les routes sont accessibles sous `/api/sml-lora` dans ComfyUI. Les mutations exi
 | `POST /cards/{id}/media/{id}/download` | Mettre en cache une image Civitai en HD |
 | `POST /cards/{id}/civitai` | Démarrer `url`, `hash`, `refresh` ou `offline` |
 | `GET` / `DELETE /jobs/{id}` | Suivre ou annuler une opération Civitai |
-| `GET` / `POST` / `DELETE /presets` | Lire, enregistrer ou supprimer un preset |
+| `GET /presets?view=names`, `GET /presets?name=…`, `POST` / `DELETE /presets` | Lister, charger, enregistrer ou supprimer les presets autorisés |
 | `GET` / `POST /backup/{json\|zip}` | Exporter ou importer une sauvegarde |
+| `GET` / `POST /policy`, `POST /policy/categories`, `POST /policy/startup`, `POST /policy/recheck` | Consulter et régler le filtre du catalogue |
+| `GET` / `POST` / `DELETE /civitai/metadata/import` | Suivre, lancer ou arrêter l’import des réglages |
+| `POST /cards/{id}/metadata` | Rechercher les métadonnées d’un exemple |
+
+![Classement par lot](docs/media/v060-selection.png) ![Presets disponibles sous filtre](docs/media/v060-presets.png)
+
+## Retour à une version précédente
+
+Avant la mise à jour, fermer ComfyUI et copier le dossier du node et le dossier utilisateur **seventh-moon-lora-studio** dans un emplacement séparé. Pour revenir en arrière, fermer ComfyUI, conserver une copie des données récentes, puis restaurer ensemble les deux dossiers d’origine. Redémarrer ComfyUI et actualiser la page avec Ctrl + F5.
 
 ## Installation sur une autre instance ComfyUI
 

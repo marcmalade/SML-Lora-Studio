@@ -7,15 +7,15 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.5.8/SeventhMoon-LoRA-Studio.zip">Download v0.5.8</a></strong> ·
+  <strong><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip">Download v0.6.0</a></strong> ·
   <a href="https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio">Comfy Registry</a> ·
-  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.5.8">What’s new</a> ·
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0">What’s new</a> ·
   <a href="#see-it-in-action">Watch the demo</a>
 </p>
 
 Seventh Moon LoRA Studio pairs a visual library with two **SML Power LoRA** loaders. Keep the example that caught your eye, its prompt and your own notes together on one card.
 
-**In 0.5.8** · Faster search in large libraries, lighter stack loading and a dedicated **[Backups](#back-up-your-library)** menu. Export your collection even while picking a LoRA.
+**In 0.6.0** · Select several LoRAs to edit categories together, hide sensitive cards with the lock in **Filters**, and reuse visible stack presets while the filter is on. Recover available prompts and generation settings with **Tools → Import example metadata**.
 
 <p align="center">
   <strong><a href="#installation">Installation</a></strong> ·
@@ -38,9 +38,19 @@ Seventh Moon LoRA Studio pairs a visual library with two **SML Power LoRA** load
 
 ---
 
+<p align="center">
+  <img src="docs/media/v060-hidden.png" width="450" alt="Hidden categories with NSFW and startup filtering enabled.">
+</p>
+
+[Browse the 0.6.0 menus](docs/guide.md#menu-reference) · [Release history](CHANGELOG.md)
+
+<p align="center">
+  <img src="docs/media/v060-picker.png" width="720" alt="Replace LoRA in tile view with three Krea 2 designs and the View menu open.">
+</p>
+
 ## Installation
 
-1. Search for **Seventh Moon LoRA Studio** in **ComfyUI Manager** and install the pack. For a manual install, extract the [v0.5.8 ZIP](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.5.8/SeventhMoon-LoRA-Studio.zip) into `ComfyUI/custom_nodes/` and [install the dependencies](docs/guide.md#installation) with ComfyUI’s Python. Keep one copy of the extension.
+1. Search for **Seventh Moon LoRA Studio** in **ComfyUI Manager** and install the pack. For a manual install, extract the [v0.6.0 ZIP](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip) into `ComfyUI/custom_nodes/` and [install the dependencies](docs/guide.md#installation) with ComfyUI’s Python. Keep one copy of the extension.
 2. Restart ComfyUI. Add **Seventh Moon Labs → SML Power LoRA** to your graph and open **SML LoRA Library** in the sidebar.
 
 ---
@@ -49,7 +59,7 @@ Seventh Moon LoRA Studio pairs a visual library with two **SML Power LoRA** load
 
 1. Drop a compatible LoRA into a configured `loras` folder. If it hasn’t appeared yet, choose **Tools → Rescan files**.
 2. Pick **File date · newest first** in the sidebar or **+ Add LoRA**. Studio remembers the sort in this browser. Clear the grouping for one list across all base models.
-3. Click **+** or the row to add it. Click the **title** or **See** to inspect the card first.
+3. Click **+** to add the LoRA. Click the row to select it or the title to inspect its card. Use **Replace** when swapping an existing row.
 
 <p align="center">
   <img src="docs/media/v058-library.png" width="782" alt="The sidebar sorted by file date, the two-LoRA stack and its two menus. Row options include Move up and Move down. Stack options include Presets.">
@@ -145,10 +155,12 @@ Open **See** on a LoRA. The Weirdcore card below gives you the trigger `DCWRDFNT
 
 ## Save and reuse a stack
 
+![Saving a stack as a named preset in ComfyUI](docs/media/v060-save.gif)
+
 Open **…** beside **+ Add LoRA**, choose **Presets → Save current stack** and name it *Grunge + Weirdcore*. The preset keeps row order, strengths, toggles, selected triggers and grouping. Studio asks before overwriting a preset with the same name.
 
 <p align="center">
-  <img src="docs/media/v058-presets.png" width="450" alt="Stack presets with Save current stack and a saved Grunge + Weirdcore combination.">
+  <img src="docs/media/v060-presets.png" width="450" alt="Stack presets for the visible Ancient Futurism and Vast Expanse cards.">
 </p>
 
 With the SFW filter locked, you can save, replace, load and delete presets made entirely of visible, available LoRAs. Studio hides the whole preset if even one row is hidden or unavailable, including disabled rows. It checks the current library categories again on load. Unlock in **Filters** to see all presets. Hidden presets keep their names and contents.
@@ -164,7 +176,7 @@ When updating, replace only the node folder under `custom_nodes`. Keep the same 
 Unlock the filter in **Filters** and open **Backups** in the sidebar, the expanded library or **+ Add LoRA**. The file downloads to your browser, even when ComfyUI runs on a different machine.
 
 <p align="center">
-  <img src="docs/media/v058-backups.png" width="450" alt="LoRA Library Backups in the sidebar with Export ZIP, Export JSON and Import backup.">
+  <img src="docs/media/v060-backups.png" width="450" alt="Export ZIP, Export JSON and Import backup">
 </p>
 
 | Choose | What travels with you |
@@ -185,7 +197,7 @@ Unlock the filter in **Filters** and open **Backups** in the sidebar, the expand
 
 <p align="justify">Browse ComfyUI’s LoRA folders and subfolders from the sidebar or node picker. Combine search and filters to narrow a large library to the styles, characters, or model families you want to test.</p>
 
-Click a row to select it. The sidebar **+** can send LoRAs to the only loader in the current graph without selecting it. With several loaders, Studio uses the selected loader or the last one used. If a target is still ambiguous, Studio asks you to choose.
+Click a row to select it. Shift-click selects a range. Ctrl/Cmd-click toggles individual cards. In the results, Ctrl/Cmd+A selects filtered matches. Check the hidden count before applying categories. The sidebar **+** can send LoRAs to the only loader in the current graph without selecting it. With several loaders, Studio uses the selected loader or the last one used. If a target is still ambiguous, Studio asks you to choose.
 
 | Option | What it does |
 | --- | --- |
@@ -202,7 +214,7 @@ Click a row to select it. The sidebar **+** can send LoRAs to the only loader in
 | **View** | **List** shows titles and details without loading thumbnails. Choose **Thumbnails** for compact previews in the sidebar or **Tiles** in **Expand** and the node picker. The browser remembers the choice. |
 | **Group by…** | Group by base model, category, or both in either order. Use **Add LoRAs** beside a category to assign a batch, or **Assign LoRAs** in **Unassigned**. |
 | **+ New Category / ×** | Create a category from the last row of the menu. Use the **×** next to a category and confirm to remove it from the library. LoRAs keep any other categories. |
-| **Open a card / Copy filename** | Click a result name to inspect its card. Use the sidebar’s copy icon to copy the relative filename. |
+| **Open a card / Copy relative path** | Click a title for details. The copy icon copies the relative path. |
 | **Tools → Rescan files** | Refresh the catalog after adding, moving, replacing, or removing files. |
 
 Open **Category** on a row or **Categories** on a full card, check the categories you want, and click **Apply**. The same LoRA can appear in several category groups. To categorize several uncategorized files together, open **Unassigned → Assign LoRAs**, choose one or more categories, and select the files.
@@ -264,7 +276,7 @@ Press **Esc** to close an open menu. Click outside a Studio dialog or use its **
 
 | Option | What it does |
 | --- | --- |
-| **Add images / drag and drop** | Add PNG, JPEG, or WebP examples from your machine. The gallery shows up to 15 examples and prioritizes your cover, personal examples, and edited examples. Archived examples remain available in library exports. |
+| **Add images / drag and drop** | Add PNG, JPEG, GIF, WebP, MP4 or WebM examples from your machine. The gallery shows up to 15 examples and prioritizes your cover, personal examples, and edited examples. Archived examples remain available in library exports. |
 | **Thumbnails / arrows / Fit / Expand image** | Browse examples, zoom and pan images, or open a larger view. Use `←` and `→` to browse, `+` and `−` or Ctrl/Cmd + scroll to zoom, `0` to fit, and double-click to expand an image. |
 | **Load full size / Play video / Expand video** | Load the original Civitai image or play an imported MP4 or WebM in the card. You can expand the video player. |
 | **Prompt & settings** | View or edit an example’s positive prompt, negative prompt, and settings such as seed, sampler, steps, CFG, or strength. Settings accept text or JSON. Copy either prompt or choose **Use as default** to save it to the card. |
@@ -352,6 +364,6 @@ The featured LoRAs are free downloads by **[dkpc69](https://civitai.com/user/dkp
 
 ## Project links
 
-[User guide](docs/guide.md) · [Guide technique en français](README.fr.md) · [v0.5.8 release notes](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.5.8) · [Report an issue](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/issues) · [Developer checks](TESTS.md) · [MIT license](LICENSE)
+[User guide](docs/guide.md) · [Guide technique en français](README.fr.md) · [v0.6.0 release notes](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0) · [Report an issue](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/issues) · [Developer checks](TESTS.md) · [MIT license](LICENSE)
 
 Made by **Seventh Moon Labs**.

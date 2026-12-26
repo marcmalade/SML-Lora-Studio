@@ -2,7 +2,7 @@
 
 **试用最新下载的 LoRA，调整堆栈顺序，再保存满意的组合。** Seventh Moon LoRA Studio 为 ComfyUI 提供可视化库、可编辑卡片和两种堆栈加载器。选择 **File date · newest first**，最近的文件就会显示在顶部。
 
-**0.5.8** · 搜索更快，加载 LoRA 堆栈时占用的内存更少。使用专门的 **Backups** 菜单，也可以从 **+ Add LoRA** 导出备份。请在资料库中恢复备份。
+**0.6.0** · 按住 Shift 点击可连续选择多项，再通过 **Categories** 批量分类。**View → List** 可隐藏缩略图。**Tools → Import example metadata** 会在后台从 Civitai 导入可用的提示词和生成参数。解锁后可使用 **Backups**。更新时请保留 ComfyUI 用户目录。
 
 <p align="center">
   <img src="../media/v058-node.png" width="439" alt="ComfyUI 的 SML Power LoRA 节点，显示两个 LoRA 及独立的 MODEL 和 CLIP 强度控制。">
@@ -34,7 +34,7 @@
 
 1. 将文件放入 ComfyUI 配置的任意一个 `loras` 文件夹。
 2. 打开 **SML LoRA Library** 或 **+ Add LoRA**，选择 **File date · newest first**。最近的文件会出现在顶部，省去按文件名搜索和逐项滚动。若列表中没出现新文件，请用 **Tools → Rescan files**。
-3. 在库或选择器中点击一行或一个磁贴，即可将 LoRA 添加到选中的节点。点击标题或 **See** 可打开详情卡片。
+3. 点击行可选中 LoRA，点击 **+** 添加，点击 **Replace** 替换。点击标题或 **See** 打开详情卡片。
 
 更改排序时，列表会回到顶部。日期模式显示各文件的修改日期，浏览器会为侧栏和选择器记住你的选择。复制时保留的旧时间戳仍用于排序。
 
@@ -43,6 +43,12 @@
 </p>
 
 没有搜索结果时，点击 **Clear search and filters** 即可重置搜索条件，隐藏的类别仍然隐藏。
+
+在 **Filters** 中锁上挂锁即可隐藏勾选的类别。点击眼睛图标打开 **Hidden categories**。**NSFW** 始终勾选。**Lock filter at ComfyUI startup** 控制启动时是否锁定。只要所有 LoRA 均可见且可用，就能保存和加载预设。即使某行已停用，只要其中的 LoRA 被隐藏或缺失，整个预设也会隐藏。
+
+![View](../media/v060-picker.png)
+
+![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
 
 <details>
 <summary><strong>11 种排序方式</strong></summary>
@@ -76,7 +82,7 @@
 
 ### 操作演示
 
-先选中 SML 节点，再点击侧栏库中的 **+** 或某一行。演示展示如何添加 LoRA、调整强度、更改堆栈顺序，以及保存和加载预设。
+先选中 SML 节点，再点击侧栏库中的 **+**。演示展示如何添加 LoRA、调整强度、更改堆栈顺序，以及保存和加载预设。
 
 <p align="center">
   <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="点击侧栏的加号添加 DC Sci-Fi Grunge，随后放大显示堆栈控件。"></a>
@@ -120,7 +126,7 @@
 3. **迁移到另一套 ComfyUI。** 用 **SML LoRA Library → Backups → Export ZIP** 导出，然后在目标库选择 **Import backup**。**Export JSON** 同样包含预设及引用。请将 LoRA 权重放到目标安装中相同的 `loras` 相对路径。同名预设以目标库原有的为准。
 
 <p align="center">
-  <img src="../media/v058-presets.png" width="450" alt="保存当前堆栈或加载 Grunge + Weirdcore。">
+  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
 </p>
 
 保存工作流也会保留它自己的堆栈。如果需要同时应用到两个分支，请使用 Model and CLIP 节点。
@@ -240,7 +246,7 @@
 - **Tools → About** 显示 Seventh Moon Labs 标志和简要说明。
 
 <p align="center">
-  <img src="../media/v058-backups.png" width="450" alt="从库中导出 ZIP 或 JSON 文件，或导入备份。">
+  <img src="../media/v060-backups.png" width="450" alt="从库中导出 ZIP 或 JSON 文件，或导入备份。">
 </p>
 
 </div>

@@ -2,7 +2,7 @@
 
 **Prueba tus LoRA más recientes, cambia el orden de la pila y guarda el resultado.** Seventh Moon LoRA Studio añade a ComfyUI una biblioteca visual, fichas editables y dos cargadores. **File date · newest first** coloca las descargas recientes arriba.
 
-**0.5.8** · Búsquedas más rápidas y menor consumo de memoria al cargar pilas. El menú **Backups** permite exportar también desde **+ Add LoRA** y restaurar desde la biblioteca.
+**0.6.0** · Selecciona un intervalo con Mayús + clic y usa **Categories** para clasificar el grupo. **View → List** oculta las miniaturas. **Tools → Import example metadata** recupera en segundo plano los prompts y ajustes disponibles en Civitai. Abre el candado para acceder a **Backups**. Conserva la carpeta de usuario de ComfyUI al actualizar.
 
 <p align="center">
   <img src="../media/v058-node.png" width="439" alt="Nodo SML Power LoRA en ComfyUI con dos LoRA y controles independientes para MODEL y CLIP.">
@@ -34,7 +34,7 @@ Usa el ZIP para instalar directamente la última versión. La guía también cub
 
 1. Coloca el archivo en una de las carpetas `loras` configuradas en ComfyUI.
 2. Abre **SML LoRA Library** o **+ Add LoRA** y elige **File date · newest first**. Tendrás los archivos recientes arriba sin buscar por nombre ni recorrer la biblioteca. Si falta uno, ejecuta **Tools → Rescan files**.
-3. Pulsa la fila o la tarjeta en la biblioteca o en el selector para añadir el LoRA al nodo seleccionado. El título y **See** abren su ficha.
+3. Pulsa una fila para seleccionarla, **+** para añadir el LoRA o **Replace** para sustituirlo. El título y **See** abren la ficha.
 
 Al cambiar el orden, la lista vuelve al principio y muestra la fecha de modificación de cada archivo en el modo de fecha. El navegador recuerda tu elección. Si una copia conserva una fecha anterior, se ordena según esa fecha.
 
@@ -43,6 +43,12 @@ Al cambiar el orden, la lista vuelve al principio y muestra la fecha de modifica
 </p>
 
 Si no hay resultados, **Clear search and filters** restablece la búsqueda y mantiene ocultas las categorías que elegiste ocultar.
+
+El candado cerrado de **Filters** oculta las categorías marcadas. El ojo abre **Hidden categories**. **NSFW** siempre está marcada. **Lock filter at ComfyUI startup** activa el filtro al iniciar. Puedes guardar y cargar presets si todos sus LoRA están visibles y disponibles. Un solo LoRA oculto o ausente oculta todo el preset, incluso en una fila desactivada.
+
+![View](../media/v060-picker.png)
+
+![Filters](../media/v060-filters.png) ![Hidden categories](../media/v060-hidden.png)
 
 <details>
 <summary><strong>Las 11 opciones de ordenación</strong></summary>
@@ -76,7 +82,7 @@ Agrupa filas con **Stack options → Group by category** y vuelve a la lista pla
 
 ### En acción
 
-Selecciona el nodo SML y pulsa **+** o una fila de la biblioteca lateral. La demo muestra cómo añadir un LoRA, ajustar sus intensidades, cambiar el orden y guardar y cargar un preset.
+Selecciona el nodo SML y pulsa **+** de la biblioteca lateral. La demo muestra cómo añadir un LoRA, ajustar sus intensidades, cambiar el orden y guardar y cargar un preset.
 
 <p align="center">
   <a href="../media/library-to-stack.mp4"><img src="../media/library-to-stack-preview.gif" width="600" alt="Se añade DC Sci-Fi Grunge desde la barra lateral y se muestran de cerca los controles de la pila."></a>
@@ -120,7 +126,7 @@ Pulsa **See** para ver la ficha. En **Prompt & settings**, elige **Copy prompt**
 3. **Llévala a otra instalación.** Usa **SML LoRA Library → Backups → Export ZIP** y en el destino elige **Import backup**. **Export JSON** también incluye los presets y las referencias. Coloca los pesos bajo las mismas rutas relativas de `loras`. Si coincide un nombre, se conserva el preset del destino.
 
 <p align="center">
-  <img src="../media/v058-presets.png" width="450" alt="Guardar la pila o cargar Grunge + Weirdcore.">
+  <img src="../media/v060-presets.png" width="450" alt="Stack presets · DC Ancient Futurism / DC Vast Expanse">
 </p>
 
 Al guardar un flujo, también se guarda su pila. Elige el nodo Model and CLIP si quieres aplicar las dos ramas.
@@ -184,7 +190,7 @@ Al guardar un flujo, también se guarda su pila. Elige el nodo Model and CLIP si
 
 <p align="justify">Conserva las imágenes, los vídeos y sus parámetros para retomar un experimento.</p>
 
-- Añade o arrastra PNG, JPEG y WebP. Se muestran hasta 15 ejemplos y se priorizan la portada, tus imágenes y los ejemplos editados. Los archivados siguen en las exportaciones.
+- Añade o arrastra PNG, JPEG, GIF, WebP, MP4 y WebM. Se muestran hasta 15 ejemplos y se priorizan la portada, tus imágenes y los ejemplos editados. Los archivados siguen en las exportaciones.
 - Usa las miniaturas o **←/→** para navegar, **+/−** o Ctrl/Cmd y la rueda para acercar, **0** para ajustar y doble clic para ampliar.
 - **Load full size** abre el original de Civitai. **Play video** y **Expand video** reproducen y amplían los clips MP4 o WebM importados.
 - **Prompt & settings** edita prompts y parámetros como texto o JSON. Copia el prompt o usa **Use as default**. **Example actions** permite elegir portada, reordenar, añadir leyendas, sustituir un ejemplo local o retirarlo.
@@ -240,7 +246,7 @@ Al guardar un flujo, también se guarda su pila. Elige el nodo Model and CLIP si
 - **Tools → About** muestra el logotipo de Seventh Moon Labs y una breve descripción.
 
 <p align="center">
-  <img src="../media/v058-backups.png" width="450" alt="Exportar ZIP o JSON e importar una copia desde la biblioteca.">
+  <img src="../media/v060-backups.png" width="450" alt="Exportar ZIP o JSON e importar una copia desde la biblioteca.">
 </p>
 
 </div>
