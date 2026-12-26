@@ -183,7 +183,7 @@ class Civitai:
             return [row["id"] for row, (local, remote) in readable_fields(rows)
                     if number(remote.get("version_id")) and not local.get("offline") and local.get("origin") != "Privé"]
 
-    async def enrich(self, key, mid=None):
+    async def enrich(self, key, mid=None, *, job=None):
         """Refresh only metadata of existing examples, without touching order, cover or files."""
         card = await asyncio.to_thread(self.network_allowed, key)
         meta = card["remote_metadata"]
@@ -245,9 +245,10 @@ class Civitai:
                 matches = [it for it in page.get("items") or [] if isinstance(it, dict) and number(it.get("id")) == remote_id]
                 if len(matches) == 1:
                     pages.append(matches)
-        return await asyncio.to_thread(self.save_examples, key, version, examples, pages, mid)
+        write = job.write if job else asyncio.to_thread
+        return await write(self.save_examples, key, version, examples, pages, mid)
 
-    def save_examples(self, key, version, examples, pages, mid):
+    def save_examples(self, key, version, examples, pages, mid, *, check_cancel=None):
         by_url = {}
         for page in pages:
             if not isinstance(page, list):
@@ -317,6 +318,8 @@ class Civitai:
                     details.update(checked=time.time(), state=state)
                 conn.execute("UPDATE media SET remote_generation=?,details=?,remote_id=? WHERE id=?",
                              (dump(saved), dump(details), next(iter(ids), None) if ratings else row["remote_id"], row["id"]))
+            if check_cancel:
+                check_cancel()
         if mid and state == "The media is unavailable in SFW mode.":
             raise RemoteError(state)
         return {"updated": updated, "status": state}

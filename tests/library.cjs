@@ -17,6 +17,9 @@ async function exercise(browser) {
   let response = catalog;
   let assigned;
   let imports = 0;
+  let startup = true;
+  let thumbnails = 0;
+  catalog[0].tile = "preview";
   await page.route("**/*", route => {
     const u = new URL(route.request().url());
     if (u.origin !== "http://localhost") return route.abort();
@@ -28,7 +31,16 @@ async function exercise(browser) {
     if (/\/(catalog|scan)$/.test(u.pathname)) return route.fulfill({
       json: response, headers: { "X-SML-Damaged": response.length < catalog.length ? "1" : "0", "X-SML-SFW": "0" },
     });
-    if (u.pathname === "/sml-lora/policy") return send("application/json", '{"sfw":false}');
+    if (u.pathname === "/sml-lora/civitai/metadata/import") return route.fulfill({ json: { running: false } });
+    if (u.pathname === "/sml-lora/policy") return route.fulfill({ json: { sfw: false, sfw_startup: startup } });
+    if (u.pathname === "/sml-lora/policy/startup") {
+      startup = route.request().postDataJSON().sfw_startup;
+      return route.fulfill({ json: { sfw_startup: startup } });
+    }
+    if (u.pathname === "/sml-lora/images/preview/thumbnail") {
+      thumbnails++;
+      return send("image/svg+xml", '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>');
+    }
     if (u.pathname === "/sml-lora/categories") return send("application/json", '["A","B"]');
     if (u.pathname === "/sml-lora/backup/json") {
       imports++;
@@ -56,7 +68,7 @@ async function exercise(browser) {
   const side = page.locator("main");
   const rows = side.locator(".sml-library-row");
   const row = i => rows.filter({ has: page.getByText("LoRA " + i, { exact: true }) }).first();
-  const cover = i => row(i).locator(".sml-list-cover");
+  const details = i => row(i).locator(".sml-list-details > .sml-muted");
   const check = i => row(i).locator(".sml-select-card");
   const add = i => row(i).locator(".sml-library-add-button");
   const search = side.locator("input[type=search]").first();
@@ -69,6 +81,52 @@ async function exercise(browser) {
     await expect(view.locator("..")).not.toHaveAttribute("open", "");
   }
   await expect(rows).toHaveCount(10);
+  await expect(side.locator(".sml-list-cover, li img")).toHaveCount(0);
+  assert.equal(thumbnails, 0);
+  await view.click();
+  await side.getByRole("button", { name: "Thumbnails" }).click();
+  await expect(row(0).locator("img")).toBeVisible();
+  await expect.poll(() => thumbnails).toBe(1);
+  await view.click();
+  await side.getByRole("button", { name: "List", exact: true }).click();
+  await expect(side.locator(".sml-list-cover, li img")).toHaveCount(0);
+  assert.equal(await page.evaluate(() => localStorage.getItem("sml.libraryLayout")), "list");
+
+  const tools = side.getByText("Tools", { exact: true });
+  await tools.click();
+  const lock = side.getByRole("button", { name: "SFW Startup" });
+  await expect(lock).toHaveText("");
+  await expect(lock.locator(".sml-locked")).toBeVisible();
+  await lock.click();
+  await expect(lock.locator(".sml-unlocked")).toBeVisible();
+  assert.equal(startup, false);
+  await expect(side.getByRole("checkbox", { name: "SFW mode" })).not.toBeChecked();
+  await tools.click();
+
+  const filters = side.locator(".sml-library-filters summary");
+  const eye = side.getByRole("button", { name: "Hidden categories" });
+  const visibility = page.getByRole("dialog", { name: "Hidden categories" });
+  const save = visibility.getByRole("button", { name: "Save visibility" });
+  await filters.click();
+  await expect(eye).toHaveText("");
+  await expect(side.getByText("Show hidden categories")).toHaveCount(0);
+  await eye.click();
+  const hideA = visibility.getByRole("checkbox", { name: "A", exact: true });
+  await hideA.check();
+  await save.click();
+  await expect(rows).toHaveCount(5);
+  await filters.click();
+  await expect(eye.locator(".sml-eye-closed")).toBeVisible();
+  await eye.click();
+  await visibility.getByRole("checkbox", { name: "Show hidden categories" }).check();
+  await save.click();
+  await expect(rows).toHaveCount(10);
+  await filters.click();
+  await expect(eye.locator(".sml-eye-open")).toBeVisible();
+  await eye.click();
+  await hideA.uncheck();
+  await save.click();
+
   // Long names, wide controls, grouped rows and narrow containers must not bleed into the canvas.
   for (const width of [220, 250, 320, 400, 600, 720]) {
     await side.evaluate((node, size) => { node.style.width = size + "px"; }, width);
@@ -91,13 +149,13 @@ async function exercise(browser) {
   await expect(row(0).locator(".sml-library-name")).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(check(0)).toBeFocused();
-  await cover(0).click();
-  await cover(2).click({ modifiers: ["Control"] });
-  await cover(3).click({ modifiers: ["Meta"] });
+  await details(0).click();
+  await details(2).click({ modifiers: ["Control"] });
+  await details(3).click({ modifiers: ["Meta"] });
   assert.deepEqual(await picked(), [0, 2, 3]);
-  await cover(0).click({ modifiers: ["Control"] });
+  await details(0).click({ modifiers: ["Control"] });
   assert.deepEqual(await picked(), [2, 3]);
-  await cover(1).click();
+  await details(1).click();
   await check(4).click({ modifiers: ["Shift"] });
   assert.deepEqual(await picked(), [1, 2, 3, 4]);
   await expect(add(4)).toBeDisabled();
@@ -127,8 +185,8 @@ async function exercise(browser) {
   await search.fill("");
   await setView(".sml-library-sort", "name-desc");
   assert.deepEqual(await picked(), [1, 2, 3, 4, 7, 8]);
-  await cover(9).click();
-  await cover(6).click({ modifiers: ["Shift"] });
+  await details(9).click();
+  await details(6).click({ modifiers: ["Shift"] });
   assert.deepEqual(await picked(), [6, 7, 8, 9]);
   await setView('select[aria-label="Group results"]', "model:category");
   await expect(rows).toHaveCount(15);
@@ -169,18 +227,18 @@ async function exercise(browser) {
   await side.getByRole("button", { name: "Clear selection", exact: true }).click();
   await expect(side.locator(".sml-library-list")).toBeFocused();
   await setView('select[aria-label="Group results"]', "");
-  await cover(0).tap();
+  await details(0).tap();
   const saved = await check(0).elementHandle();
-  await cover(1).click({ modifiers: ["Control"] });
+  await details(1).click({ modifiers: ["Control"] });
   assert.equal(await saved.evaluate(e => e.isConnected && e.checked), true);
-  await cover(1).click({ modifiers: ["Control"] });
+  await details(1).click({ modifiers: ["Control"] });
   await search.fill("LoRA 1");
   await expect(count).toHaveText("1 selected · 1 hidden");
   await check(1).press("Control+a");
   await expect(count).toHaveText("2 selected · 1 hidden");
   await search.fill("");
   assert.deepEqual(await picked(), [0, 1]);
-  await cover(0).click();
+  await details(0).click();
   await row(1).locator(".sml-copy-name").click();
   assert.deepEqual(await picked(), [0]);
   await row(2).locator(".sml-library-categorize").click();
@@ -201,7 +259,7 @@ async function exercise(browser) {
   const expanded=page.locator(".sml-inventory");
   await expect(expanded.locator("li")).toHaveCount(9);
   await expect(expanded.locator(".sml-select-card:checked")).toHaveCount(0);
-  await expanded.locator(".sml-list-cover").first().tap();
+  await expanded.locator(".sml-list-details > .sml-muted").first().tap();
   await page.keyboard.press("Escape");
   await expect(expanded).toBeVisible();
   await page.keyboard.press("Escape");
@@ -214,7 +272,7 @@ async function exercise(browser) {
     root.id="fallback";
   });
   const fallback=page.locator("#fallback");
-  await fallback.locator(".sml-list-cover").first().tap();
+  await fallback.locator(".sml-list-details > .sml-muted").first().tap();
   await expect(fallback.locator(".sml-selection-count")).toHaveText("1 selected");
   await fallback.getByText("Backups",{exact:true}).click();
   const backup = page.locator(".sml-backup-body");

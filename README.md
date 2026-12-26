@@ -181,7 +181,7 @@ Open **Backups** in the sidebar, the expanded library or **+ Add LoRA**. The fil
 
 <p align="justify">Browse ComfyUI’s LoRA folders and subfolders from the sidebar or node picker. Combine search and filters to narrow a large library to the styles, characters, or model families you want to test.</p>
 
-The sidebar **+** and result rows can send LoRAs to the only loader in the current graph without selecting it. With several loaders, Studio uses the selected loader or the last one used. If a target is still ambiguous, Studio asks you to choose.
+Click a row to select it. The sidebar **+** can send LoRAs to the only loader in the current graph without selecting it. With several loaders, Studio uses the selected loader or the last one used. If a target is still ambiguous, Studio asks you to choose.
 
 | Option | What it does |
 | --- | --- |
@@ -190,9 +190,12 @@ The sidebar **+** and result rows can send LoRAs to the only loader in the curre
 | **Filters → Base models** | Search the public Civitai model list and local model names by prefix. Type `kr` for Krea and Kroma options. Check multiple models to include matches for any of them. |
 | **Categories** | Search and check one or more categories in the toolbar menu. The default categories are **Artistic**, **Characters**, **NSFW**, and **Styles**. Use **Unassigned** to find LoRAs with no categories. |
 | **Filters → Any source** | Show Local, Private, Civitai, or Mixed cards. |
-| **Filters → Hidden categories** | Hide selected categories by default in the library and the node picker, including from search. The choice is saved in this browser. Use **Show hidden categories** to reveal them in the current view. |
+| **Filters → eye icon** | In **Hidden categories**, check the categories to hide in this browser and click **Save visibility**. Check **Show hidden categories** in that dialog and save to reveal them in this view only. SFW mode still applies. |
+| **Tools → SFW mode** | Hide automatically and manually classified NSFW cards and sensitive examples. Unrated content may remain visible. To mark several cards, select them and choose **Categories → NSFW → Apply** in the selection bar. Full backups and automatic hash lookup require switching SFW mode off. |
+| **Lock beside SFW mode** | Locked by default, ComfyUI starts with SFW mode on. Unlock to start with SFW mode off. This setting applies to the whole catalog at startup and leaves the current session unchanged. |
+| **Tools → Import example metadata** | Import available Civitai settings for accessible linked examples in the background. Private and offline cards are skipped. Manual edits are preserved. Reopen the library to follow progress. **Stop metadata import** or changing the current SFW mode stops the job and keeps saved results. |
 | **Filters → Favorites / Has a prompt** | See your starred shortlist or cards with a saved positive or negative default prompt. |
-| **Expand** | Open the library in a larger window and switch between **List** and portrait **Tiles**. The node picker offers the same layouts. Tiles show the entire preview at its original proportions. |
+| **View** | **List** shows titles and details without loading thumbnails. Choose **Thumbnails** for compact previews in the sidebar or **Tiles** in **Expand** and the node picker. The browser remembers the choice. |
 | **Group by…** | Group by base model, category, or both in either order. Use **Add LoRAs** beside a category to assign a batch, or **Assign LoRAs** in **Unassigned**. |
 | **+ New Category / ×** | Create a category from the last row of the menu. Use the **×** next to a category and confirm to remove it from the library. LoRAs keep any other categories. |
 | **Open a card / Copy filename** | Click a result name to inspect its card. Use the sidebar’s copy icon to copy the relative filename. |

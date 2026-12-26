@@ -104,6 +104,12 @@ def setup(conn, enabled):
     conn.execute("CREATE TEMP VIEW allowed_media AS SELECT * FROM media " + condition)
 
 
+def startup_enabled(conn):
+    # Existing catalogs and unknown values default to filtered.
+    row = conn.execute("SELECT value FROM studio_settings WHERE name='sfw_startup'").fetchone()
+    return not row or row[0] != "0"
+
+
 def enabled(conn):
     row = conn.execute("SELECT value FROM studio_settings WHERE name='sfw'").fetchone()
     return bool(row and row[0] == "1")

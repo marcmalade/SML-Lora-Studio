@@ -9,7 +9,7 @@ from .backend.api import register
 from .backend.catalog import Catalog
 from .backend.loaders import create_nodes
 
-catalog = Catalog(Path(folder_paths.get_user_directory()) / "seventh-moon-lora-studio", folder_paths)
+catalog = Catalog(Path(folder_paths.get_user_directory()) / "seventh-moon-lora-studio", folder_paths, start_session=True)
 PowerLoRA, PowerLoRAWithCLIP = create_nodes(catalog)
 
 NODE_CLASS_MAPPINGS = {

@@ -261,7 +261,8 @@ def parse_stack(raw):
 
 
 class Catalog:
-    def __init__(self, directory, folders):
+    def __init__(self, directory, folders, *, start_session=False):
+        self._start_session = start_session
         self.directory = Path(directory)
         self.db = self.directory / "catalog.sqlite3"
         self.folders = folders
@@ -313,6 +314,11 @@ class Catalog:
                             if "details" not in columns:
                                 conn.execute("ALTER TABLE media ADD COLUMN details TEXT NOT NULL DEFAULT '{}'")
                             conn.execute("CREATE TABLE IF NOT EXISTS studio_settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
+                            # Apply the startup preference once, before any view can read a card.
+                            # Standalone readers (migration, diagnostics) keep the current policy.
+                            if self._start_session:
+                                value = "1" if policy.startup_enabled(conn) else "0"
+                                conn.execute("INSERT OR REPLACE INTO studio_settings VALUES ('sfw',?)", (value,))
                             conn.execute("""CREATE TABLE IF NOT EXISTS civitai_checks (
                                 lora_id TEXT PRIMARY KEY REFERENCES loras(id) ON DELETE CASCADE,
                                 fingerprint TEXT NOT NULL, checked_at REAL NOT NULL)""")
@@ -345,10 +351,18 @@ class Catalog:
             conn.execute("INSERT OR REPLACE INTO studio_settings VALUES ('sfw',?)", ("1" if value else "0",))
         return {"sfw": value}
 
+    def set_safe_startup(self, value):
+        if type(value) is not bool:
+            raise ValueError("SFW Startup must be a boolean.")
+        with self.connection(write=True) as conn:
+            conn.execute("INSERT OR REPLACE INTO studio_settings VALUES ('sfw_startup',?)", ("1" if value else "0",))
+        return {"sfw_startup": value}
+
     def visibility_status(self):
         with self.connection() as conn:
-            if not policy.enabled(conn):
-                return {"sfw": False}
+            status = {"sfw": policy.enabled(conn), "sfw_startup": policy.startup_enabled(conn)}
+            if not status["sfw"]:
+                return status
             groups = {"unknown": 0, "restricted": 0}
             for row in conn.execute("""SELECT path,remote_metadata,user_overrides FROM loras
                                        WHERE id NOT IN (SELECT id FROM allowed_cards)"""):
@@ -358,7 +372,7 @@ class Catalog:
                 except DamagedCard:
                     label = "unknown"
                 groups[label if label in groups else "unknown"] += 1
-            return {"sfw": True, **groups}
+            return status | groups
 
     @contextmanager
     def _open(self):

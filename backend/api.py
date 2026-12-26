@@ -62,6 +62,8 @@ def register(routes, catalog):
     policy_revision = 0
     automatic = {"running": False, "revision": 0, "checked": 0, "total": 0}
     auto_task = None
+    metadata = {"running": False}
+    metadata_task = None
     retry_after = 0
 
     def route(method, path):
@@ -117,11 +119,17 @@ def register(routes, catalog):
             policy_revision += 1
             if auto_task and not auto_task.done():
                 auto_task.cancel()
+            stop_metadata()
             for job in jobs.values():
                 if job.state == "running" and not job.cancelled.is_set():
                     job.cancelled.set()
                     job.task.cancel()
             return result
+
+    @route("POST", "/policy/startup")
+    async def set_startup(request):
+        value = (await object_body(request)).get("sfw_startup")
+        return await asyncio.to_thread(catalog.set_safe_startup, value)
 
     @route("POST", "/policy/recheck")
     async def recheck(request):
@@ -253,21 +261,76 @@ def register(routes, catalog):
     async def metadata_keys(request):
         return {"keys": await asyncio.to_thread(civitai.metadata_keys)}
 
-    @route("POST", "/cards/{key}/metadata")
-    async def enrich(request):
-        key = request.match_info["key"]
+    async def enrich_card(key):
         async with network:
             if key in active:
                 raise ValueError("This card is already syncing.")
             active[key] = "metadata"
             try:
-                return await civitai.enrich(key)
-            except RemoteError as error:
-                if error.status in (401, 403, 429):
-                    return web.json_response({"error": str(error)}, status=error.status)
-                raise
+                return await civitai.enrich(key, job=Job(key, "metadata"))
             finally:
                 active.pop(key, None)
+
+    @route("POST", "/cards/{key}/metadata")
+    async def enrich(request):
+        try:
+            return await enrich_card(request.match_info["key"])
+        except RemoteError as error:
+            if error.status in (401, 403, 429):
+                return web.json_response({"error": str(error)}, status=error.status)
+            raise
+
+    async def import_examples():
+        try:
+            keys = await asyncio.to_thread(civitai.metadata_keys)
+            metadata["total"] = len(keys)
+            for key in keys:
+                if metadata["checked"]:
+                    await asyncio.sleep(.35)
+                try:
+                    result = await enrich_card(key)
+                    metadata["updated"] += result["updated"]
+                except (KeyError, ValueError, TimeoutError) as error:
+                    metadata["skipped"] += 1
+                    if isinstance(error, RemoteError) and error.status in (401, 403, 429):
+                        metadata["error"] = str(error)
+                metadata["checked"] += 1
+                if metadata.get("error"):
+                    break
+        except Exception:
+            logger.exception("Example metadata import failed")
+            metadata["error"] = "Could not finish importing metadata. Check the ComfyUI log."
+
+    def finish_metadata(task):
+        # Also runs if cancelled before the coroutine starts.
+        if task is metadata_task:
+            metadata.update(running=False, stopped=task.cancelled(), stopping=False)
+
+    def stop_metadata():
+        if metadata_task and not metadata_task.done() and not metadata["stopping"]:
+            metadata["stopping"] = True
+            metadata_task.cancel()
+
+    @route("POST", "/civitai/metadata/import")
+    async def start_metadata(request):
+        nonlocal metadata_task
+        # A retry, another tab or a reopened panel can join the same import.
+        async with policy_lock:
+            if not metadata["running"]:
+                metadata.clear()
+                metadata.update(running=True, stopping=False, total=0, checked=0, updated=0, skipped=0)
+                metadata_task = asyncio.create_task(import_examples())
+                metadata_task.add_done_callback(finish_metadata)
+            return metadata.copy()
+
+    @route("GET", "/civitai/metadata/import")
+    async def metadata_status(request):
+        return metadata.copy()
+
+    @route("DELETE", "/civitai/metadata/import")
+    async def cancel_metadata(request):
+        stop_metadata()
+        return metadata.copy()
 
     @route("POST", "/cards/{key}/media/{mid}/recover")
     async def recover(request):
