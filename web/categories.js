@@ -63,6 +63,11 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
     return;
   }
   const panel = el("div", { className: "sml-category-popover", role: "group", "aria-label": "Categories", popover: "auto" });
+  const fallback = typeof panel.showPopover === "function" ? null : modal("Categories", "sml-small").dialog;
+  const close = () => {
+    if (fallback) fallback.close();
+    else if (panel.matches(":popover-open")) panel.hidePopover();
+  };
   const search = el("input", { type: "search", placeholder: "Search categories…", "aria-label": "Search categories" });
   const choices = el("div", { className: "sml-category-menu-list" });
   const status = el("span", { className: "sml-muted", role: "status" });
@@ -78,14 +83,14 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
     apply.disabled = true;
     try {
       await onApply(new Set(selection), remove?.checked);
-      if (panel.matches(":popover-open")) panel.hidePopover();
+      close();
     } catch (error) {
       errorLine.textContent = error.message;
       apply.disabled = false;
     }
   }, { className: "sml-primary" }) : null;
   const add = button("+ New Category", () => {
-    panel.hidePopover();
+    close();
     trigger.focus({ preventScroll: true });
     createCategory(search.value, onCreate);
   }, { className: "sml-category-menu-new" });
@@ -109,7 +114,7 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
           onChange?.();
         } });
         const remove = onDelete && name ? button("×", () => {
-          panel.hidePopover();
+          close();
           trigger.focus({ preventScroll: true });
           const confirmCancel = categoryDialog("Delete category", "Delete category",
             el("p", { textContent: `Delete “${name}”? LoRAs in no other category move to Unassigned.` }), () => onDelete(name));
@@ -122,6 +127,17 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
   }
 
   search.oninput = () => { render(); choices.scrollTop = 0; position(); };
+  if (fallback) {
+    panel.className = "sml-form";
+    panel.removeAttribute("popover");
+    fallback.append(panel);
+    trigger.setAttribute("aria-expanded", "true");
+    fallback.addEventListener("close", () => trigger.setAttribute("aria-expanded", "false"), { once: true });
+    search.oninput = () => { render(); choices.scrollTop = 0; };
+    render();
+    search.focus();
+    return;
+  }
   const host = trigger.closest(".sml");
   host.append(panel);
   openMenus.set(trigger, panel);
@@ -131,7 +147,7 @@ export function categoryMenu(trigger, names, selection, { onChange, onApply, onC
     if (event.key !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
-    panel.hidePopover();
+    close();
     trigger.focus({ preventScroll: true });
   });
   panel.addEventListener("toggle", () => {
@@ -212,9 +228,14 @@ export function assignCategoryBatch(name, cards, existing, onSave, { unassignedO
   let saving = false;
   const selectVisible = button("Select visible", () => {
     for (const card of matches) selected.add(card.id);
-    render();
+    checkVisible(true);
   });
-  const clear = button("Clear selection", () => { selected.clear(); render(); });
+  const clear = button("Clear selection", () => { selected.clear(); checkVisible(false); });
+
+  function checkVisible(checked) {
+    for (const check of items.querySelectorAll("input")) check.checked = checked;
+    updateSelection();
+  }
 
   function needsCategory(card) {
     return !destinations.size || [...destinations].some((category) => !card.data.categories.includes(category));
@@ -268,7 +289,8 @@ export function assignCategoryBatch(name, cards, existing, onSave, { unassignedO
     const hidden = searchable.filter(({ card }) => selected.has(card.id) && needsCategory(card) && !visible.has(card.id)).length;
     if (hidden && !window.confirm(`Include ${hidden} selected LoRAs hidden by this search?`)) return;
     saving = true;
-    render();
+    form.inert = true;
+    updateSelection();
     try {
       const ids = searchable.filter(({ card }) => selected.has(card.id) && needsCategory(card))
         .map(({ card }) => card.id);
@@ -278,7 +300,8 @@ export function assignCategoryBatch(name, cards, existing, onSave, { unassignedO
     } catch (error) {
       errorLine.textContent = error.message;
       saving = false;
-      render();
+      form.inert = false;
+      updateSelection();
     }
   };
   dialog.append(form);

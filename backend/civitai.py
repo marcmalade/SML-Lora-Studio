@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import aiohttp
 
-from .catalog import GALLERY_LIMIT, dump, now
+from .catalog import GALLERY_LIMIT, dump, now, resolve, signature
 from .media import MAX_IMAGE
 
 API_HOST = "civitai.com"
@@ -172,6 +172,8 @@ class Civitai:
 
     async def reclassify(self, key):
         with self.catalog.connection() as conn:
+            if not policy.enabled(conn):
+                return False
             row = conn.execute("SELECT * FROM loras WHERE id=?", (key,)).fetchone()
             if not row:
                 return False
@@ -193,6 +195,8 @@ class Civitai:
         if "unknown" in ratings.values() and "mature" not in ratings.values():
             return False
         with self.catalog.connection(write=True) as conn:
+            if not policy.enabled(conn):
+                return False
             latest = conn.execute("SELECT * FROM loras WHERE id=?", (key,)).fetchone()
             if not latest or latest["remote_metadata"] != row["remote_metadata"] or latest["user_overrides"] != row["user_overrides"]:
                 return False
@@ -248,6 +252,11 @@ class Civitai:
                 if not row["remote_id"] and image_key(item.get("url")) != image_key(row["url"]):
                     raise RemoteError("The link points to a different media file.")
                 if self.catalog.safe_mode() and policy.level(item) != "safe":
+                    with self.catalog.connection(write=True) as conn:
+                        latest = self.media.row(conn, key, mid)
+                        if latest["url"] == row["url"] and latest["remote_id"] == row["remote_id"]:
+                            updated = json.loads(latest["details"]) | {"rating": policy.level(item)}
+                            conn.execute("UPDATE media SET details=? WHERE id=?", (dump(updated), mid))
                     raise RemoteError("The media is unavailable in SFW mode.")
                 with self.catalog.connection(write=True) as conn:
                     current = self.media.row(conn, key, mid)
@@ -335,9 +344,16 @@ class Civitai:
             raise RemoteError("Empty response from Civitai.")
         return data
 
-    def record(self, key, remote, entries, author, scope, default_kind="image"):
+    def record(self, key, remote, entries, author, scope, default_kind="image", *, check_cancel=None, digest=None):
         with self.catalog.connection(write=True) as conn:
+            if check_cancel:
+                check_cancel()
             card = self.catalog.row(conn, key)
+            if digest:
+                path = resolve(self.catalog.folders, card["path"])
+                if (not path or not card["present"] or card["sha256"] != digest or
+                        signature(path.stat())[1] != card["fingerprint"]):
+                    raise RemoteError("LoRA changed during lookup. Rescan files and retry.")
             metadata = remote if remote is not None else json.loads(card["remote_metadata"])
             safe = policy.enabled(conn)
             if remote is not None and json.loads(card["remote_metadata"]).get("red"):
@@ -446,6 +462,8 @@ class Civitai:
                 if remote_id:
                     by_id[remote_id] = existing
                 by_url[normalized] = existing
+            if check_cancel:
+                check_cancel()
         return len(added)
 
     @staticmethod
@@ -453,7 +471,7 @@ class Civitai:
         return aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=35, connect=10),
                                      cookie_jar=aiohttp.DummyCookieJar(), trust_env=False)
 
-    async def download(self, session, key, row, thumbnail_only):
+    async def download(self, session, key, row, thumbnail_only, job=None):
         await asyncio.to_thread(self.network_allowed, key)
         row = await asyncio.to_thread(self.media.read, key, row["id"])
         url = row["url"]
@@ -477,8 +495,14 @@ class Civitai:
                     candidates = (still, sized)
         for candidate in candidates:
             try:
+                if candidate != candidates[0]:
+                    await asyncio.to_thread(self.network_allowed, key)
+                    current = await asyncio.to_thread(self.media.read, key, row["id"])
+                    if current["url"] != url or current["kind"] != kind:
+                        raise RemoteError("The media changed during download.")
                 content = await self.request(session, candidate, maximum=MAX_PREVIEW if thumbnail_only else MAX_IMAGE)
-                await asyncio.to_thread(self.media.cache_remote, key, row["id"], url, content, thumbnail_only, kind)
+                write = job.write if job else asyncio.to_thread
+                await write(self.media.cache_remote, key, row["id"], url, content, thumbnail_only, kind)
                 return
             except ValueError:
                 if candidate == candidates[-1]:
@@ -494,15 +518,15 @@ class Civitai:
         safe = self.catalog.safe_mode()
         if safe and (method in ("auto", "hash") or ".red/" in str(value).lower()):
             raise RemoteError("Lookup is unavailable in SFW mode.")
+        sha = None
         if method in ("hash", "auto"):
             job.message = "Calculating SHA-256…"
             if method == "hash":
                 await asyncio.to_thread(self.catalog.scan, True)
             sha = await asyncio.to_thread(self.catalog.hash, key, job.check)
-            if method == "auto":
-                current = await asyncio.to_thread(self.catalog.get, key)
-                if current["user_overrides"].get("origin") == "Privé" or current["remote_metadata"].get("version_id"):
-                    return False
+            current = await asyncio.to_thread(self.network_allowed, key)
+            if self.catalog.safe_mode() or (method == "auto" and current["remote_metadata"].get("version_id")):
+                return False
             endpoint = "model-versions/by-hash/" + sha
         elif method == "refresh" and number(prior.get("version_id")):
             endpoint = "model-versions/" + number(prior["version_id"])
@@ -558,7 +582,7 @@ class Civitai:
             strength = version.get("recommendedStrength")
             if type(strength) in (int, float) and -100 <= strength <= 100:
                 remote["strength"] = strength
-            count = await asyncio.to_thread(self.record, key, remote, version.get("images") or [], author, "version")
+            count = await job.write(self.record, key, remote, version.get("images") or [], author, "version", digest=sha)
             if safe and policy.classification(remote, card["user_overrides"]) != "allowed":
                 raise RemoteError("Unknown or restricted version. Check the ratings in Tools.")
             scopes = [("version", "modelVersionId", version_id)]
@@ -585,7 +609,7 @@ class Civitai:
                     except RemoteError as error:
                         job.warnings.append(str(error))
                         break
-                    count += await asyncio.to_thread(self.record, key, None, result.get("items") or [], author, scope,
+                    count += await job.write(self.record, key, None, result.get("items") or [], author, scope,
                                                      query.get("type", "image"))
                     meta = result.get("metadata") or {}
                     if meta.get("nextCursor"):
@@ -607,7 +631,7 @@ class Civitai:
                         page = await self.json(session, BASE + "images?" + urlencode({
                             "modelVersionId": version_id, "limit": 100, "withMeta": "true",
                             "browsingLevel": 3 if safe else 31}))
-                        await asyncio.to_thread(self.record, key, None, page.get("items", []), author, "version")
+                        await job.write(self.record, key, None, page.get("items", []), author, "version")
                     except RemoteError as error:
                         job.warnings.append(str(error))
             await self.cache_all(session, job, key, thumbnail_only=True)
@@ -628,7 +652,7 @@ class Civitai:
             job.check()
             job.message = f"{'Previews' if thumbnail_only else 'Saving originals'} · {index} / {len(rows)}"
             try:
-                await self.download(session, key, row, thumbnail_only)
+                await self.download(session, key, row, thumbnail_only, job=job)
             except ValueError:
                 failures += 1
         if failures:

@@ -11,6 +11,8 @@ from zipfile import ZIP_STORED, BadZipFile, ZipFile
 
 from . import policy
 from .catalog import (
+    DamagedCard,
+    stored_fields,
     FIELDS,
     ID,
     card_categories,
@@ -31,10 +33,25 @@ MEMBER_LIMIT = 350_000
 PACK_LIMIT = 32 * 1024 * 1024 * 1024
 
 
+def export_card(catalog, row):
+    try:
+        model = catalog.card(row)
+        model.pop("data")
+        model.pop("present")
+        return model
+    except DamagedCard:
+        # Keep the raw fields together. Older importers must reject this record,
+        # not treat a damaged private card as a new, unlinked public candidate.
+        return {"id": row["id"], "file": row["path"], "cover": row["cover"], "updated": row["updated"],
+                "recovery": {k: row[k] for k in ("user_overrides", "remote_metadata")}}
+
+
 def snapshot(catalog):
     catalog.scan()
     with catalog.connection() as conn:
-        models = [catalog.card(row) for row in conn.execute("SELECT * FROM loras ORDER BY path")]
+        if policy.enabled(conn):
+            raise ValueError("Turn off SFW before exporting a full library.")
+        models = [export_card(catalog, row) for row in conn.execute("SELECT * FROM loras ORDER BY path")]
         galleries = {model["id"]: [] for model in models}
         for row in conn.execute("SELECT * FROM media ORDER BY lora_id,position,id"):
             entry = dict(row)
@@ -43,8 +60,6 @@ def snapshot(catalog):
             entry["remote_generation"] = json.loads(entry["remote_generation"])
             galleries[entry["lora_id"]].append(entry)
         for model in models:
-            model.pop("data")
-            model.pop("present")
             model["media"] = galleries[model["id"]]
         presets = [{"name": row["name"], "stack": json.loads(row["stack"])}
                    for row in conn.execute("SELECT * FROM presets ORDER BY name")]
@@ -76,9 +91,7 @@ def serialize(catalog, media, target=None):
         header = {"format": "seventh-moon-lora-studio", "version": 1}
         append(dump(header)[:-1] + ',"loras":[')
         for index, row in enumerate(conn.execute("SELECT * FROM loras ORDER BY path")):
-            model = catalog.card(row)
-            model.pop("data")
-            model.pop("present")
+            model = export_card(catalog, row)
             append(("," if index else "") + dump(model)[:-1] + ',"media":[')
             for position, item in enumerate(conn.execute(
                     "SELECT * FROM media WHERE lora_id=? ORDER BY position,id", (row["id"],))):
@@ -116,7 +129,13 @@ def serialize(catalog, media, target=None):
         for blob, path in paths.items():
             if blob in required or path.is_file():
                 try:
-                    archive.write(path, "media/" + path.name)
+                    with path.open("rb") as source, archive.open("media/" + path.name, "w") as member:
+                        digest = hashlib.sha256()
+                        while chunk := source.read(512 * 1024):
+                            digest.update(chunk)
+                            member.write(chunk)
+                        if digest.hexdigest() != blob.split(".")[0]:
+                            raise ValueError("Media changed or is damaged. Repair it before exporting ZIP.")
                 except FileNotFoundError as error:
                     if blob in required:
                         raise ValueError("ZIP export stopped: a local gallery original disappeared during export.") from error
@@ -156,8 +175,14 @@ def install(catalog, media, staged, blobs):
                     os.replace(staged.path(blob), target)
                     promoted.append(target)
     except BaseException:
-        for path in promoted:
-            path.unlink(missing_ok=True)
+        # Another writer can acquire the lock between rollback and cleanup.
+        # Never unlink a file adopted by that writer.
+        if promoted:
+            with catalog.connection(write=True) as conn:
+                referenced = {name for row in conn.execute("SELECT original,thumbnail FROM media") for name in row}
+                for path in promoted:
+                    if path.name not in referenced:
+                        path.unlink(missing_ok=True)
         raise
 
 
@@ -187,6 +212,7 @@ def _restore(catalog, media, raw, archive, staged):
     category_names = [require_category_name(name, maximum=65536) for name in categories]
     available = set(archive.namelist()) if archive else set()
     restored = set()
+    verified = set()
     posters = {}
 
     def restore_blob(blob, video=False):
@@ -195,11 +221,12 @@ def _restore(catalog, media, raw, archive, staged):
         path = media.path(blob)
         if path.suffix not in (VIDEO_CONTENT_TYPES if video else IMAGE_CONTENT_TYPES):
             raise ValueError("Media format does not match the backup manifest.")
-        if blob in restored:
+        if blob in restored or blob in verified:
             return blob
         if path.is_file():
             if path.stat().st_size > MAX_IMAGE or hashlib.sha256(path.read_bytes()).hexdigest() != blob.split(".")[0]:
                 raise ValueError("Existing media file does not match its reference.")
+            verified.add(blob)
             return blob
         member = "media/" + blob
         if member not in available:
@@ -224,11 +251,31 @@ def _restore(catalog, media, raw, archive, staged):
     # Older batch edits could persist >2,000 memberships. Keep them recoverable.
     models = []
     missing_local = 0
+    recovery = {}
+    seen_names, seen_ids, seen_media = set(), set(), set()
     for model in data["loras"]:
         old_id = identifier(model["id"])
         name = file_name(model["file"])
-        overrides = valid_fields(model["user_overrides"], category_limit=65536)
-        remote = model["remote_metadata"]
+        if old_id in seen_ids or name in seen_names:
+            raise ValueError("Duplicate card in backup.")
+        seen_ids.add(old_id)
+        seen_names.add(name)
+        if "recovery" in model:
+            raw_fields = model["recovery"]
+            if (not isinstance(raw_fields, dict) or set(raw_fields) != {"user_overrides", "remote_metadata"}
+                    or not all(isinstance(value, str) for value in raw_fields.values())
+                    or "user_overrides" in model or "remote_metadata" in model):
+                raise ValueError("Invalid recovery record.")
+            try:
+                stored_fields(raw_fields)
+            except DamagedCard:
+                recovery[old_id] = raw_fields
+            else:
+                raise ValueError("Only damaged metadata belongs in a recovery record.")
+            overrides, remote = {}, {}
+        else:
+            overrides = valid_fields(model["user_overrides"], category_limit=65536)
+            remote = model["remote_metadata"]
         if not isinstance(remote, dict):
             raise ValueError("Invalid Civitai metadata in backup.")
         safe_remote = valid_fields({k: v for k, v in remote.items() if k in FIELDS}, category_limit=65536)
@@ -255,6 +302,9 @@ def _restore(catalog, media, raw, archive, staged):
         entries = []
         for item in model["media"]:
             media_id = identifier(item["id"])
+            if media_id in seen_media:
+                raise ValueError("Duplicate gallery ID in backup.")
+            seen_media.add(media_id)
             source = item["source"]
             kind = item.get("kind", "image")
             if source not in ("local", "civitai") or not isinstance(item["caption"], str):
@@ -263,7 +313,7 @@ def _restore(catalog, media, raw, archive, staged):
                 raise ValueError("Invalid media type in backup.")
             original = restore_blob(item["original"], video=kind == "video")
             if source == "local" and not original:
-                if item["hidden"] != 1:
+                if item["hidden"] != 1 or (item.get("details") or {}).get("awaiting_original"):
                     missing_local += 1
                 # Preserve annotations by content digest without exposing a broken local slot.
                 if not item["original"]:
@@ -291,6 +341,8 @@ def _restore(catalog, media, raw, archive, staged):
                 details.pop("awaiting_original", None)
             if details.get("animated") and not thumb:
                 thumb = posters.get(original)
+                if thumb:
+                    restored.add(thumb)
             if not unavailable and not thumb and kind == "image" and not details.get("animated"):
                 thumb = original
             url = item["url"] if source == "civitai" else None
@@ -315,12 +367,22 @@ def _restore(catalog, media, raw, archive, staged):
             key = row["id"] if row else old_id
             ids[old_id] = key
             merged = overrides
-            if row:
-                local = json.loads(row["user_overrides"])
+            if old_id in recovery:
+                damaged = recovery[old_id]
+                raw = damaged["user_overrides"], damaged["remote_metadata"]
+                if row:
+                    current = row["user_overrides"], row["remote_metadata"]
+                    if current != raw and current != ("{}", "{}"):
+                        raise ValueError("Recovery record conflicts with existing metadata. Restore to a new catalog.")
+                    conn.execute("UPDATE loras SET user_overrides=?,remote_metadata=? WHERE id=?", (*raw, key))
+                else:
+                    conn.execute("INSERT INTO loras(id,path,updated,user_overrides,remote_metadata) VALUES (?,?,?,?,?)",
+                                 (key, name, now(), *raw))
+            elif row:
+                local, prior = stored_fields(row)
                 if "category" in local or "categories" in local:
                     overrides = {field: value for field, value in overrides.items() if field not in {"category", "categories"}}
                 merged = overrides | local
-                prior = json.loads(row["remote_metadata"])
                 remote = prior | {"red": True} if prior and remote.get("red") else prior or remote
                 conn.execute("UPDATE loras SET user_overrides=?,remote_metadata=?,updated=? WHERE id=?",
                              (dump(merged), dump(remote), now(), key))
@@ -388,7 +450,7 @@ def _restore(catalog, media, raw, archive, staged):
                         actual = uuid.uuid4().hex
                     media.insert(conn, key, actual, source, **item)
                     file_count += int(not item["details"].get("awaiting_original"))
-                if media_id == cover and not item["hidden"]:
+                if media_id == cover and (not item["hidden"] or item["details"].get("awaiting_original")):
                     conn.execute("UPDATE loras SET cover=COALESCE(cover,?) WHERE id=?", (actual, key))
         for preset in data["presets"]:
             stack = parse_stack(preset["stack"])
@@ -399,6 +461,8 @@ def _restore(catalog, media, raw, archive, staged):
                 row["id"] = ids.get(row["id"], row["id"])
             conn.execute("INSERT OR IGNORE INTO presets VALUES (?,?)", (name, dump(stack)))
     result = {"loras": len(models), "media": file_count}
+    if recovery:
+        result["damaged"] = len(recovery)
     if missing_local:
         result["missing_local"] = missing_local
     return result

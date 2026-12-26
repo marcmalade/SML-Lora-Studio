@@ -24,6 +24,8 @@ logger = logging.getLogger(__name__)
 @dataclass
 class Job:
     key: str
+    method: str = "auto"
+    options: tuple = ()
     state: str = "running"
     message: str = "Starting…"
     warnings: list = field(default_factory=list)
@@ -35,7 +37,19 @@ class Job:
             raise asyncio.CancelledError
 
     def info(self):
-        return {"state": self.state, "message": self.message, "warnings": self.warnings}
+        return {"method": self.method, "state": self.state, "message": self.message, "warnings": self.warnings}
+
+    async def write(self, callback, *args, **kwargs):
+        # to_thread keeps running after Task.cancel(). Hold the card reservation
+        # until the worker has checked cancellation and left its transaction.
+        self.check()
+        worker = asyncio.create_task(asyncio.to_thread(callback, *args, **kwargs, check_cancel=self.check))
+        try:
+            return await asyncio.shield(worker)
+        except asyncio.CancelledError:
+            self.cancelled.set()
+            await asyncio.gather(worker, return_exceptions=True)
+            raise
 
 
 def register(routes, catalog):
@@ -44,6 +58,8 @@ def register(routes, catalog):
     jobs = {}
     active = {}
     network = asyncio.Semaphore(3)
+    policy_lock = asyncio.Lock()
+    policy_revision = 0
     automatic = {"running": False, "revision": 0, "checked": 0, "total": 0}
     auto_task = None
     retry_after = 0
@@ -60,7 +76,11 @@ def register(routes, catalog):
                         return web.json_response({"error": "X-SML-Studio header required."}, status=403)
                     if path.startswith("/backup/") and await asyncio.to_thread(catalog.safe_mode):
                         raise ValueError("Full backups are locked while SFW mode is active.")
+                    revision = policy_revision
                     response = await handler(request)
+                    if (revision != policy_revision and (method == "GET" or path == "/scan") and
+                            not (isinstance(response, web.StreamResponse) and response.prepared)):
+                        raise ValueError("Visibility changed. Retry this request.")
                     if isinstance(response, web.StreamResponse):
                         return response
                     return web.json_response(response, headers={"Cache-Control": "no-store"})
@@ -84,19 +104,20 @@ def register(routes, catalog):
 
     @route("POST", "/policy")
     async def set_preferences(request):
-        nonlocal auto_task
+        nonlocal policy_revision
         value = (await object_body(request)).get("sfw")
-        if type(value) is bool and value == await asyncio.to_thread(catalog.safe_mode):
-            return {"sfw": value}
-        result = await asyncio.to_thread(catalog.set_safe_mode, value)
-        if auto_task and not auto_task.done():
-            auto_task.cancel()
-        for job in jobs.values():
-            if job.state == "running":
-                job.cancelled.set()
-                if job.task:
+        async with policy_lock:
+            if type(value) is bool and value == await asyncio.to_thread(catalog.safe_mode):
+                return {"sfw": value}
+            result = await asyncio.to_thread(catalog.set_safe_mode, value)
+            policy_revision += 1
+            if auto_task and not auto_task.done():
+                auto_task.cancel()
+            for job in jobs.values():
+                if job.state == "running" and not job.cancelled.is_set():
+                    job.cancelled.set()
                     job.task.cancel()
-        return result
+            return result
 
     @route("POST", "/policy/recheck")
     async def recheck(request):
@@ -116,9 +137,15 @@ def register(routes, catalog):
         counts["remaining"] -= counts["classified"]
         return counts
 
+    async def listing(request, rescan=False):
+        status = {}
+        rows = await asyncio.to_thread(catalog.cards, request.query.get("view"), rescan=rescan, diagnostics=status)
+        return web.json_response(rows, headers={"Cache-Control": "no-store",
+            "X-SML-Damaged": str(status["damaged"]), "X-SML-SFW": str(int(status["sfw"]))})
+
     @route("GET", "/catalog")
     async def cards(request):
-        return await asyncio.to_thread(catalog.cards, request.query.get("view"))
+        return await listing(request)
 
     @route("GET", "/categories")
     async def categories(request):
@@ -143,7 +170,7 @@ def register(routes, catalog):
 
     @route("POST", "/scan")
     async def scan(request):
-        return await asyncio.to_thread(catalog.cards, request.query.get("view"), rescan=True)
+        return await listing(request, rescan=True)
 
     @route("GET", "/lookup")
     async def lookup(request):
@@ -329,18 +356,23 @@ def register(routes, catalog):
         action = data.get("method")
         if action not in ("url", "hash", "refresh", "offline"):
             raise ValueError("Unknown Civitai action.")
-        if action == "url":
-            association(data.get("value"))
+        value = data.get("value") if action == "url" else None
+        extended = action != "offline" and data.get("extended") is True
+        options = (association(value), ".red/" in value.lower(), extended) if action == "url" else (extended,)
         if key in active:
-            if active[key] == "auto":
-                raise ValueError("Automatic Civitai lookup is running for this LoRA. Try again shortly.")
-            return {"job": active[key]}
-        for previous, value in list(jobs.items()):
+            running = jobs.get(active[key])
+            if (running and running.method == action and running.options == options
+                    and not running.cancelled.is_set()):
+                return {"job": active[key]}
+            method = running.method if running else "auto"
+            return web.json_response({"error": f"Civitai {method} is running. Retry {action} once it finishes.",
+                                      "active": method}, status=409, headers={"Cache-Control": "no-store"})
+        for previous, old in list(jobs.items()):
             if len(jobs) < 64:
                 break
-            if value.state != "running":
+            if old.state != "running":
                 del jobs[previous]
-        job = Job(key)
+        job = Job(key, method=action, options=options)
         job_id = uuid.uuid4().hex
         jobs[job_id] = job
         active[key] = job_id
@@ -351,7 +383,7 @@ def register(routes, catalog):
                     if action == "offline":
                         await civitai.offline(job, key)
                     else:
-                        await civitai.sync(job, key, action, data.get("value"), data.get("extended") is True)
+                        await civitai.sync(job, key, action, value, extended)
                 job.state = "partial" if job.warnings else "done"
             except asyncio.CancelledError:
                 job.state = "cancelled"
@@ -363,11 +395,17 @@ def register(routes, catalog):
                 logger.exception("Civitai sync failed")
                 job.state = "error"
                 job.message = "Civitai sync failed."
-            finally:
-                if active.get(key) == job_id:
-                    active.pop(key)
+
+        def finished(task):
+            # Also runs if cancelled before run() starts.
+            if task.cancelled():
+                job.state = "cancelled"
+                job.message = "Sync cancelled. Previously saved data is retained."
+            if active.get(key) == job_id:
+                active.pop(key)
 
         job.task = asyncio.create_task(run())
+        job.task.add_done_callback(finished)
         return {"job": job_id}
 
     @route("GET", "/jobs/{job}")
@@ -378,17 +416,16 @@ def register(routes, catalog):
     async def cancel_job(request):
         job = fetch_job(jobs, request)
         if job.state == "running":
-            job.cancelled.set()
-            job.task.cancel()
-            job.state = "cancelled"
-            job.message = "Sync cancelled. Previously saved data is retained."
-            if active.get(job.key) == request.match_info["job"]:
-                active.pop(job.key)
+            if not job.cancelled.is_set():
+                job.cancelled.set()
+                job.task.cancel()
+            await asyncio.gather(asyncio.shield(job.task), return_exceptions=True)
         return job.info()
 
     @route("GET", "/backup/{kind:json|zip}")
     async def export(request):
         kind = request.match_info["kind"]
+        revision = policy_revision
         headers = {"Content-Disposition": f'attachment; filename="seventh-moon-lora-studio.{kind}"',
                    "Cache-Control": "no-store"}
         if kind == "json":
@@ -398,11 +435,17 @@ def register(routes, catalog):
         with tempfile.TemporaryDirectory(dir=catalog.directory) as directory:
             path = Path(directory) / "catalog.zip"
             await asyncio.to_thread(backup.serialize, catalog, media, path)
+            if revision != policy_revision or await asyncio.to_thread(catalog.safe_mode):
+                raise ValueError("Visibility changed. Retry this export.")
             view = web.StreamResponse(headers=headers | {"Content-Type": "application/zip",
                                                         "Content-Length": str(path.stat().st_size)})
             await view.prepare(request)
             with path.open("rb") as stream:
                 while chunk := await asyncio.to_thread(stream.read, 512 * 1024):
+                    if revision != policy_revision:
+                        # Headers were sent. End the transfer as incomplete, never as a valid ZIP.
+                        view.force_close()
+                        break
                     await view.write(chunk)
             await view.write_eof()
             return view

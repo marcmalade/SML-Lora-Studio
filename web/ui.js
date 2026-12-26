@@ -47,6 +47,10 @@ export async function request(path, method = "GET", data) {
     error.status = response.status;
     throw error;
   }
+  if (Array.isArray(result) && response.headers.has("X-SML-SFW")) {
+    result.sfw = response.headers.get("X-SML-SFW") === "1";
+    result.damaged = Number(response.headers.get("X-SML-Damaged")) || 0;
+  }
   return result;
 }
 
@@ -104,6 +108,10 @@ export function modal(title, classes = "") {
     dialog.remove();
     if (previous?.isConnected) previous.focus({ preventScroll: true });
   }, { once: true });
+  // Do not let canvas shortcuts consume the browser's native dialog cancellation.
+  dialog.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !event.isComposing) event.stopPropagation();
+  });
   let pressedOutside = false;
   function isOutside(event) {
     if (event.target !== dialog) return false;
@@ -219,6 +227,11 @@ export function autoSave(dialog, form, inputs, persist) {
     clearTimeout(timer);
     if (running) return running;
     if (!Object.keys(pending).length) return Promise.resolve(true);
+    if (document.activeElement === save) {
+      // A disabled submit button sends focus back to the canvas on older frontends.
+      const first = inputs.values().next().value;
+      (first?.input ?? first)?.focus({ preventScroll: true });
+    }
     save.disabled = true;
     discard.hidden = true;
     running = (async () => {

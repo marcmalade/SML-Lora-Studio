@@ -15,6 +15,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from PIL import __version__ as pillow_version
 
 from .catalog import GALLERY_LIMIT, GALLERY_ORDER, dump, now
+from . import policy
 from .image_headers import identify
 from .animation import animated, first_frame
 from .generation import png_candidates
@@ -46,7 +47,10 @@ class Media:
     def path(self, key):
         if not isinstance(key, str) or not BLOB.fullmatch(key):
             raise ValueError("Invalid media reference.")
-        return self.directory / key
+        path = self.directory / key
+        if path.is_symlink():
+            raise ValueError("Media links are not supported. Restore the original file.")
+        return path
 
     def store(self, content, extension):
         key = f"{hashlib.sha256(content).hexdigest()}.{extension}"
@@ -54,14 +58,14 @@ class Media:
         if path.is_file():
             return key
         self.directory.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(dir=self.directory, delete=False) as stream:
-            staging = Path(stream.name)
-            try:
+        stream = tempfile.NamedTemporaryFile(dir=self.directory, delete=False)
+        staging = Path(stream.name)
+        try:
+            with stream:
                 stream.write(content)
-                stream.close()
-                os.replace(staging, path)
-            finally:
-                staging.unlink(missing_ok=True)
+            os.replace(staging, path)
+        finally:
+            staging.unlink(missing_ok=True)
         return key
 
     def decode(self, content, preview_only=False):
@@ -286,7 +290,7 @@ class Media:
         with self.catalog.connection(write=True) as conn:
             row = self.row(conn, key, media_id)
             if action == "sensitive" and type(value) is bool:
-                if value and self.catalog.safe_mode():
+                if value and policy.enabled(conn):
                     raise ValueError("Turn off SFW before restricting an example.")
                 details = json.loads(row["details"]) | {"sensitive": value}
                 conn.execute("UPDATE media SET details=? WHERE id=?", (dump(details), media_id))
@@ -314,9 +318,11 @@ class Media:
                 raise ValueError("Invalid gallery action.")
             conn.execute("UPDATE loras SET updated=? WHERE id=?", (now(), key))
 
-    def cache_remote(self, key, media_id, url, content, thumbnail_only, kind):
+    def cache_remote(self, key, media_id, url, content, thumbnail_only, kind, *, check_cancel=None):
         # Serialize cache publication with policy toggles and changes of remote identity.
         with self.catalog.connection(write=True) as conn:
+            if check_cancel:
+                check_cancel()
             card = self.catalog.row(conn, key)
             local = json.loads(card["user_overrides"])
             if local.get("offline") or local.get("origin") == "Privé":
@@ -337,6 +343,8 @@ class Media:
             if kind == "image" and animated(content, identify(content)[1] or (1, 1)):
                 details = json.loads(current["details"]) | {"animated": True}
                 conn.execute("UPDATE media SET details=? WHERE id=?", (dump(details), media_id))
+            if check_cancel:
+                check_cancel()
             conn.execute("""UPDATE media SET original=COALESCE(?,original),thumbnail=COALESCE(?,thumbnail)
                 WHERE lora_id=? AND id=? AND url=? AND kind=? AND hidden=0""",
                          (original, thumbnail, key, media_id, url, kind))

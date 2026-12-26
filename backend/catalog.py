@@ -19,6 +19,7 @@ TEXT_FIELDS = PROMPT_FIELDS | {
     "name", "display_name", "version", "author", "category", "description", "notes",
 }
 FIELDS = TEXT_FIELDS | {"categories", "sensitive", "offline", "type", "origin", "triggers", "strength", "tags", "favorite"}
+REMOTE_FIELDS = FIELDS - PROMPT_FIELDS
 ID = re.compile(r"[a-f0-9]{32}\Z")
 KREA_CATEGORY = re.compile(r"krea[\s_-]*2(?:[\s_-]*turbo)?", re.IGNORECASE)
 DEFAULT_CATEGORIES = ("Artistic", "Characters", "NSFW", "Styles")
@@ -81,12 +82,49 @@ def signature(stat):
     return identity, fingerprint
 
 
+class DamagedCard(ValueError):
+    """Stored metadata must be repaired from a copy, never silently replaced."""
+
+
+def stored_fields(row):
+    try:
+        local = {} if row["user_overrides"] == "{}" else json.loads(row["user_overrides"])
+        remote = {} if row["remote_metadata"] == "{}" else json.loads(row["remote_metadata"])
+        if not isinstance(local, dict) or not isinstance(remote, dict):
+            raise ValueError
+        for data in (local, remote):
+            if not data:
+                continue
+            for key in ("categories", "triggers", "tags"):
+                if key in data and (not isinstance(data[key], list) or
+                                    not all(isinstance(item, str) for item in data[key])):
+                    raise ValueError
+            for key in ("name", "display_name", "category", "type", "origin", "base_model", "author"):
+                if data.get(key) is not None and not isinstance(data[key], str):
+                    raise ValueError
+        return local, remote
+    except (ValueError, TypeError, RecursionError) as error:
+        raise DamagedCard("Unreadable card metadata. Export a backup and repair the original record.") from error
+
+
+def readable_fields(rows, diagnostics=None):
+    for row in rows:
+        try:
+            yield row, stored_fields(row)
+        except DamagedCard:
+            if diagnostics is not None:
+                diagnostics["damaged"] += 1
+
+
 def file_details(row):
     size = modified_ms = None
     if row["present"] and row["fingerprint"]:
         # The scan already records these in the signature, including for existing catalogs.
-        _, size_bytes, modified_ns = row["fingerprint"].rsplit(":", 2)
-        size, modified_ms = int(size_bytes), int(modified_ns) // 1_000_000
+        try:
+            _, size_bytes, modified_ns = row["fingerprint"].rsplit(":", 2)
+            size, modified_ms = int(size_bytes), int(modified_ns) // 1_000_000
+        except (ValueError, AttributeError):
+            pass  # Transient scan cache. It will be refreshed on the next scan.
     return {"file_size_bytes": size, "file_modified_ms": modified_ms}
 
 
@@ -249,8 +287,8 @@ class Catalog:
                                 save_category_names(conn, DEFAULT_CATEGORIES)
                                 save_category_names(conn, (
                                     name
-                                    for row in conn.execute("SELECT user_overrides, remote_metadata FROM loras")
-                                    for name in card_categories(json.loads(row["user_overrides"]), json.loads(row["remote_metadata"]))
+                                    for _, fields in readable_fields(conn.execute("SELECT user_overrides,remote_metadata FROM loras"))
+                                    for name in card_categories(*fields)
                                 ))
                                 conn.execute("PRAGMA user_version=4")
                                 version = 4
@@ -280,10 +318,10 @@ class Catalog:
         with self.connection() as conn:
             rows = conn.execute("SELECT id,user_overrides,remote_metadata FROM loras WHERE remote_metadata<>'{}'")
             keys = []
-            for row in rows:
-                remote, local = json.loads(row["remote_metadata"]), json.loads(row["user_overrides"])
+            for row, (local, remote) in readable_fields(rows):
                 unknown_media = conn.execute("""SELECT 1 FROM media WHERE lora_id=? AND source='civitai'
-                    AND hidden=0 AND COALESCE(json_extract(details,'$.rating'),'unknown')='unknown' LIMIT 1""", (row["id"],)).fetchone()
+                    AND hidden=0 AND CASE WHEN json_valid(details) THEN
+                    COALESCE(json_extract(details,'$.rating'),'unknown')='unknown' ELSE 0 END LIMIT 1""", (row["id"],)).fetchone()
                 if (remote.get("version_id") and not local.get("offline") and local.get("origin") != "Privé"
                         and (policy.classification(remote, local) == "unknown"
                              or (unknown_media and policy.classification(remote, local) == "allowed"))):
@@ -304,7 +342,11 @@ class Catalog:
             groups = {"unknown": 0, "restricted": 0}
             for row in conn.execute("""SELECT remote_metadata,user_overrides FROM loras
                                        WHERE id NOT IN (SELECT id FROM allowed_cards)"""):
-                label = policy.classification(json.loads(row["remote_metadata"]), json.loads(row["user_overrides"]))
+                try:
+                    local, remote = stored_fields(row)
+                    label = policy.classification(remote, local)
+                except DamagedCard:
+                    label = "unknown"
                 groups[label if label in groups else "unknown"] += 1
             return {"sfw": True, **groups}
 
@@ -377,12 +419,16 @@ class Catalog:
         return row
 
     @staticmethod
-    def card(row, local_media=False):
-        local = normalize_card_category(json.loads(row["user_overrides"]))
-        remote = normalize_card_category(json.loads(row["remote_metadata"]))
+    def card(row, local_media=False, fields=None):
+        if fields is None:
+            local, remote = stored_fields(row)
+            local, remote = normalize_card_category(local), normalize_card_category(remote)
+        else:
+            # List responses discard both raw fields. Normalize the merged categories just once.
+            local, remote = fields
         merged = {"name": PurePosixPath(row["path"]).stem, "type": remote.get("base_model") or row["suggested_type"],
                   "origin": "Privé", "triggers": [], "tags": [], "favorite": False}
-        merged.update({key: value for key, value in remote.items() if key in FIELDS - PROMPT_FIELDS})
+        merged.update({key: value for key, value in remote.items() if key in REMOTE_FIELDS})
         if remote.get("version_id") and (local or local_media):
             merged["origin"] = "Hybride"
         merged.update(local)
@@ -396,19 +442,27 @@ class Catalog:
                 "user_overrides": local, "remote_metadata": remote,
                 "unlinked": not remote.get("version_id") and local.get("origin") != "Privé"}
 
-    def cards(self, view=None, *, rescan=False):
+    def cards(self, view=None, *, rescan=False, diagnostics=None):
         self.scan(force=rescan)
         with self.connection() as conn:
+            safe = policy.enabled(conn)
+            if diagnostics is not None:
+                diagnostics.update(damaged=0, sfw=safe)
             if view == "stack":
                 # Stack labels need neither gallery queries nor the full card payload.
                 labels = []
-                for row in conn.execute("SELECT * FROM allowed_cards"):
-                    card = self.card(row)
-                    labels.append({"id": card["id"], "file": card["file"], "present": card["present"],
-                                   "data": {k: card["data"][k] for k in ("name", "display_name", "category")
-                                            if k in card["data"]}})
+                rows = conn.execute("SELECT id,path,present,user_overrides,remote_metadata FROM allowed_cards")
+                for row, (local, remote) in readable_fields(rows, diagnostics):
+                    data = {field: local[field] if field in local else remote[field]
+                            for field in ("name", "display_name") if field in local or field in remote}
+                    if "name" not in data:
+                        data["name"] = PurePosixPath(row["path"]).stem
+                    names = card_categories(local, remote)
+                    if names:
+                        data["category"] = names[0]
+                    labels.append({"id": row["id"], "file": row["path"], "present": bool(row["present"]),
+                                   "data": data})
                 return labels
-            safe = policy.enabled(conn)
             rows = conn.execute("""SELECT loras.*, (SELECT COUNT(*) FROM allowed_media WHERE lora_id=loras.id
                 AND hidden=0) AS image_count, EXISTS(SELECT 1 FROM allowed_media WHERE lora_id=loras.id
                 AND source='local' AND hidden=0) AS local_media, COALESCE(
@@ -418,10 +472,8 @@ class Catalog:
                     AND thumbnail IS NOT NULL ORDER BY position,id LIMIT 1), '') AS tile
                 FROM allowed_cards AS loras""").fetchall()
         cards = []
-        for row in rows:
-            card = self.card(row, row["local_media"])
-            if safe:
-                card["cover"] = row["tile"] or None
+        for row, fields in readable_fields(rows, diagnostics):
+            card = self.card(row, row["local_media"], fields)
             card.pop("user_overrides")
             card.pop("remote_metadata")
             prompts = [card["data"].pop(key, "") for key in PROMPT_FIELDS]
@@ -466,9 +518,8 @@ class Catalog:
                 FROM loras LEFT JOIN civitai_checks ON loras.id=civitai_checks.lora_id
                 AND loras.fingerprint=civitai_checks.fingerprint WHERE present=1
                 AND (checked_at IS NULL OR checked_at<?) ORDER BY loras.path""", (time.time() - 7 * 86400,))
-            return [(row["id"], row["fingerprint"]) for row in rows
-                    if not json.loads(row["user_overrides"]).get("offline") and json.loads(row["user_overrides"]).get("origin") != "Privé"
-                    and not json.loads(row["remote_metadata"]).get("version_id")]
+            return [(row["id"], row["fingerprint"]) for row, (local, remote) in readable_fields(rows)
+                    if not local.get("offline") and local.get("origin") != "Privé" and not remote.get("version_id")]
 
     def mark_civitai_checked(self, key, fingerprint):
         with self.connection(write=True) as conn:
@@ -488,7 +539,8 @@ class Catalog:
         data = valid_fields(data)
         with self.connection(write=True) as conn:
             row = self.row(conn, key)
-            merged = normalize_card_category(json.loads(row["user_overrides"]))
+            local, remote = stored_fields(row)
+            merged = normalize_card_category(local)
             if "category" in data:
                 merged.pop("categories", None)
             if "categories" in data:
@@ -498,7 +550,6 @@ class Catalog:
                     merged.pop(field, None)
                 else:
                     merged[field] = value
-            remote = json.loads(row["remote_metadata"])
             if policy.enabled(conn) and policy.classification(remote, merged) != "allowed":
                 raise ValueError("Turn off SFW before restricting this card.")
             save_category_names(conn, card_categories(merged, remote))
@@ -508,8 +559,8 @@ class Catalog:
     def categories(self):
         with self.connection() as conn:
             if policy.enabled(conn):
-                return sorted({name for row in conn.execute("SELECT * FROM allowed_cards")
-                               for name in self.card(row)["data"]["categories"]}, key=str.casefold)
+                return sorted({name for _, fields in readable_fields(conn.execute("SELECT * FROM allowed_cards"))
+                               for name in card_categories(*fields)}, key=str.casefold)
             return read_category_names(conn)
 
     def create_category(self, category):
@@ -528,8 +579,7 @@ class Catalog:
             updated = now()
             rows = conn.execute("SELECT id, user_overrides, remote_metadata FROM loras").fetchall()
             for row in rows:
-                overrides = json.loads(row["user_overrides"])
-                remote = json.loads(row["remote_metadata"])
+                overrides, remote = stored_fields(row)
                 local_names, remote_names = card_categories(overrides, {}), card_categories({}, remote)
                 if name not in local_names and name not in remote_names:
                     continue
@@ -558,16 +608,23 @@ class Catalog:
         changes = []
         with self.connection(write=True) as conn:
             save_category_names(conn, additions)
-            for key in dict.fromkeys(keys):
-                row = self.row(conn, key)
-                overrides = json.loads(row["user_overrides"])
-                current = card_categories(overrides, json.loads(row["remote_metadata"]))
-                names = list(dict.fromkeys([name for name in current if name not in removals] + additions))
-                if names != current:
-                    if len(names) > 2000 and len(names) >= len(current):
-                        raise ValueError("A LoRA can have up to 2,000 categories. Remove categories first.")
-                    set_categories(overrides, names)
-                    changes.append((dump(overrides), key))
+            unique = list(dict.fromkeys(keys))
+            for start in range(0, len(unique), 500):
+                batch = unique[start:start + 500]
+                params = ",".join("?" for _ in batch)
+                rows = conn.execute(f"""SELECT id,user_overrides,remote_metadata FROM allowed_cards
+                                        WHERE id IN ({params})""", batch).fetchall()
+                if len(rows) != len(batch):
+                    raise KeyError("LoRA card not found.")
+                for row in rows:
+                    overrides, remote = stored_fields(row)
+                    current = card_categories(overrides, remote)
+                    names = list(dict.fromkeys([name for name in current if name not in removals] + additions))
+                    if names != current:
+                        if len(names) > 2000 and len(names) >= len(current):
+                            raise ValueError("A LoRA can have up to 2,000 categories. Remove categories first.")
+                        set_categories(overrides, names)
+                        changes.append((dump(overrides), row["id"]))
             if changes:
                 updated = now()
                 conn.executemany("UPDATE loras SET user_overrides=?,updated=? WHERE id=?",
@@ -612,7 +669,10 @@ class Catalog:
         if path is None:
             raise ValueError("LoRA file is missing.")
         _, fingerprint = signature(path.stat())
-        if row["fingerprint"] == fingerprint and row["sha256"]:
+        check_cancel()
+        if not row["present"] or row["fingerprint"] != fingerprint:
+            raise ValueError("LoRA file changed. Rescan files and retry.")
+        if row["sha256"]:
             return row["sha256"]
         digest = hashlib.sha256()
         with path.open("rb") as stream:
@@ -623,7 +683,10 @@ class Catalog:
             raise ValueError("The LoRA file changed while calculating its SHA-256 hash.")
         result = digest.hexdigest()
         with self.connection(write=True) as conn:
-            conn.execute("UPDATE loras SET sha256=? WHERE id=? AND fingerprint=?", (result, key, fingerprint))
+            check_cancel()
+            if not conn.execute("UPDATE loras SET sha256=? WHERE id=? AND fingerprint=? AND present=1",
+                                (result, key, fingerprint)).rowcount:
+                raise ValueError("The LoRA file changed while calculating its SHA-256 hash.")
         return result
 
     def presets(self):

@@ -212,6 +212,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     finally { recheck.disabled = false; }
   });
   const scope = el("span", { className: "sml-muted", role: "status" });
+  const recovery = el("output", { className: "sml-recovery", role: "status" });
   sfw.onchange = async () => {
     sfw.disabled = true;
     try {
@@ -271,12 +272,17 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   }
   const panel = el("div", { className: "sml sml-library", lang: "en" },
     el("div", { className: "sml-library-top" }, search, filters, categoryFilter, view, tools, button("Backups", openBackups), expand),
-    el("div", { className: "sml-library-status" }, resultCount, scope, selection.bar, progress, state, assignUnassigned),
+    el("div", { className: "sml-library-status" }, resultCount, scope, selection.bar, progress, recovery, state, assignUnassigned),
     list);
   sizeCovers();
   const refreshPolicy = () => {
     list.replaceChildren();
     cards = [];
+    existingCategories = availableCategories = [];
+    familyChoices = familyOptions = [];
+    familyList.replaceChildren();
+    recovery.textContent = "";
+    resultCount.textContent = "";
     selection.prune([]);
     selection.resetResults();
     selection.finishResults();
@@ -285,14 +291,6 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     load();
   };
   panel.addEventListener("sml-visibility", refreshPolicy);
-  const poll = setInterval(async () => {
-    if (!root.isConnected) { clearInterval(poll); return; }
-    if (document.hidden || sfw.disabled) return;
-    try {
-      const current = await request("/policy");
-      if (current.sfw !== sfw.checked) window.dispatchEvent(new CustomEvent("sml-policy", { detail: current.sfw }));
-    } catch { /* Keep the last server policy until it can be read again. */ }
-  }, 10000);
   panel.addEventListener("keydown", selection.escape);
   panel.addEventListener("toggle", (event) => {
     if (event.target.open && event.target.matches("details.sml-popover")) {
@@ -400,7 +398,13 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     try {
       const [response, categories, policy] = await data;
       if (revision !== loadRevision || !root.isConnected) return;
-      sfw.checked = policy?.sfw === true;
+      if (response.sfw !== undefined && policy && response.sfw !== policy.sfw) {
+        window.dispatchEvent(new CustomEvent("sml-policy", { detail: policy.sfw }));
+        return;
+      }
+      sfw.checked = response.sfw ?? (policy?.sfw === true);
+      panel.dataset.sfw = String(sfw.checked);
+      recovery.textContent = response.damaged ? response.damaged + " unreadable cards hidden. Export ZIP before repairing the catalog." : "";
       sfw.disabled = !policy;
       scope.textContent = sfw.checked ? "SFW" : "";
       scope.title = sfw.checked ? (policy.restricted ?? 0) + " restricted · " + (policy.unknown ?? 0) + " unknown" : "";
@@ -471,11 +475,73 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     }, { unassignedOnly, onCreate: reloadAfterEdit });
   }
 
+  // Only static controls are cloned. All catalog strings remain text nodes or DOM properties.
+  const rowTemplate = el("template");
+  rowTemplate.innerHTML = `<li class="sml-library-row"><label class="sml-card-check"><input type="checkbox" class="sml-select-card" title="Toggle selection"></label><span class="sml-list-cover" aria-hidden="true"></span><div class="sml-list-details"><button type="button" class="sml-library-name"></button><span class="sml-muted"></span></div><div class="sml-library-card-actions"><button type="button" class="sml-text-button sml-copy-name" title="Copy relative path">⧉</button><button type="button" class="sml-library-categorize" title="Assign categories" aria-expanded="false">Category ▾</button><button type="button" title="Open LoRA card">See</button></div><button type="button" class="sml-library-add-button"></button></li>`;
+  const baseRow = rowTemplate.content.firstElementChild;
+  baseRow.lastElementChild.textContent = replacing ? "Replace" : "+";
+  baseRow.lastElementChild.classList.toggle("sml-plus", !replacing);
+  const owners = new WeakMap();
+  list.addEventListener("click", async event => {
+    const control = event.target.closest("button");
+    const card = control && owners.get(control.closest("li"));
+    if (!card) return;
+    if (control.classList.contains("sml-library-categorize")) {
+      editCategory(control, card, existingCategories, reloadAfterEdit);
+    } else if (control.classList.contains("sml-copy-name")) {
+      try { await copy(card.file); state.textContent = "Relative path copied."; }
+      catch (error) { state.textContent = error.message; }
+    } else if (control.classList.contains("sml-library-add-button")) {
+      if (!card.present || control.hasAttribute("aria-busy")) return;
+      state.textContent = "";
+      control.setAttribute("aria-busy", "true");
+      try {
+        const added = choose ? await choose(card) : await active?.(card);
+        if (added === true && !choose) state.textContent = "Added to the LoRA stack.";
+        else if (added === false) state.textContent = choose ? "Stack unchanged." : "Add an SML Power LoRA node to this graph first.";
+      } catch (error) { state.textContent = error.message; }
+      finally { control.removeAttribute("aria-busy"); }
+    } else {
+      openInfo({ key: card.id, onChange: reloadAfterEdit, categories: existingCategories });
+    }
+  });
+
+  function createRow(entry) {
+    const { card, name } = entry;
+    const row = baseRow.cloneNode(true);
+    owners.set(row, card);
+    row.dataset.cardId = card.id;
+    const [label, cover, description, actions, add] = row.children;
+    label.firstChild.setAttribute("aria-label", "Select " + name);
+    if (card.tile) {
+      const image = el("img", { loading: "lazy", decoding: "async", alt: "", width: 44, height: 44,
+        src: imageUrl({ id: card.tile }, "thumbnail") });
+      image.onerror = () => { image.hidden = true; };
+      cover.append(image);
+    }
+    const [title, summary] = description.children;
+    title.textContent = (card.data.favorite ? "★ " : "") + name;
+    title.title = name + "\n" + card.file;
+    if (!card.present) summary.before(el("strong", { className: "sml-muted", textContent: "File missing" }));
+    const { type, categories } = card.data;
+    summary.title = summary.textContent = [type, ...categories.filter(n => n !== type), cardSource(card)].filter(Boolean).join(" · ");
+    const [copyButton, categorize, see] = actions.children;
+    if (choose || layout !== "list") copyButton.remove();
+    else copyButton.setAttribute("aria-label", "Copy relative path for " + name);
+    categorize.setAttribute("aria-label", "Categories for " + name);
+    see.setAttribute("aria-label", "See " + name);
+    const action = replacing ? "Replace with " + name : "Add " + name + " to stack";
+    add.title = card.present ? action : "File missing";
+    add.disabled = !card.present;
+    add.setAttribute("aria-label", card.present ? action : (replacing ? "Replace" : "Add") + " unavailable · File missing · " + name);
+    return row;
+  }
+
   function render() {
     const [mode, direction] = order.value.split("-");
     const onlyUnassigned = selectedCategories.size === 1 && selectedCategories.has("");
     const fields = grouping.value ? grouping.value.split(":") : onlyUnassigned ? ["category"] : [];
-    if (fields.length) for (const entry of cards) entry.row = null;
+
     layoutButtons.forEach((control, index) => control.setAttribute("aria-pressed", String(layout === ["list", "tiles"][index])));
     const query = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
     const visible = visibleCards();
@@ -490,64 +556,40 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     assignUnassigned.hidden = !onlyUnassigned || grouping.value !== "model" || !results.length;
     resultCount.textContent = results.length === visible.length ? `${results.length} LoRAs` : `${results.length} of ${visible.length} LoRAs`;
     const offset = list.scrollTop;
-    const focusKey = list.contains(document.activeElement) ? document.activeElement.dataset.focusKey : null;
-    const focusedGroup = focusKey && document.activeElement.closest(".sml-library-row")?.dataset.group;
+    const focus = document.activeElement;
+    const focusedRow = list.contains(focus) && focus.closest(".sml-library-row");
+    const focusId = focusedRow?.dataset?.cardId;
+    const focusedGroup = focusedRow?.dataset?.group;
+    const controlIndex = focusId && [...focusedRow.querySelectorAll("button,input")].indexOf(focus);
     selection.resetResults();
+    // Reuse the primary occurrence across grouped and flat views. Only duplicates need another row.
+    const pass = {};
+    let focusTarget;
     const renderCard = (entry, group) => {
-      // Reuse controls while searching. Grouped cards may appear in several sections.
-      if (!fields.length && entry.row && entry.layout === layout && entry.mode === mode) return selection.register(entry.row);
-      const { card, name } = entry;
-      const inspect = () => openInfo({ key: card.id, onChange: reloadAfterEdit, categories: existingCategories });
-      const title = button((card.data.favorite ? "★ " : "") + name, inspect,
-        { className: "sml-library-name", title: name + "\n" + card.file });
-      title.dataset.focusKey = card.id + ":details";
-      const verb = replacing ? "Replace" : "Add";
-      const action = replacing ? "Replace with " + name : "Add " + name + " to stack";
-      const add = button(replacing ? "Replace" : "+", async (event) => {
-        const control = event.currentTarget;
-        if (!card.present || control.hasAttribute("aria-busy")) return;
-        state.textContent = "";
-        control.setAttribute("aria-busy", "true");
-        try {
-          const added = choose ? await choose(card) : await active?.(card);
-          if (added === true && !choose) state.textContent = "Added to the LoRA stack.";
-          else if (added === false) state.textContent = choose ? "Stack unchanged." : "Add an SML Power LoRA node to this graph first.";
-        } catch (error) { state.textContent = error.message; }
-        finally { control.removeAttribute("aria-busy"); }
-      }, { className: replacing ? "sml-library-add-button" : "sml-library-add-button sml-plus", disabled: !card.present,
-        title: card.present ? action : "File missing", "aria-label": card.present ? action : verb + " unavailable · File missing · " + name });
-      add.dataset.focusKey = card.id + ":add";
-      const check = el("input", { type: "checkbox", className: "sml-select-card", title: "Toggle selection",
-        "aria-label": "Select " + name });
-      check.dataset.focusKey = card.id + ":select";
-      const see = button("See", inspect, { title: "Open LoRA card", "aria-label": "See " + name });
-      see.dataset.focusKey = card.id + ":see";
-      const categorize = button("Category ▾", (event) => editCategory(event.currentTarget, card, existingCategories, reloadAfterEdit), {
-        className: "sml-library-categorize", title: "Assign categories", "aria-label": "Categories for " + name, "aria-expanded": "false",
-      });
-      categorize.dataset.focusKey = card.id + ":category";
-      const cover = card.tile ? el("img", { src: imageUrl({ id: card.tile }, "thumbnail"), alt: "", loading: "lazy",
-        decoding: "async", width: 44, height: 44 }) : null;
-      if (cover) cover.onerror = () => { cover.hidden = true; };
-      const { type, categories } = card.data;
-      const details = [type, ...categories.filter((name) => name !== type), cardSource(card)].filter(Boolean).join(" · ");
-      const fileMetric = mode === "size" ? formatFileSize(card.file_size_bytes) :
-        mode === "date" ? formatFileDate(card.file_modified_ms) : "";
-      const copyButton = !choose && layout === "list" ? button("⧉", async () => {
-        try { await copy(card.file); state.textContent = "Relative path copied."; }
-        catch (error) { state.textContent = error.message; }
-      }, { className: "sml-text-button sml-copy-name", title: "Copy relative path", "aria-label": "Copy relative path for " + name }) : null;
-      if (copyButton) copyButton.dataset.focusKey = card.id + ":copy";
-      const row = el("li", { className: "sml-library-row" }, el("label", { className: "sml-card-check" }, check),
-        el("span", { className: "sml-list-cover", "aria-hidden": "true" }, cover),
-        el("div", { className: "sml-list-details" }, title, !card.present ? el("strong", { className: "sml-muted", textContent: "File missing" }) : null,
-          el("span", { className: "sml-muted", textContent: details, title: details }),
-          fileMetric ? el("span", { className: "sml-file-metric", textContent: fileMetric }) : null),
-        el("div", { className: "sml-library-card-actions" }, copyButton, categorize, see),
-        add);
-      row.dataset.cardId = card.id;
+      const duplicate = entry.pass === pass;
+      entry.pass = pass;
+      let row;
+      if (duplicate) {
+        row = createRow(entry);
+      } else {
+        if (!entry.row || entry.layout !== layout) {
+          entry.row = createRow(entry);
+          entry.layout = layout;
+          entry.mode = null;
+        }
+        row = entry.row;
+      }
+      if (duplicate || entry.mode !== mode) {
+        const description = row.children[2];
+        if (description.lastChild.className === "sml-file-metric") description.lastChild.remove();
+        const metric = mode === "size" ? formatFileSize(entry.card.file_size_bytes) :
+          mode === "date" ? formatFileDate(entry.card.file_modified_ms) : "";
+        if (metric) description.append(el("span", { className: "sml-file-metric", textContent: metric }));
+        if (!duplicate) entry.mode = mode;
+      }
       if (group) row.dataset.group = group;
-      if (!fields.length) Object.assign(entry, { row, layout, mode });
+      else if (row.hasAttribute("data-group")) delete row.dataset.group;
+      if (entry.card.id === focusId && (!focusTarget || row.dataset.group === focusedGroup)) focusTarget = row;
       return selection.register(row);
     };
 
@@ -588,9 +630,8 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     list.replaceChildren(...[resultsView].flat());
     selection.finishResults();
     if (offset) list.scrollTop = offset;
-    if (focusKey) {
-      const controls = [...list.querySelectorAll(`[data-focus-key="${CSS.escape(focusKey)}"]`)];
-      const target = controls.find(item => item.closest("li").dataset.group === focusedGroup) ?? controls[0];
+    if (focusId) {
+      const target = focusTarget?.querySelectorAll("button,input")[controlIndex];
       (target && !target.disabled ? target : list).focus({ preventScroll: true });
     }
   }
@@ -646,7 +687,8 @@ export function library(root, { choose, active, expanded = false, replacing = fa
           const skipped = result.missing_local ? ` · ${result.missing_local} originals missing · annotations retained for relinking` : "";
           const cardsRead = result.loras === 1 ? "1 card read" : `${result.loras} cards read`;
           const added = result.media === 1 ? "1 example added" : `${result.media} examples added`;
-          status.textContent = `${cardsRead} · ${added}${skipped}`;
+          const damaged = result.damaged ? ` · ${result.damaged} unreadable cards retained for repair` : "";
+          status.textContent = `${cardsRead} · ${added}${skipped}${damaged}`;
         } catch (error) {
           status.textContent = error.message;
         } finally {
@@ -674,7 +716,28 @@ export function pickLoRA(choose, { replacing = false } = {}) {
   } }).search.focus();
 }
 
+let policyEpoch = 0;
+let readingPolicy = false;
+async function checkVisibility() {
+  if (readingPolicy || document.hidden || !document.querySelector(".sml-library, .sml-node")) return;
+  const epoch = policyEpoch;
+  readingPolicy = true;
+  try {
+    const current = await request("/policy");
+    if (epoch !== policyEpoch) return;
+    const stale = document.querySelector(`.sml-library[data-sfw="${!current.sfw}"], .sml-node[data-sfw="${!current.sfw}"]`);
+    if (stale) window.dispatchEvent(new CustomEvent("sml-policy", { detail: current.sfw }));
+  } catch { /* Retry on the next foreground check. */ }
+  finally { readingPolicy = false; }
+}
+setInterval(checkVisibility, 10000);
+document.addEventListener("visibilitychange", checkVisibility);
+
 function policyChanged(event) {
+  policyEpoch++;
+  for (const menu of document.querySelectorAll(".sml-category-popover, .sml-node-popover")) {
+    if (menu.hidePopover && menu.matches(":popover-open")) menu.hidePopover();
+  }
   for (const dialog of document.querySelectorAll("dialog.sml[open]")) dialog.close();
   for (const view of document.querySelectorAll(".sml-library, .sml-node")) {
     view.dispatchEvent(new CustomEvent("sml-visibility", { detail: event.detail }));

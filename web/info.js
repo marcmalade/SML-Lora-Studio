@@ -346,22 +346,35 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
         link ? el("a", { href: link, target: "_blank", rel: "noopener noreferrer", textContent: "Open on Civitai ↗" }) : null, menu].filter(Boolean));
     }
 
-    async function poll(id) {
+    async function poll(id, failures = 0) {
+      if (!dialog.open) return;
+      clearTimeout(polling);
       const revision = ++pollVersion;
       currentJob = id;
       stop.hidden = false;
       try {
         const job = await request(`/jobs/${id}`);
         if (!dialog.open || revision !== pollVersion) return;
-        status([job.message, ...job.warnings].join(" · "));
+        status([job.method, job.message, ...job.warnings].filter(Boolean).join(" · "));
         if (job.state === "running") polling = setTimeout(() => poll(id), 650);
         else {
-          jobs.delete(key);
+          if (jobs.get(key) === id) jobs.delete(key);
           stop.hidden = true;
           await update();
           await images.refresh();
         }
-      } catch (error) { if (revision === pollVersion) { stop.hidden = true; status(error.message); } }
+      } catch (error) {
+        if (!dialog.open || revision !== pollVersion) return;
+        if (error.status === 404 || jobs.get(key) !== id) {
+          if (jobs.get(key) === id) jobs.delete(key);
+          stop.hidden = true;
+          status(error.message);
+          return;
+        }
+        const delay = Math.min(8000, 1000 * 2 ** Math.min(failures, 3));
+        status(`Sync status unavailable. Retrying in ${delay / 1000} s…`);
+        polling = setTimeout(() => poll(id, failures + 1), delay);
+      }
     }
 
     async function start(data) {

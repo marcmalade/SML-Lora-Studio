@@ -243,6 +243,7 @@
   content-visibility: auto;
   contain-intrinsic-block-size: auto 53px;
 }
+.sml-recovery:empty { display: none; }
 .sml-library-row:hover, .sml-library-row:focus-within { background: var(--sml-hover); }
 .sml-library-row :is(button, label, input) { touch-action: manipulation; }
 .sml-library :is(.sml-library-list, .sml-library-status) { min-width: 0; }
@@ -346,6 +347,7 @@
   overflow: auto; overscroll-behavior: contain; padding: 3px;
 }
 .sml-form .sml-category-option {
+  content-visibility: auto; contain-intrinsic-block-size: auto 36px;
   display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
   gap: 10px; padding: 6px 8px; border-radius: 5px; background: var(--sml-panel); cursor: pointer;
 }

@@ -140,6 +140,11 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
   function renderMain(play = false) {
     const video = item?.kind === "video";
     counter.textContent = total ? `${index + 1} / ${total}` : "No examples";
+    if ((index <= 0 && document.activeElement === previous) ||
+        (index + 1 >= total && document.activeElement === next)) {
+      // Keep navigation and Escape inside the dialog when the last arrow becomes disabled.
+      viewport.focus({ preventScroll: true });
+    }
     previous.disabled = index <= 0;
     next.disabled = index + 1 >= total;
     backward.disabled = previous.disabled;

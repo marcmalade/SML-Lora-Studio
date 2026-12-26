@@ -25,7 +25,9 @@ async function exercise(browser) {
     if (u.pathname === "/scripts/api.js") return send("text/javascript", "export const api={apiURL:p=>p,fetchApi:(p,opt)=>fetch(p,opt)}");
     if (/^\/ext\/sml\/[\w-]+\.(js|css)$/.test(u.pathname))
       return send(u.pathname.endsWith(".js") ? "text/javascript" : "text/css", fs.readFileSync(path.join(web, path.basename(u.pathname))));
-    if (/\/(catalog|scan)$/.test(u.pathname)) return send("application/json", JSON.stringify(response));
+    if (/\/(catalog|scan)$/.test(u.pathname)) return route.fulfill({
+      json: response, headers: { "X-SML-Damaged": response.length < catalog.length ? "1" : "0", "X-SML-SFW": "0" },
+    });
     if (u.pathname === "/sml-lora/policy") return send("application/json", '{"sfw":false}');
     if (u.pathname === "/sml-lora/categories") return send("application/json", '["A","B"]');
     if (u.pathname === "/sml-lora/backup/json") {
@@ -148,6 +150,7 @@ async function exercise(browser) {
   await side.getByText("Tools", {exact:true}).click();
   await side.getByText("Rescan files",{exact:true}).click();
   await expect(count).toHaveText("3 selected");
+  await expect(side.locator(".sml-recovery")).toContainText("1 unreadable");
   await expect(side.locator(".sml-select-card:checked")).toHaveCount(5);
   await check(8).press("Control+a");
   await expect(count).toHaveText("9 selected");
@@ -160,6 +163,7 @@ async function exercise(browser) {
   await secondGroup.locator('.sml-select-card[aria-label="Select LoRA 0"]').focus();
   await page.keyboard.press("Shift+Space");
   await expect(count).toHaveText("3 selected");
+  await expect(side.locator(".sml-recovery")).toContainText("1 unreadable");
   await expect(side.locator(".sml-select-card:checked")).toHaveCount(5);
   assert.deepEqual(await picked(), [0, 1, 2]);
   await side.getByRole("button", { name: "Clear selection", exact: true }).click();
@@ -236,7 +240,9 @@ async function exercise(browser) {
     assignCategoryBatch("Test",(await (await fetch("/sml-lora/catalog")).json()),["A","B"],()=>{});
   });
   const batch=page.locator(".sml-category-dialog");
+  const firstOption = await batch.locator(".sml-category-option input").first().elementHandle();
   await batch.getByText("Select visible",{exact:true}).click();
+  assert.ok(await firstOption.evaluate(input => input.isConnected && input.checked));
   await batch.locator('input[type=search]').fill('LoRA 1');
   await expect(batch.locator("[role=status]").first()).toContainText("8 hidden");
   page.once("dialog", dialog=>dialog.dismiss());
@@ -247,6 +253,14 @@ async function exercise(browser) {
   await batch.locator("[type=submit]").click();
   await expect(batch).toHaveCount(0);
   assert.equal(new Set(assigned).size,9);
+  // Browsers without Popover use the native dialog and restore focus.
+  await page.evaluate(() => { HTMLElement.prototype.showPopover = undefined; });
+  const trigger = fallback.locator(".sml-library-categorize").first();
+  await trigger.click();
+  await expect(page.locator("dialog .sml-category-menu-list")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
   assert.deepEqual(errors,[]);
   await page.close();
 }

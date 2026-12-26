@@ -6,6 +6,7 @@ export function resultSelection(list, onCategories) {
   const occurrences = new Map();
   const order = [];
   let anchor;
+  let previousAnchor;
   let visibleCount = 0;
   const count = el("span", { role: "status", className: "sml-selection-count", "aria-atomic": "true" });
   const all = button("Select visible", selectVisible, { title: "Add all filtered results to this selection" });
@@ -99,6 +100,8 @@ export function resultSelection(list, onCategories) {
 
   // Rebuild only the display index. The selection survives filters and cached rows.
   function resetResults() {
+    previousAnchor = anchor && { id: anchor.dataset.cardId, group: anchor.dataset.group };
+    anchor = null;
     order.length = 0;
     occurrences.clear();
     visibleCount = 0;
@@ -114,12 +117,12 @@ export function resultSelection(list, onCategories) {
       if (ids.has(id)) visibleCount++;
     }
     if (row.classList.contains("sml-selected") !== ids.has(id)) paint(row, ids.has(id));
-    if (anchor?.dataset.cardId === id && anchor.dataset.group === row.dataset.group) anchor = row;
+    if (previousAnchor?.id === id && previousAnchor.group === row.dataset.group) anchor = row;
     return row;
   }
 
   function finishResults() {
-    if (anchor && !occurrences.get(anchor.dataset.cardId)?.includes(anchor)) anchor = null;
+    previousAnchor = null;
     update();
   }
 

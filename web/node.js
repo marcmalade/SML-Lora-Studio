@@ -10,15 +10,17 @@ const defaultLayout = () => ({ grouped: false, collapsed: [] });
 const emptyStack = () => ({ version: 1, enabled: true, rows: [], layout: defaultLayout() });
 
 function stackLabels() {
-  catalogueRequest ??= request("/catalog?view=stack").then((list) => {
+  if (catalogueRequest) return catalogueRequest;
+  const pending = request("/catalog?view=stack").then((list) => {
     const index = new Map();
     for (const card of list) {
       index.set(card.id, card);
       index.set(card.file, card);
     }
-    return index;
-  }).finally(() => { catalogueRequest = undefined; });
-  return catalogueRequest;
+    return { index, sfw: list.sfw };
+  }).finally(() => { if (catalogueRequest === pending) catalogueRequest = undefined; });
+  catalogueRequest = pending;
+  return pending;
 }
 
 function nodeMenu(anchor, label, content) {
@@ -336,10 +338,11 @@ export function installWidget(node) {
 
   host.addEventListener("sml-visibility", () => {
     policyRevision++;
+    catalogueRequest = undefined;
     cards.clear();
     filtered = true;
     render();
-    hydrate();
+    queueMicrotask(hydrate);
   });
 
   async function hydrate() {
@@ -347,9 +350,12 @@ export function installWidget(node) {
     if (!current.rows.length) return;
     try {
       const revision = policyRevision;
-      const [index, policy] = await Promise.all([stackLabels(), request("/policy")]);
+      const { index, sfw } = await stackLabels();
+      const safe = sfw ?? (await request("/policy")).sfw;
       if (current !== state || revision !== policyRevision) return;
-      filtered = policy.sfw;
+      filtered = safe;
+      host.dataset.sfw = String(safe);
+      cards.clear();
       for (const row of current.rows) {
         const card = index.get(row.id) || index.get(row.file);
         if (card && !cards.has(card.id)) remember(card);

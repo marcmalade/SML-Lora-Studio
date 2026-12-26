@@ -41,14 +41,20 @@ def classification(remote, local):
 
 
 def setup(conn, enabled):
+    from .catalog import stored_fields
+
     def card_allowed(metadata, overrides):
         try:
-            return classification(json.loads(metadata), json.loads(overrides)) == "allowed"
-        except (ValueError, TypeError, AttributeError):
+            local, remote = stored_fields({"user_overrides": overrides, "remote_metadata": metadata})
+            return classification(remote, local) == "allowed"
+        except (ValueError, TypeError, AttributeError, RecursionError):
             return False
 
     def media_allowed(source, raw):
-        details = json.loads(raw)
+        try:
+            details = json.loads(raw)
+        except (ValueError, TypeError, RecursionError):
+            return False
         if not isinstance(details, dict):
             return False
         return not details.get("red") and not details.get("sensitive") and (
@@ -61,7 +67,7 @@ def setup(conn, enabled):
         AND (remote_metadata<>'{}' OR NOT EXISTS
             (SELECT 1 FROM media WHERE lora_id=loras.id AND source='civitai'))""" if enabled else ""
     conn.execute("CREATE TEMP VIEW allowed_cards AS SELECT * FROM loras " + condition)
-    condition = "WHERE sml_media(source,details) AND lora_id IN (SELECT id FROM allowed_cards)" if enabled else ""
+    condition = "WHERE sml_media(source,details) AND EXISTS (SELECT 1 FROM allowed_cards WHERE id=media.lora_id)" if enabled else ""
     conn.execute("CREATE TEMP VIEW allowed_media AS SELECT * FROM media " + condition)
 
 
