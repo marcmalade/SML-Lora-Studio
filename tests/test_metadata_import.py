@@ -65,7 +65,7 @@ class ImportTests(studio.Storage, unittest.IsolatedAsyncioTestCase):
         self.assertEqual(next_launch.cards()[0]["id"], self.key)
         next_launch.set_safe_mode(True)
         after = launch()
-        self.assertEqual(after.visibility_status(), {"sfw": False, "sfw_startup": False})
+        self.assertEqual(after.visibility_status(), {"sfw": False, "sfw_startup": False, "hidden_categories": ["NSFW"]})
         after.set_safe_startup(True)
         self.assertFalse(after.safe_mode())
         self.assertEqual(launch().cards(), [])

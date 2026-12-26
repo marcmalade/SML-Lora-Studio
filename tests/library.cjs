@@ -17,7 +17,7 @@ async function exercise(browser) {
   let response = catalog;
   let assigned;
   let imports = 0;
-  let startup = true;
+  let startup = true, safe = false, hidden = ["NSFW"];
   let thumbnails = 0;
   catalog[0].tile = "preview";
   await page.route("**/*", route => {
@@ -29,19 +29,24 @@ async function exercise(browser) {
     if (/^\/ext\/sml\/[\w-]+\.(js|css)$/.test(u.pathname))
       return send(u.pathname.endsWith(".js") ? "text/javascript" : "text/css", fs.readFileSync(path.join(web, path.basename(u.pathname))));
     if (/\/(catalog|scan)$/.test(u.pathname)) return route.fulfill({
-      json: response, headers: { "X-SML-Damaged": response.length < catalog.length ? "1" : "0", "X-SML-SFW": "0" },
+      json: safe ? response.filter(c => !c.data.categories.some(n => hidden.includes(n))) : response, headers: { "X-SML-Damaged": response.length < catalog.length ? "1" : "0", "X-SML-SFW": safe ? "1" : "0" },
     });
     if (u.pathname === "/sml-lora/civitai/metadata/import") return route.fulfill({ json: { running: false } });
-    if (u.pathname === "/sml-lora/policy") return route.fulfill({ json: { sfw: false, sfw_startup: startup } });
-    if (u.pathname === "/sml-lora/policy/startup") {
-      startup = route.request().postDataJSON().sfw_startup;
-      return route.fulfill({ json: { sfw_startup: startup } });
+    if (u.pathname === "/sml-lora/policy") {
+      if (route.request().method() === "POST") safe = route.request().postDataJSON().sfw;
+      return route.fulfill({ json: { sfw: safe, sfw_startup: startup, hidden_categories: hidden } });
+    }
+    if (u.pathname === "/sml-lora/policy/categories") {
+      const data = route.request().postDataJSON();
+      startup = data.sfw_startup ?? startup;
+      hidden = data.merge ? [...new Set([...hidden, ...data.hidden_categories])] : data.hidden_categories;
+      return route.fulfill({ json: { sfw: safe, sfw_startup: startup, hidden_categories: hidden, changed: true } });
     }
     if (u.pathname === "/sml-lora/images/preview/thumbnail") {
       thumbnails++;
       return send("image/svg+xml", '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>');
     }
-    if (u.pathname === "/sml-lora/categories") return send("application/json", '["A","B"]');
+    if (u.pathname === "/sml-lora/categories") return send("application/json", '["A","B","NSFW"]');
     if (u.pathname === "/sml-lora/backup/json") {
       imports++;
       return send("application/json", JSON.stringify({ loras: 1, media: 0 }));
@@ -55,6 +60,7 @@ async function exercise(browser) {
   await page.goto("http://localhost/");
   await page.evaluate(async () => {
     localStorage.setItem("sml.autoCivitai", "false");
+    localStorage.setItem("sml.hiddenCategories", JSON.stringify(["A"]));
     window.lib = await import("/ext/sml/library.js");
     window.stack = [];
     window.activate = card => {
@@ -92,40 +98,40 @@ async function exercise(browser) {
   await expect(side.locator(".sml-list-cover, li img")).toHaveCount(0);
   assert.equal(await page.evaluate(() => localStorage.getItem("sml.libraryLayout")), "list");
 
-  const tools = side.getByText("Tools", { exact: true });
-  await tools.click();
-  const lock = side.getByRole("button", { name: "SFW Startup" });
-  await expect(lock).toHaveText("");
-  await expect(lock.locator(".sml-locked")).toBeVisible();
-  await lock.click();
-  await expect(lock.locator(".sml-unlocked")).toBeVisible();
-  assert.equal(startup, false);
-  await expect(side.getByRole("checkbox", { name: "SFW mode" })).not.toBeChecked();
-  await tools.click();
-
   const filters = side.locator(".sml-library-filters summary");
+  const lock = side.getByRole("button", { name: "SFW filter" });
   const eye = side.getByRole("button", { name: "Hidden categories" });
   const visibility = page.getByRole("dialog", { name: "Hidden categories" });
-  const save = visibility.getByRole("button", { name: "Save visibility" });
+  const save = visibility.getByRole("button", { name: "Save", exact: true });
+  assert.equal(await page.evaluate(() => localStorage.getItem("sml.hiddenCategories")), null);
+  assert.deepEqual(hidden, ["NSFW", "A"]);
   await filters.click();
+  await expect(lock).toHaveText("");
+  await expect(lock.locator(".sml-unlocked")).toBeVisible();
   await expect(eye).toHaveText("");
-  await expect(side.getByText("Show hidden categories")).toHaveCount(0);
-  await eye.click();
-  const hideA = visibility.getByRole("checkbox", { name: "A", exact: true });
-  await hideA.check();
-  await save.click();
+  await lock.click();
   await expect(rows).toHaveCount(5);
   await filters.click();
-  await expect(eye.locator(".sml-eye-closed")).toBeVisible();
+  await expect(lock.locator(".sml-locked")).toBeVisible();
   await eye.click();
-  await visibility.getByRole("checkbox", { name: "Show hidden categories" }).check();
+  await expect(visibility.getByText("Show hidden categories")).toHaveCount(0);
+  const hideA = visibility.getByRole("checkbox", { name: "A", exact: true });
+  await expect(hideA).toBeChecked();
+  await expect(visibility.getByRole("checkbox", { name: "NSFW" })).toBeChecked();
+  await visibility.getByRole("checkbox", { name: "Lock filter at ComfyUI startup" }).uncheck();
   await save.click();
+  await expect(visibility).toHaveCount(0);
+  assert.equal(startup, false);
+  assert.equal(safe, true);
+  await filters.click();
+  await lock.click();
   await expect(rows).toHaveCount(10);
   await filters.click();
-  await expect(eye.locator(".sml-eye-open")).toBeVisible();
   await eye.click();
   await hideA.uncheck();
   await save.click();
+  await expect(visibility).toHaveCount(0);
+  assert.deepEqual(hidden, ["NSFW"]);
 
   // Long names, wide controls, grouped rows and narrow containers must not bleed into the canvas.
   for (const width of [220, 250, 320, 400, 600, 720]) {

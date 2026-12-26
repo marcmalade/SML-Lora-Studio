@@ -35,7 +35,7 @@ def level(item, *, aggregate=False):
     for mask in (item.get("browsingLevel"), item.get("nsfwLevel")):
         if isinstance(mask, str):
             name = mask.strip().upper().replace("-", "")
-            if name in ("X", "XXX", "EXPLICIT", "BLOCKED"):
+            if name in ("X", "XXX", "18+", "EXPLICIT", "BLOCKED"):
                 return "explicit"
             if name in ("NONE", "SOFT", "PG", "PG13", "G", "MATURE", "R"):
                 result = "safe"
@@ -53,8 +53,7 @@ def detected(remote, local, path):
     """Automatic signals are recomputed, never written into manual categories."""
     # The old "mature" value combined R, mixed masks and X. Keep legacy cards
     # available and recheck them by ID instead of treating them all as explicit.
-    version = remote.get("version_rating")
-    if version == "explicit" or (remote.get("model_rating") == "explicit" and version != "safe"):
+    if "explicit" in (remote.get("version_rating"), remote.get("model_rating")):
         return True
     for data in (remote, local):
         if any(tag.lower() == "xxx" for tag in data.get("tags", [])):
@@ -66,21 +65,27 @@ def detected(remote, local, path):
     return False
 
 
-def classification(remote, local, path=""):
+def hidden_categories(conn):
+    return frozenset(row[0] for row in conn.execute("SELECT name FROM hidden_categories"))
+
+
+def classification(remote, local, path="", hidden=frozenset()):
     from .catalog import display_categories
 
-    _, automatic, manual = display_categories(local, remote, path)
-    return "restricted" if automatic or manual else "allowed"
+    names, automatic, manual = display_categories(local, remote, path)
+    return "restricted" if automatic or manual or not hidden.isdisjoint(names) else "allowed"
 
 
 def setup(conn, enabled):
     from .catalog import stored_fields
 
+    hidden = hidden_categories(conn) if enabled else frozenset()
+
     @lru_cache(maxsize=32)
     def card_allowed(metadata, overrides, path):
         try:
             local, remote = stored_fields({"user_overrides": overrides, "remote_metadata": metadata})
-            return classification(remote, local, path) == "allowed"
+            return classification(remote, local, path, hidden) == "allowed"
         except (ValueError, TypeError, AttributeError, RecursionError):
             return False
 

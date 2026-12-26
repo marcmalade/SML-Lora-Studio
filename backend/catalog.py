@@ -309,6 +309,9 @@ class Catalog:
                                 conn.execute("ALTER TABLE media ADD COLUMN kind TEXT NOT NULL DEFAULT 'image'")
                             # Older catalogs could delete this category before it controlled SFW.
                             save_category_names(conn, [NSFW])
+                            conn.execute("""CREATE TABLE IF NOT EXISTS hidden_categories (
+                                name TEXT PRIMARY KEY NOT NULL REFERENCES categories(name) ON DELETE CASCADE)""")
+                            conn.execute("INSERT OR IGNORE INTO hidden_categories VALUES (?)", (NSFW,))
                             # Additive extension to v4, readable by the previous release.
                             columns = {row[1] for row in conn.execute("PRAGMA table_info(media)")}
                             if "details" not in columns:
@@ -334,13 +337,13 @@ class Catalog:
 
     def recheckable(self):
         with self.connection() as conn:
-            rows = conn.execute("SELECT id,path,user_overrides,remote_metadata FROM loras WHERE remote_metadata<>'{}'")
+            rows = conn.execute("SELECT id,user_overrides,remote_metadata FROM allowed_cards WHERE remote_metadata<>'{}'")
             keys = []
             for row, (local, remote) in readable_fields(rows):
                 needs_check = any(remote.get(field) not in ("safe", "explicit")
                                   for field in ("version_rating", "model_rating"))
                 if (remote.get("version_id") and not local.get("offline") and local.get("origin") != "Privé"
-                        and needs_check and policy.classification(remote, local, row["path"]) == "allowed"):
+                        and needs_check):
                     keys.append(row["id"])
             return keys
 
@@ -358,20 +361,44 @@ class Catalog:
             conn.execute("INSERT OR REPLACE INTO studio_settings VALUES ('sfw_startup',?)", ("1" if value else "0",))
         return {"sfw_startup": value}
 
+    def set_hidden_categories(self, names, *, startup=None, merge=False):
+        if not isinstance(names, list) or type(merge) is not bool:
+            raise ValueError("Invalid hidden category list.")
+        if startup is not None and type(startup) is not bool:
+            raise ValueError("SFW Startup must be a boolean.")
+        requested = {require_category_name(name, maximum=65536) for name in names} | {NSFW}
+        with self.connection(write=True) as conn:
+            prior = policy.hidden_categories(conn)
+            known = set(read_category_names(conn))
+            if merge:
+                # Earlier builds stored hidden names per browser. Never unhide another user's choices.
+                requested = prior | (requested & known)
+            elif requested - known:
+                raise ValueError("Categories changed. Reopen Hidden categories and try again.")
+            if startup is not None:
+                conn.execute("INSERT OR REPLACE INTO studio_settings VALUES ('sfw_startup',?)", ("1" if startup else "0",))
+            if requested != prior:
+                conn.executemany("DELETE FROM hidden_categories WHERE name=?", ((name,) for name in prior - requested))
+                conn.executemany("INSERT INTO hidden_categories VALUES (?)", ((name,) for name in requested - prior))
+            return {"hidden_categories": sorted(requested), "sfw_startup": policy.startup_enabled(conn),
+                    "sfw": policy.enabled(conn), "changed": requested != prior}
+
     def visibility_status(self):
         with self.connection() as conn:
-            status = {"sfw": policy.enabled(conn), "sfw_startup": policy.startup_enabled(conn)}
+            hidden = policy.hidden_categories(conn)
+            status = {"sfw": policy.enabled(conn), "sfw_startup": policy.startup_enabled(conn),
+                      "hidden_categories": sorted(hidden)}
             if not status["sfw"]:
                 return status
             groups = {"unknown": 0, "restricted": 0}
             for row in conn.execute("""SELECT path,remote_metadata,user_overrides FROM loras
                                        WHERE id NOT IN (SELECT id FROM allowed_cards)"""):
                 try:
-                    local, remote = stored_fields(row)
-                    label = policy.classification(remote, local, row["path"])
+                    stored_fields(row)
+                    label = "restricted"
                 except DamagedCard:
                     label = "unknown"
-                groups[label if label in groups else "unknown"] += 1
+                groups[label] += 1
             return status | groups
 
     @contextmanager
@@ -576,8 +603,9 @@ class Catalog:
                 else:
                     merged[field] = value
             names = card_categories(merged, remote)
-            hidden = policy.enabled(conn) and policy.classification(remote, merged, row["path"]) != "allowed"
-            if hidden and not (merged.get("sensitive") or NSFW in names):
+            masked = policy.hidden_categories(conn)
+            hidden = policy.enabled(conn) and policy.classification(remote, merged, row["path"], masked) != "allowed"
+            if hidden and not (merged.get("sensitive") or masked.intersection(names)):
                 raise ValueError("Turn off SFW before restricting this card.")
             save_category_names(conn, names)
             conn.execute("UPDATE loras SET user_overrides=?,updated=? WHERE id=?", (dump(merged), now(), key))
@@ -585,10 +613,7 @@ class Catalog:
 
     def categories(self):
         with self.connection() as conn:
-            if policy.enabled(conn):
-                names = {name for _, fields in readable_fields(conn.execute("SELECT * FROM allowed_cards"))
-                         for name in card_categories(*fields)}
-                return sorted(names | {NSFW}, key=str.casefold)
+            # Editing and visibility need the complete directory, including empty categories.
             return read_category_names(conn)
 
     def create_category(self, category):
@@ -638,7 +663,7 @@ class Catalog:
         changes = []
         with self.connection(write=True) as conn:
             save_category_names(conn, additions)
-            hidden = NSFW in additions and policy.enabled(conn)
+            hidden = policy.enabled(conn) and bool(policy.hidden_categories(conn).intersection(additions))
             unique = list(dict.fromkeys(keys))
             for start in range(0, len(unique), 500):
                 batch = unique[start:start + 500]

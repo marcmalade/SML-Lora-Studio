@@ -157,7 +157,9 @@ In a different workflow on the same ComfyUI instance, open **Presets** on anothe
 
 ## Back up your library
 
-Open **Backups** in the sidebar, the expanded library or **+ Add LoRA**. The file downloads to your browser, even when ComfyUI runs on a different machine.
+When updating, replace only the node folder under `custom_nodes`. Keep the same ComfyUI user directory to retain imported Civitai cards, cached media, categories and visibility preferences. On first opening the library, Studio merges previous hidden categories from the browser into the catalog. Both JSON and ZIP include hidden categories.
+
+Unlock the filter in **Filters** and open **Backups** in the sidebar, the expanded library or **+ Add LoRA**. The file downloads to your browser, even when ComfyUI runs on a different machine.
 
 <p align="center">
   <img src="docs/media/v058-backups.png" width="450" alt="LoRA Library Backups in the sidebar with Export ZIP, Export JSON and Import backup.">
@@ -190,9 +192,9 @@ Click a row to select it. The sidebar **+** can send LoRAs to the only loader in
 | **Filters → Base models** | Search the public Civitai model list and local model names by prefix. Type `kr` for Krea and Kroma options. Check multiple models to include matches for any of them. |
 | **Categories** | Search and check one or more categories in the toolbar menu. The default categories are **Artistic**, **Characters**, **NSFW**, and **Styles**. Use **Unassigned** to find LoRAs with no categories. |
 | **Filters → Any source** | Show Local, Private, Civitai, or Mixed cards. |
-| **Filters → eye icon** | In **Hidden categories**, check the categories to hide in this browser and click **Save visibility**. Check **Show hidden categories** in that dialog and save to reveal them in this view only. SFW mode still applies. |
-| **Tools → SFW mode** | Hide automatically and manually classified NSFW cards and sensitive examples. Unrated content may remain visible. To mark several cards, select them and choose **Categories → NSFW → Apply** in the selection bar. Full backups and automatic hash lookup require switching SFW mode off. |
-| **Lock beside SFW mode** | Locked by default, ComfyUI starts with SFW mode on. Unlock to start with SFW mode off. This setting applies to the whole catalog at startup and leaves the current session unchanged. |
+| **Filters → lock** | Lock to hide LoRAs in any checked category and filter sensitive examples. Unlock to show them again. Search and other filters still apply. The lock controls the whole catalog. Unlock before full backups, category deletion or automatic hash lookup. |
+| **Filters → eye** | Open **Hidden categories**, select categories and click **Save**. **NSFW** stays checked. **Lock filter at ComfyUI startup** is on by default and sets the next startup independently of the current lock. |
+| **NSFW** | Explicit Civitai model or version ratings add this category automatically. Isolated explicit examples are filtered individually. Unrated content may remain visible. To mark several cards, select them and choose **Categories → NSFW → Apply** in the selection bar. To remove manual assignments, unlock, select cards, then choose **Remove from selected LoRAs** and **NSFW**. Automatic labels remain. |
 | **Tools → Import example metadata** | Import available Civitai settings for accessible linked examples in the background. Private and offline cards are skipped. Manual edits are preserved. Reopen the library to follow progress. **Stop metadata import** or changing the current SFW mode stops the job and keeps saved results. |
 | **Filters → Favorites / Has a prompt** | See your starred shortlist or cards with a saved positive or negative default prompt. |
 | **View** | **List** shows titles and details without loading thumbnails. Choose **Thumbnails** for compact previews in the sidebar or **Tiles** in **Expand** and the node picker. The browser remembers the choice. |

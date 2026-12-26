@@ -1,5 +1,5 @@
 import { gallery } from "./gallery.js";
-import { editCategory, saveCardCategories } from "./categories.js";
+import { editCategory } from "./categories.js";
 import { autoSave, baseModelField, button, cardSource, copy, display, el,
   formatFileDate, formatFileSize, modal, origins, request, select, watchCivitai } from "./ui.js";
 
@@ -246,15 +246,15 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
     function replaceCard(updated) {
       if (updated.hidden_by_sfw) {
         dialog.close();
-        window.dispatchEvent(new Event("sml-nsfw-changed"));
+        window.dispatchEvent(new Event("sml-card-categories-changed"));
         return;
       }
-      const changedNSFW = card.data.categories.includes("NSFW") !== updated.data.categories.includes("NSFW");
+      const changedCategories = JSON.stringify(card.data.categories) !== JSON.stringify(updated.data.categories);
       card = updated;
       if (!dialog.open) return;
       render();
       onChange?.(card);
-      if (stack && changedNSFW) window.dispatchEvent(new Event("sml-nsfw-changed"));
+      if (stack && changedCategories) window.dispatchEvent(new Event("sml-card-categories-changed"));
     }
 
     async function relink() {
@@ -346,11 +346,6 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
       }, { "aria-pressed": String(Boolean(local[field])) });
       const menu = el("details", { className: "sml-popover" }, el("summary", { textContent: "Civitai" }),
         el("div", { className: "sml-tool-panel" },
-          button(card.nsfw_manual ? "Remove manual NSFW label" : card.nsfw_auto ? "NSFW · Automatic" : "Mark LoRA as NSFW", async () => {
-            try {
-              await saveCardCategories(card, card.nsfw_manual ? [] : ["NSFW"], card.nsfw_manual ? ["NSFW"] : [], replaceCard);
-            } catch (error) { status(error.message); }
-          }, { disabled: card.nsfw_auto && !card.nsfw_manual }),
           privacy("offline", local.offline ? "Allow network" : "Keep offline"),
           card.present ? button("Look up by SHA-256", () => start({ method: "hash" })) : null,
           button("Link manually", () => syncOptions(card, start)),
@@ -375,7 +370,13 @@ export async function openInfo({ key, file, stack, onChange, categories }) {
         else {
           if (jobs.get(key) === id) jobs.delete(key);
           stop.hidden = true;
-          await update();
+          try {
+            await update();
+          } catch (error) {
+            if (error.status !== 404) throw error;
+            replaceCard({ hidden_by_sfw: true });
+            return;
+          }
           await images.refresh();
         }
       } catch (error) {

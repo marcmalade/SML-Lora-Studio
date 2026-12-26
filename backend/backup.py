@@ -64,7 +64,9 @@ def snapshot(catalog):
         presets = [{"name": row["name"], "stack": json.loads(row["stack"])}
                    for row in conn.execute("SELECT * FROM presets ORDER BY name")]
         categories = read_category_names(conn)
-    return {"format": "seventh-moon-lora-studio", "version": 1, "loras": models, "presets": presets, "categories": categories}
+        hidden = sorted(policy.hidden_categories(conn))
+    return {"format": "seventh-moon-lora-studio", "version": 1, "loras": models, "presets": presets,
+            "categories": categories, "hidden_categories": hidden}
 
 
 def check_structure(manifest):
@@ -110,7 +112,7 @@ def serialize(catalog, media, target=None):
         append('],"categories":[')
         for index, row in enumerate(conn.execute("SELECT name FROM categories ORDER BY name COLLATE NOCASE")):
             append(("," if index else "") + dump(row["name"]))
-        append("]}")
+        append('],"hidden_categories":' + dump(sorted(policy.hidden_categories(conn))) + "}")
     check_structure(manifest)
     if target is None:
         return bytes(manifest)
@@ -210,6 +212,12 @@ def _restore(catalog, media, raw, archive, staged):
     if not isinstance(categories, list):
         raise ValueError("Invalid categories in backup.")
     category_names = [require_category_name(name, maximum=65536) for name in categories]
+    hidden = data.get("hidden_categories", [])
+    if not isinstance(hidden, list):
+        raise ValueError("Invalid hidden categories in backup.")
+    hidden_names = {require_category_name(name, maximum=65536) for name in hidden}
+    if not hidden_names.issubset(category_names):
+        raise ValueError("Unknown hidden category in backup.")
     available = set(archive.namelist()) if archive else set()
     restored = set()
     verified = set()
@@ -361,6 +369,8 @@ def _restore(catalog, media, raw, archive, staged):
     file_count = 0
     with install(catalog, media, staged, restored) as conn:
         save_category_names(conn, category_names)
+        # Importing a library never unmasks categories in the receiving catalog.
+        conn.executemany("INSERT OR IGNORE INTO hidden_categories VALUES (?)", ((name,) for name in hidden_names))
         for old_id, name, overrides, remote, entries, cover in models:
             row = conn.execute("SELECT * FROM loras WHERE id=? OR path=? ORDER BY (id=?) DESC LIMIT 1",
                                (old_id, name, old_id)).fetchone()

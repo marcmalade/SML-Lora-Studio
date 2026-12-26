@@ -6,24 +6,19 @@ function categoryOrder(a, b) {
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 }
 
-export function editHiddenCategories(existing, hidden, showHidden, onSave) {
-  const { dialog } = modal("Hidden categories", "sml-small");
-  const reveal = el("input", { type: "checkbox", checked: showHidden });
-  const names = [...new Set([...existing, ...hidden])].sort((a, b) => a.localeCompare(b));
-  const choices = names.map((name) => el("label", { className: "sml-category-option" },
-    el("input", { type: "checkbox", name: "category", value: name, checked: hidden.has(name) }),
+export function editHiddenCategories(existing, hidden, startup, onSave) {
+  const names = [...new Set([...existing, ...hidden])].sort(categoryOrder);
+  const choices = names.map(name => el("label", { className: "sml-category-option",
+    title: name === "NSFW" ? "Always hidden while the SFW filter is locked" : "" },
+    el("input", { type: "checkbox", value: name, checked: hidden.has(name), disabled: name === "NSFW" }),
     el("span", { textContent: name })));
-  const form = el("form", { className: "sml-form", onsubmit: (event) => {
-    event.preventDefault();
-    onSave(new Set(new FormData(form).getAll("category")), reveal.checked);
-    dialog.close();
-  } }, el("p", { textContent: "Checked categories are hidden by default in the library and picker in this browser." }),
-    el("div", { className: "sml-category-items", role: "group", "aria-label": "Categories to hide" }, choices),
-    el("label", { className: "sml-check" }, reveal, "Show hidden categories"),
-    el("p", { className: "sml-muted", textContent: "Only in this view. SFW mode still applies." }),
-    el("div", { className: "sml-actions" }, button("Cancel", () => dialog.close()),
-      el("button", { type: "submit", className: "sml-primary", textContent: "Save visibility" })));
-  dialog.append(form);
+  const start = el("input", { type: "checkbox", checked: startup });
+  const list = el("div", { className: "sml-category-items", role: "group", "aria-label": "Categories to hide" }, choices);
+  const content = el("div", { className: "sml-hidden-settings" },
+    el("p", { textContent: "Lock the filter to hide LoRAs in any checked category. Unlock it to show them again." }),
+    list, el("label", { className: "sml-check" }, start, "Lock filter at ComfyUI startup"));
+  categoryDialog("Hidden categories", "Save", content, () =>
+    onSave(choices.filter(row => row.firstChild.checked).map(row => row.firstChild.value), start.checked));
 }
 
 function categoryDialog(title, label, content, submit) {
@@ -60,8 +55,6 @@ function createCategory(initial, onCreate) {
 const openMenus = new WeakMap();
 
 export function categoryMenu(trigger, names, selection, { onChange, onApply, onCreate, onDelete, batch = false, autoNSFW = false }) {
-  // A hidden category can still be assigned as a safety flag.
-  if (onApply) names = [...names, "NSFW"];
   const open = openMenus.get(trigger);
   if (open?.matches(":popover-open")) {
     open.hidePopover();
@@ -203,7 +196,7 @@ function applyVisibility(result) {
   try { localStorage.setItem("sml.policyRevision", String(Date.now())); } catch { /* Single tab */ }
 }
 
-export async function saveCardCategories(card, add, remove, onSave) {
+async function saveCardCategories(card, add, remove, onSave) {
   const updated = await request(`/cards/${card.id}/categories`, "PATCH", { add, remove });
   applyVisibility(updated);
   onSave(updated);
@@ -216,7 +209,7 @@ export function editCategory(trigger, card, names, onSave, flush) {
     const add = [...next].filter((name) => !original.has(name));
     const remove = [...original].filter((name) => !next.has(name) && names.includes(name));
     if (!add.length && !remove.length) return;
-    if (flush && add.includes("NSFW") && !await flush()) throw new Error("Save your edits first.");
+    if (flush && !await flush()) throw new Error("Save your edits first.");
     await saveCardCategories(card, add, remove, onSave);
   };
   categoryMenu(trigger, names, selection, { autoNSFW: card.nsfw_auto && !card.nsfw_manual, onApply: save, onCreate: (name) => {

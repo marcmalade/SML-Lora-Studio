@@ -42,7 +42,7 @@ class ExampleTests(Storage, unittest.IsolatedAsyncioTestCase):
     def test_art_and_mixed_ratings(self):
         for mask in (3, 4, 7, 11, 15, 60):
             self.assertEqual(policy.level({"nsfwLevel": mask, "nsfw": True}, aggregate=True), "safe")
-        for value in (8, 16, 32, "X", "XXX", "8"):
+        for value in (8, 16, 32, "X", "XXX", "8", "18+"):
             self.assertEqual(policy.level({"nsfwLevel": value}), "explicit")
         self.assertEqual(policy.level({"nsfwLevel": "Mature", "nsfw": True, "browsingLevel": 4}), "safe")
         for item in ({}, {"nsfw": True}, {"nsfwLevel": 0}):

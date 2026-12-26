@@ -460,6 +460,10 @@ export function gallery({ key, add, replace, status, onPromptsChange }) {
             }
           } else {
             const result = await request(sourcePath + "/recover", "POST", { link: link.value.trim(), retry });
+            if (result.hidden_by_sfw) {
+              window.dispatchEvent(new CustomEvent("sml-policy", { detail: true }));
+              return;
+            }
             status = result.status;
           }
           if (!dialog.open) return;

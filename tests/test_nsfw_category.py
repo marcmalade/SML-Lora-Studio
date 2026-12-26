@@ -114,3 +114,94 @@ class NsfwCategory(Storage, unittest.IsolatedAsyncioTestCase):
                 result = await http.patch(f"/sml-lora/cards/{self.other}", headers=headers, json={"category": "NSFW"})
                 self.assertEqual(await result.json(), {"hidden_by_sfw": True})
                 self.assertEqual(self.catalog.cards(), [])
+
+    async def test_hidden_categories_all_share_the_active_lock(self):
+        self.catalog.edit(self.key, {"categories": ["Artistic", "Sky"]})
+        self.catalog.create_category("Empty collection")
+        self.svc.record(self.key, remote, [photo], "", "version")
+        mid = self.media.page(self.key, 0, 15)["items"][0]["id"]
+        self.media.cache_remote(self.key, mid, photo["url"], image(7), True, "image")
+        self.catalog.set_safe_mode(True)
+        headers = {"X-SML-Studio": "1"}
+        path = "/sml-lora/policy/categories"
+        async with TestClient(TestServer(studio.ServiceTest().studio_app(self.catalog))) as http:
+            initial = await (await http.get("/sml-lora/policy")).json()
+            self.assertEqual(initial["hidden_categories"], ["NSFW"])
+            self.assertTrue(initial["sfw_startup"])
+            response = await http.post(path, headers=headers, json={"hidden_categories": ["Sky"], "sfw_startup": False})
+            self.assertEqual(await response.json(), {"hidden_categories": ["NSFW", "Sky"], "sfw": True,
+                                                     "sfw_startup": False, "changed": True})
+            self.assertEqual(self.catalog.visibility_status()["restricted"], 1)
+            self.assertIn("Empty collection", self.catalog.categories())
+            self.assertIn("Sky", self.catalog.categories())
+            self.assertEqual(self.svc.metadata_keys(), [])
+            for view in ("stack", "library"):
+                self.assertEqual([x["id"] for x in self.catalog.cards(view)], [self.other])
+            for endpoint in ("/cards/" + self.key, "/images/" + mid + "/thumbnail"):
+                self.assertEqual((await http.get("/sml-lora" + endpoint)).status, 404)
+            self.assertTrue(self.catalog.assign_category([self.other], "Sky")["hidden_by_sfw"])
+            self.assertEqual(self.catalog.cards(), [])
+            await http.post("/sml-lora/policy", headers=headers, json={"sfw": False})
+            self.assertEqual(len(self.catalog.cards()), 2)
+            self.assertEqual(self.catalog.get(self.key)["data"]["categories"], ["Artistic", "Sky"])
+            self.assertTrue(self.media.file(mid, "thumbnail").exists())
+            response = await http.post(path, headers=headers, json={"hidden_categories": ["Unknown"], "sfw_startup": True})
+            self.assertEqual(response.status, 400)
+            self.assertFalse(self.catalog.visibility_status()["sfw_startup"])
+            self.assertEqual(self.catalog.visibility_status()["hidden_categories"], ["NSFW", "Sky"])
+
+    def test_browser_migration_and_portable_hidden_categories(self):
+        self.catalog.edit(self.key, {"categories": ["Styles", "Artistic"]})
+        self.catalog.set_hidden_categories(["Styles"])
+        result = self.catalog.set_hidden_categories(["character", "Old deleted category"], merge=True)
+        self.assertEqual(result["hidden_categories"], ["Characters", "NSFW", "Styles"])
+        self.assertFalse(self.catalog.set_hidden_categories(["Styles"], merge=True)["changed"])
+        self.svc.record(self.key, remote, [photo], "", "version")
+        target = Catalog(self.root / "replacement", self.folders)
+        target.set_hidden_categories(["Artistic"])
+        backup.restore_data(target, Media(target), backup.serialize(self.catalog, self.media))
+        next_launch = Catalog(target.directory, self.folders, start_session=True)
+        self.assertEqual(next_launch.visibility_status()["hidden_categories"], ["Artistic", "Characters", "NSFW", "Styles"])
+        self.assertEqual(len(next_launch.cards("library")), 1)
+        next_launch.set_safe_mode(False)
+        restored = next_launch.get_by_path(self.catalog.get(self.key)["file"])
+        self.assertEqual(restored["remote_metadata"]["version_id"], "42")
+        self.assertEqual(restored["data"]["categories"], ["Styles", "Artistic"])
+        next_launch.delete_category("Styles")
+        next_launch.create_category("Styles")
+        self.assertNotIn("Styles", next_launch.visibility_status()["hidden_categories"])
+        self.assertIn("NSFW", next_launch.visibility_status()["hidden_categories"])
+
+    def test_old_backups_do_not_reset_the_lock_or_local_choices(self):
+        data = backup.snapshot(self.catalog)
+        data.pop("hidden_categories")
+        self.catalog.set_hidden_categories(["Styles"])
+        backup.restore_data(self.catalog, self.media, dump(data).encode())
+        self.assertEqual(self.catalog.visibility_status()["hidden_categories"], ["NSFW", "Styles"])
+
+    async def test_example_lookup_honours_explicit_version_before_requesting_images(self):
+        self.svc.record(self.key, remote, [photo], "", "version")
+        self.catalog.set_safe_mode(True)
+        with patch.object(self.svc, "json", return_value={"id": 42, "modelId": 5, "nsfwLevel": "18+"}) as remote_lookup:
+            result = await self.svc.enrich(self.key)
+            self.assertTrue(result["hidden_by_sfw"])
+            self.assertEqual(remote_lookup.await_count, 1)
+        self.assertEqual(self.svc.metadata_keys(), [])
+        self.catalog.set_safe_mode(False)
+        card = self.catalog.get(self.key)
+        self.assertTrue(card["nsfw_auto"])
+        self.assertEqual(card["remote_metadata"]["version_id"], "42")
+        self.assertEqual(self.media.page(self.key, 0, 15)["total"], 1)
+
+    def test_first_explicit_civitai_link_while_locked_persists_without_previews(self):
+        self.catalog.set_safe_mode(True)
+        self.catalog.edit(self.key, {"categories": ["Artistic"]})
+        self.svc.record(self.key, remote | {"model_rating": "explicit"}, [photo], "", "version")
+        self.assertEqual([row["id"] for row in self.catalog.cards("library")], [self.other])
+        self.catalog.set_safe_mode(False)
+        restored = self.catalog.get(self.key)
+        self.assertEqual(restored["remote_metadata"]["version_id"], "42")
+        self.assertEqual(restored["data"]["categories"], ["Artistic", "NSFW"])
+        self.assertTrue(restored["nsfw_auto"])
+        self.assertFalse(restored["nsfw_manual"])
+        self.assertEqual(self.media.page(self.key, 0, 15)["total"], 0)

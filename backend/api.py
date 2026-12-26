@@ -108,22 +108,35 @@ def register(routes, catalog):
     async def preferences(request):
         return await asyncio.to_thread(catalog.visibility_status)
 
+    def visibility_changed():
+        nonlocal policy_revision
+        policy_revision += 1
+        if auto_task and not auto_task.done():
+            auto_task.cancel()
+        stop_metadata()
+        for job in jobs.values():
+            if job.state == "running" and not job.cancelled.is_set():
+                job.cancelled.set()
+                job.task.cancel()
+
     @route("POST", "/policy")
     async def set_preferences(request):
-        nonlocal policy_revision
         value = (await object_body(request)).get("sfw")
         async with policy_lock:
             if type(value) is bool and value == await asyncio.to_thread(catalog.safe_mode):
                 return {"sfw": value}
             result = await asyncio.to_thread(catalog.set_safe_mode, value)
-            policy_revision += 1
-            if auto_task and not auto_task.done():
-                auto_task.cancel()
-            stop_metadata()
-            for job in jobs.values():
-                if job.state == "running" and not job.cancelled.is_set():
-                    job.cancelled.set()
-                    job.task.cancel()
+            visibility_changed()
+            return result
+
+    @route("POST", "/policy/categories")
+    async def set_hidden_categories(request):
+        data = await object_body(request)
+        async with policy_lock:
+            result = await asyncio.to_thread(catalog.set_hidden_categories, data.get("hidden_categories"),
+                                             startup=data.get("sfw_startup"), merge=data.get("merge", False))
+            if result["changed"] and result["sfw"]:
+                visibility_changed()
             return result
 
     @route("POST", "/policy/startup")
@@ -281,6 +294,7 @@ def register(routes, catalog):
             raise
 
     async def import_examples():
+        nonlocal policy_revision
         try:
             keys = await asyncio.to_thread(civitai.metadata_keys)
             metadata["total"] = len(keys)
@@ -290,6 +304,9 @@ def register(routes, catalog):
                 try:
                     result = await enrich_card(key)
                     metadata["updated"] += result["updated"]
+                    if result.get("hidden_by_sfw"):
+                        policy_revision += 1
+                        metadata["restricted"] += 1
                 except (KeyError, ValueError, TimeoutError) as error:
                     metadata["skipped"] += 1
                     if isinstance(error, RemoteError) and error.status in (401, 403, 429):
@@ -318,7 +335,7 @@ def register(routes, catalog):
         async with policy_lock:
             if not metadata["running"]:
                 metadata.clear()
-                metadata.update(running=True, stopping=False, total=0, checked=0, updated=0, skipped=0)
+                metadata.update(running=True, stopping=False, total=0, checked=0, updated=0, skipped=0, restricted=0)
                 metadata_task = asyncio.create_task(import_examples())
                 metadata_task.add_done_callback(finish_metadata)
             return metadata.copy()

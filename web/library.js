@@ -25,13 +25,11 @@ const layoutKey = "sml.libraryLayout";
 const groupKey = "sml.libraryGrouped";
 const hiddenKey = "sml.hiddenCategories";
 const layoutChanged = "sml-library-layout-changed";
-const visibilityChanged = "sml-category-visibility-changed";
 const catalogChanged = "sml-library-catalog-changed";
 let preferredSort = sorts[0][0];
 let preferredFamilies = [];
 let preferredLayout = "list";
 let preferredGrouping = "";
-let hiddenCategories = new Set();
 try {
   const storedSort = localStorage.getItem(sortKey);
   if (sorts.some(([key]) => key === storedSort)) preferredSort = storedSort;
@@ -44,16 +42,22 @@ try {
   else if (groupings.some(([key]) => key === storedGrouping)) preferredGrouping = storedGrouping;
 } catch { /* This browser does not allow persistent preferences. */ }
 
-function readHiddenCategories(value) {
+// Import the previous per-browser choices before the first library read.
+// A merge cannot reveal an existing category in a shared catalog.
+let migration;
+async function migrateHiddenCategories() {
+  let names;
   try {
-    const saved = JSON.parse(value);
-    if (Array.isArray(saved)) return new Set(saved.filter((name) => typeof name === "string" && name).map(categoryName));
-  } catch { /* Ignore malformed preferences. */ }
-  return new Set();
+    const saved = JSON.parse(localStorage.getItem(hiddenKey));
+    if (Array.isArray(saved)) names = saved.filter(name => typeof name === "string" && name.trim()).map(categoryName);
+  } catch { return; }
+  if (!names?.length) return;
+  const result = await request("/policy/categories", "POST", { hidden_categories: names, merge: true });
+  try { localStorage.removeItem(hiddenKey); } catch { /* Repeating this merge is harmless. */ }
+  if (result.changed && result.sfw) {
+    for (const node of document.querySelectorAll(".sml-node")) node.dispatchEvent(new Event("sml-visibility"));
+  }
 }
-
-try { hiddenCategories = readHiddenCategories(localStorage.getItem(hiddenKey)); }
-catch { /* The current session can still hide categories. */ }
 
 function notifyLibraries(type, except, detail) {
   for (const panel of document.querySelectorAll(".sml-library")) {
@@ -61,18 +65,13 @@ function notifyLibraries(type, except, detail) {
   }
 }
 
-window.addEventListener("storage", (event) => {
-  if (event.storageArea !== localStorage || (event.key !== hiddenKey && event.key !== null)) return;
-  hiddenCategories = readHiddenCategories(event.newValue);
-  notifyLibraries(visibilityChanged);
-});
-
 // Keep the work on ComfyUI. All open panels share one short status request per tick.
 const metadataChanged = "sml-metadata-progress";
 let metadataRunning = false;
 let metadataTimer;
 let metadataPending = false;
 let metadataRevision = 0;
+let metadataRestricted = 0;
 
 async function monitorMetadata(method = "GET") {
   if (metadataPending || !document.querySelector(".sml-library")) return;
@@ -88,7 +87,10 @@ async function monitorMetadata(method = "GET") {
     const wasRunning = metadataRunning;
     metadataRunning = job.running;
     if (job.running || wasRunning || metadataPending) {
-      notifyLibraries(metadataChanged, null, { ...job, refresh: !job.running });
+      const restricted = (job.restricted ?? 0) > metadataRestricted;
+      metadataRestricted = job.restricted ?? 0;
+      if (restricted) publishPolicy(true);
+      notifyLibraries(metadataChanged, null, { ...job, refresh: !job.running && !restricted });
     }
     if (job.running) metadataTimer = setTimeout(monitorMetadata, 1000);
   } catch (error) {
@@ -108,18 +110,9 @@ async function monitorMetadata(method = "GET") {
   }
 }
 
-function displayStartup(control, enabled) {
-  control.setAttribute("aria-pressed", String(enabled));
-  control.title = enabled
-    ? "SFW at startup: on. Click to start ComfyUI without the filter next time."
-    : "SFW at startup: off. Click to start ComfyUI with the filter next time.";
-}
-
-function syncStartup(value) {
-  if (typeof value !== "boolean") return;
-  for (const control of document.querySelectorAll(".sml-library .sml-sfw-startup")) {
-    if (!control.disabled) displayStartup(control, value);
-  }
+function publishPolicy(sfw) {
+  window.dispatchEvent(new CustomEvent("sml-policy", { detail: sfw }));
+  try { localStorage.setItem("sml.policyRevision", String(Date.now())); } catch { /* Single tab */ }
 }
 
 function familyValue(model) {
@@ -169,13 +162,16 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   order.className = "sml-library-sort";
   const favorites = el("input", { type: "checkbox" });
   const withPrompt = el("input", { type: "checkbox" });
-  let showHidden = false;
+  let safe = true;
+  let startSafe = true;
+  let restrictedCount = 0;
+  let hiddenCategories = new Set(["NSFW"]);
   const auto = el("input", { type: "checkbox", className: "sml-auto-lookup", checked: automaticCivitaiEnabled() });
   const list = el("div", { className: "sml-library-list", role: "region", tabIndex: 0,
     "aria-label": "LoRA results", "aria-keyshortcuts": "Control+A Meta+A" });
   const selection = resultSelection(list, choose ? null : (trigger, ids, hidden) => {
     trigger.title = ids.length + " selected · " + hidden + " hidden";
-    categorizeSelection(trigger, ids, hidden, existingCategories, async (updated, restricted, removedNSFW) => {
+    categorizeSelection(trigger, ids, hidden, availableCategories, async (updated, restricted, removedNSFW) => {
       await reloadAfterEdit();
       state.textContent = restricted ? updated + " hidden by SFW mode." :
         updated + " LoRAs updated." + (removedNSFW ? " Automatic NSFW labels remain." : "");
@@ -229,7 +225,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
         await reloadAfterEdit();
         state.textContent = "Category created.";
       },
-      onDelete: async (name) => {
+      onDelete: safe ? null : async (name) => {
         const result = await request("/categories", "DELETE", { category: name });
         selectedCategories.delete(name);
         await reloadAfterEdit();
@@ -238,30 +234,45 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     });
   }, { "aria-label": "Categories", "aria-expanded": "false" });
   const filterSummary = el("summary", { textContent: "Filters" });
+  const sfw = button("", async () => {
+    sfw.disabled = true;
+    try {
+      const result = await request("/policy", "POST", { sfw: !safe });
+      filters.open = false;
+      filterSummary.focus({ preventScroll: true });
+      publishPolicy(result.sfw);
+    } catch (error) {
+      state.textContent = error.message;
+      sfw.disabled = false;
+    }
+  }, { className: "sml-outline-button sml-sfw-lock", disabled: true, "aria-label": "SFW filter", "aria-pressed": "true" });
+  sfw.innerHTML = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4.5" y="10.5" width="15" height="11" rx="2.5"/>
+    <path class="sml-locked" d="M7.5 10.5V7a4.5 4.5 0 0 1 9 0v3.5"/>
+    <path class="sml-unlocked" d="M12.5 10.5V7a4.5 4.5 0 0 1 9 0v.5"/>
+    <path d="M12 15v2"/>
+  </svg>`;
   const manageHidden = button("", () => {
     filters.open = false;
-    filterSummary.focus();
-    const previous = new Set(availableCategories.filter((name) => hiddenCategories.has(name)));
-    editHiddenCategories(availableCategories, previous, showHidden, (selected, reveal) => {
-      const next = new Set(hiddenCategories);
-      for (const name of previous) if (!selected.has(name)) next.delete(name);
-      for (const name of selected) if (!previous.has(name)) next.add(name);
-      hiddenCategories = next;
-      try { localStorage.setItem(hiddenKey, JSON.stringify([...next])); }
-      catch { /* The current session keeps the visibility choices. */ }
-      notifyLibraries(visibilityChanged, null, reveal ? panel : null);
+    filterSummary.focus({ preventScroll: true });
+    editHiddenCategories(availableCategories, hiddenCategories, startSafe, async (names, startup) => {
+      const result = await request("/policy/categories", "POST", { hidden_categories: names, sfw_startup: startup });
+      if (result.changed && result.sfw) publishPolicy(true);
+      else if (result.changed) await reloadAfterEdit();
+      else notifyLibraries("sml-startup", null, result.sfw_startup);
     });
-  }, { className: "sml-outline-button sml-visibility-button", "aria-label": "Hidden categories", "aria-haspopup": "dialog" });
+  }, { className: "sml-outline-button", disabled: true, "aria-label": "Hidden categories", "aria-haspopup": "dialog" });
   manageHidden.innerHTML = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
     stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <g class="sml-eye-open"><path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3"/></g>
-    <path class="sml-eye-closed" d="M2.5 9Q6 15 12 15T21.5 9M6 13l-2 2.5M12 15v3M18 13l2 2.5"/>
+    <path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3"/>
   </svg>`;
   const filters = el("details", { className: "sml-popover sml-library-filters" }, filterSummary,
     el("div", { className: "sml-filter-panel" }, familyFilter, origin,
       el("div", { className: "sml-filter-options" },
         el("label", { className: "sml-check" }, favorites, "Favorites"),
-        el("label", { className: "sml-check" }, withPrompt, "Has a prompt"), manageHidden)));
+        el("label", { className: "sml-check" }, withPrompt, "Has a prompt"),
+        el("div", { className: "sml-sfw-controls" }, sfw, manageHidden))));
   const metadataProgress = el("output", { className: "sml-metadata-progress sml-muted", role: "status" });
   const importMetadata = button("Import example metadata", () => {
     if (metadataRunning) {
@@ -281,67 +292,27 @@ export function library(root, { choose, active, expanded = false, replacing = fa
       const status = job.stopping ? "Stopping" : job.running ? "Importing" : job.error || job.stopped ? "Stopped" : "Finished";
       const progress = job.running && !job.total ? "Starting…" : job.checked + " / " + job.total + " cards";
       metadataProgress.textContent = [status, progress, job.updated + " examples updated",
-        job.skipped && job.skipped + " skipped", job.error].filter(Boolean).join(" · ");
+        job.skipped && job.skipped + " skipped", job.restricted && job.restricted + " hidden", job.error].filter(Boolean).join(" · ");
     } else if (job.refresh) {
       metadataProgress.textContent = "No active import. Start again to check remaining metadata.";
     }
   }
-  const sfw = el("input", { type: "checkbox", disabled: true });
-  const startup = button("", async () => {
-    const value = startup.getAttribute("aria-pressed") !== "true";
-    startup.disabled = true;
-    try {
-      const result = await request("/policy/startup", "POST", { sfw_startup: value });
-      displayStartup(startup, result.sfw_startup);
-      syncStartup(result.sfw_startup);
-    } catch (error) {
-      state.textContent = error.message;
-    } finally { startup.disabled = false; }
-  }, { className: "sml-outline-button sml-sfw-startup", disabled: true, "aria-label": "SFW Startup" });
-  startup.innerHTML = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
-    stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="4.5" y="10.5" width="15" height="11" rx="2.5"/>
-    <path class="sml-locked" d="M7.5 10.5V7a4.5 4.5 0 0 1 9 0v3.5"/>
-    <path class="sml-unlocked" d="M12.5 10.5V7a4.5 4.5 0 0 1 9 0v.5"/>
-    <path d="M12 15v2"/>
-  </svg>`;
-  displayStartup(startup, true);
   const recheck = button("Check unknown ratings", async () => {
     if (!window.confirm("Check up to 20 previously linked versions by Civitai ID? Private and offline cards are skipped.")) return;
     recheck.disabled = true;
     try {
       const result = await request("/policy/recheck", "POST", {});
       await reloadAfterEdit();
+      for (const node of document.querySelectorAll(".sml-node")) node.dispatchEvent(new Event("sml-visibility"));
       state.textContent = result.classified + " checked · " + result.remaining + " unknown · " + result.unavailable + " unavailable";
     } catch (error) { state.textContent = error.message; }
     finally { recheck.disabled = false; }
   });
-  const scope = el("span", { className: "sml-muted", role: "status" });
   const recovery = el("output", { className: "sml-recovery", role: "status" });
-  sfw.onchange = async () => {
-    sfw.disabled = true;
-    try {
-      if (document.querySelector("dialog.sml[open]") && !confirm("Changing SFW mode closes open Studio dialogs. Save any pending changes first. Continue?")) {
-        sfw.checked = !sfw.checked;
-        sfw.disabled = false;
-        return;
-      }
-      await request("/policy", "POST", { sfw: sfw.checked });
-      window.dispatchEvent(new CustomEvent("sml-policy", { detail: sfw.checked }));
-      try { localStorage.setItem("sml.policyRevision", String(Date.now())); } catch { /* Single tab */ }
-    } catch (error) {
-      sfw.checked = !sfw.checked;
-      state.textContent = error.message;
-      sfw.disabled = false;
-    }
-  };
   const tools = el("details", { className: "sml-popover" }, el("summary", { textContent: "Tools" }),
     el("div", { className: "sml-tool-panel" },
       el("label", { className: "sml-check", title: "Look up files by SHA-256. Cards explicitly set to Private are skipped." },
         auto, "Auto Civitai lookup"),
-      el("div", { className: "sml-sfw-controls" },
-        el("label", { className: "sml-check", title: "Hide the NSFW category, including manually assigned LoRAs, and sensitive examples. Unrated examples may be visible. Shared across Studio views." }, sfw, "SFW mode"),
-        startup),
       recheck, importMetadata,
       button("Rescan files", async (event) => {
         const control = event.currentTarget;
@@ -378,11 +349,11 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   }
   const panel = el("div", { className: "sml sml-library", lang: "en" },
     el("div", { className: "sml-library-top" }, search, filters, categoryFilter, view, tools, button("Backups", openBackups), expand),
-    el("div", { className: "sml-library-status" }, resultCount, scope, selection.bar, progress, metadataProgress, recovery, state, assignUnassigned),
+    el("div", { className: "sml-library-status" }, resultCount, selection.bar, progress, metadataProgress, recovery, state, assignUnassigned),
     list);
   sizeCovers();
   const refreshPolicy = () => {
-    showHidden = false;
+    sfw.disabled = manageHidden.disabled = true;
     list.replaceChildren();
     cards = [];
     existingCategories = availableCategories = [];
@@ -390,10 +361,11 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     familyList.replaceChildren();
     recovery.textContent = "";
     resultCount.textContent = "";
-    selection.prune([]);
+    // Keep selections that are still permitted after the next server snapshot.
+    selection.bar.hidden = true;
     selection.resetResults();
     selection.finishResults();
-    tools.open = false;
+    tools.open = filters.open = false;
     state.textContent = "Updating visibility…";
     load();
   };
@@ -411,18 +383,12 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   });
   if (metadataPending) showImport({ pending: true });
   else monitorMetadata();
-  panel.addEventListener(catalogChanged, (event) => load(false, true, event.detail));
+  panel.addEventListener(catalogChanged, (event) => load(false, true, event.detail ?? fetchLibrary(false)));
+  panel.addEventListener("sml-startup", event => { startSafe = event.detail; });
   panel.addEventListener(layoutChanged, () => {
     layout = preferredLayout;
     render();
   });
-  panel.addEventListener(visibilityChanged, ({ detail }) => {
-    showHidden = detail === panel;
-    state.textContent = "";
-    refreshVisibility();
-    render();
-  });
-
   function saveFamilies() {
     preferredFamilies = [...selectedFamilies];
     try { localStorage.setItem(familyKey, JSON.stringify(preferredFamilies)); }
@@ -433,7 +399,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
 
   function updateFilterCount() {
     const count = selectedFamilies.size + Number(Boolean(origin.value)) +
-      Number(favorites.checked) + Number(withPrompt.checked) + Number(showHidden);
+      Number(favorites.checked) + Number(withPrompt.checked);
     filterSummary.textContent = count ? `Filters (${count})` : "Filters";
     familyStatus.textContent = selectedFamilies.size ? `${selectedFamilies.size} selected` : "All base models";
     clearFamilies.disabled = !selectedFamilies.size;
@@ -457,11 +423,6 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     return choices;
   }
 
-  function visibleCards() {
-    return showHidden || !hiddenCategories.size ? cards :
-      cards.filter(({ categories }) => !categories.some((name) => hiddenCategories.has(name)));
-  }
-
   function filterModelChoices() {
     const query = baseModelSearch(familySearch.value);
     const matches = familyOptions.filter((key) => baseModelSearch(familyLabel(key)).startsWith(query));
@@ -470,26 +431,20 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   }
 
   function refreshVisibility() {
-    const hasHidden = availableCategories.some((name) => hiddenCategories.has(name));
-    if (!hasHidden) showHidden = false;
-    const closed = hasHidden && !showHidden;
-    manageHidden.classList.toggle("sml-eye-shut", closed);
-    manageHidden.title = closed ? "Hidden categories · concealed" : "Hidden categories";
-    const visible = visibleCards();
-    selection.prune(visible);
-    const families = new Set([...baseModels.map(familyValue), ...selectedFamilies, ...visible.map(({ model }) => familyValue(model))]);
+    selection.prune(cards);
+    selection.bar.hidden = false;
+    const families = new Set([...baseModels.map(familyValue), ...selectedFamilies, ...cards.map(({ model }) => familyValue(model))]);
     const unassigned = families.delete("unknown");
     familyOptions = [...families].sort(collator.compare).concat(unassigned ? ["unknown"] : []);
     filterModelChoices();
-    existingCategories = availableCategories.filter((name) =>
-      !(sfw.checked && name === "NSFW") && (showHidden || !hiddenCategories.has(name)));
+    existingCategories = availableCategories.filter(name => !safe || !hiddenCategories.has(name));
     for (const name of selectedCategories) if (name && !existingCategories.includes(name)) selectedCategories.delete(name);
     updateFilterCount();
   }
 
   function clearSearch() {
     search.value = familySearch.value = origin.value = "";
-    favorites.checked = withPrompt.checked = showHidden = false;
+    favorites.checked = withPrompt.checked = false;
     selectedCategories.clear();
     selectedFamilies.clear();
     familyChoices = [];
@@ -499,7 +454,9 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     search.focus();
   }
 
-  function fetchLibrary(rescan) {
+  async function fetchLibrary(rescan) {
+    migration ??= migrateHiddenCategories().catch(error => { migration = null; throw error; });
+    await migration;
     return Promise.all([
       request(rescan ? "/scan?view=library" : "/catalog?view=library", rescan ? "POST" : "GET"),
       request("/categories"),
@@ -523,21 +480,24 @@ export function library(root, { choose, active, expanded = false, replacing = fa
         window.dispatchEvent(new CustomEvent("sml-policy", { detail: policy.sfw }));
         return;
       }
-      sfw.checked = response.sfw ?? (policy?.sfw === true);
-      panel.dataset.sfw = String(sfw.checked);
+      safe = response.sfw ?? (policy?.sfw === true);
+      startSafe = policy?.sfw_startup !== false;
+      hiddenCategories = new Set(policy?.hidden_categories ?? ["NSFW"]);
+      panel.dataset.sfw = String(safe);
+      panel.dataset.visibility = JSON.stringify([...hiddenCategories]);
       recovery.textContent = response.damaged ? response.damaged + " unreadable cards hidden. Export ZIP before repairing the catalog." : "";
       sfw.disabled = !policy;
-      displayStartup(startup, policy?.sfw_startup !== false);
-      startup.disabled = typeof policy?.sfw_startup !== "boolean";
-      scope.textContent = sfw.checked ? "SFW" : "";
-      scope.title = sfw.checked ? (policy.restricted ?? 0) + " restricted · " + (policy.unknown ?? 0) + " unknown" : "";
-      recheck.title = scope.title;
-      recheck.hidden = !sfw.checked;
-      auto.disabled = sfw.checked || !policy;
+      manageHidden.disabled = !policy;
+      sfw.setAttribute("aria-pressed", String(safe));
+      sfw.title = safe ? "SFW filter on · Unlock to show hidden categories" : "SFW filter off · Lock to hide selected categories";
+      restrictedCount = policy?.restricted ?? 0;
+      recheck.title = restrictedCount + " restricted · " + (policy?.unknown ?? 0) + " unknown";
+      recheck.hidden = !safe;
+      auto.disabled = safe || !policy;
       panel.querySelectorAll(".sml-library-top > button").forEach(control => {
         if (control.textContent === "Backups") {
-          control.disabled = sfw.checked;
-          control.title = sfw.checked ? "Turn off SFW for full-library backups" : "";
+          control.disabled = safe;
+          control.title = safe ? "Turn off SFW for full-library backups" : "";
         }
       });
       auto.checked = !auto.disabled && automaticCivitaiEnabled();
@@ -586,9 +546,9 @@ export function library(root, { choose, active, expanded = false, replacing = fa
   }
 
   function openBatch(name, unassignedOnly = false, model) {
-    const candidates = visibleCards().filter((entry) => (model === undefined || entry.model === model) &&
+    const candidates = cards.filter((entry) => (model === undefined || entry.model === model) &&
       (!unassignedOnly || !entry.categories.length)).map(({ card }) => card);
-    assignCategoryBatch(name, candidates, existingCategories, async (saved, updated) => {
+    assignCategoryBatch(name, candidates, availableCategories, async (saved, updated) => {
       if (!grouping.value) {
         grouping.value = "category";
         saveGrouping();
@@ -610,7 +570,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     const card = control && owners.get(control.closest("li"));
     if (!card) return;
     if (control.classList.contains("sml-library-categorize")) {
-      editCategory(control, card, existingCategories, reloadAfterEdit);
+      editCategory(control, card, availableCategories, reloadAfterEdit);
     } else if (control.classList.contains("sml-copy-name")) {
       try { await copy(card.file); state.textContent = "Relative path copied."; }
       catch (error) { state.textContent = error.message; }
@@ -625,7 +585,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
       } catch (error) { state.textContent = error.message; }
       finally { control.removeAttribute("aria-busy"); }
     } else {
-      openInfo({ key: card.id, onChange: reloadAfterEdit, categories: existingCategories });
+      openInfo({ key: card.id, onChange: reloadAfterEdit, categories: availableCategories });
     }
   });
 
@@ -671,7 +631,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     coverSize.hidden = layout === "list";
     layoutButtons.forEach((control, index) => control.setAttribute("aria-pressed", String(layout === ["list", "tiles"][index])));
     const query = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
-    const visible = visibleCards();
+    const visible = cards;
     const results = visible.filter(({ card, model, categories, searchText }) => {
       const data = card.data;
       return (!selectedFamilies.size || selectedFamilies.has(familyValue(model))) &&
@@ -752,9 +712,10 @@ export function library(root, { choose, active, expanded = false, replacing = fa
     const filtered = query.length || selectedFamilies.size || selectedCategories.size ||
       origin.value || favorites.checked || withPrompt.checked;
     const resultsView = results.length ? renderGroups(results) :
-      el("div", { className: "sml-list-empty" }, !cards.length
-        ? "No LoRA files found. Check your ComfyUI loras folders, then choose Tools → Rescan files."
-        : "No matching LoRAs.", filtered ? button("Clear search and filters", clearSearch) : null);
+      el("div", { className: "sml-list-empty" }, cards.length ? "No matching LoRAs." :
+        safe && restrictedCount ? "All LoRAs are hidden. Review visibility in Filters." :
+        "No LoRA files found. Check your ComfyUI loras folders, then choose Tools → Rescan files.",
+        filtered ? button("Clear search and filters", clearSearch) : null);
     list.replaceChildren(...[resultsView].flat());
     selection.finishResults();
     if (offset) list.scrollTop = offset;
@@ -852,9 +813,12 @@ async function checkVisibility() {
   try {
     const current = await request("/policy");
     if (epoch !== policyEpoch) return;
-    syncStartup(current.sfw_startup);
-    const stale = document.querySelector(`.sml-library[data-sfw="${!current.sfw}"], .sml-node[data-sfw="${!current.sfw}"]`);
+    notifyLibraries("sml-startup", null, current.sfw_startup !== false);
+    const signature = JSON.stringify(current.hidden_categories ?? ["NSFW"]);
+    const changed = [...document.querySelectorAll(".sml-library[data-visibility]")].some(view => view.dataset.visibility !== signature);
+    const stale = (changed && current.sfw) || document.querySelector(`.sml-library[data-sfw="${!current.sfw}"], .sml-node[data-sfw="${!current.sfw}"]`);
     if (stale) window.dispatchEvent(new CustomEvent("sml-policy", { detail: current.sfw }));
+    else if (changed) notifyLibraries(catalogChanged);
   } catch { /* Retry on the next foreground check. */ }
   finally { readingPolicy = false; }
 }
@@ -866,13 +830,15 @@ function policyChanged(event) {
   for (const menu of document.querySelectorAll(".sml-category-popover, .sml-node-popover")) {
     if (menu.hidePopover && menu.matches(":popover-open")) menu.hidePopover();
   }
-  for (const dialog of document.querySelectorAll("dialog.sml[open]")) dialog.close();
+  for (const dialog of document.querySelectorAll("dialog.sml[open]")) {
+    if (!dialog.querySelector(".sml-library")) dialog.close();
+  }
   for (const view of document.querySelectorAll(".sml-library, .sml-node")) {
     view.dispatchEvent(new CustomEvent("sml-visibility", { detail: event.detail }));
   }
 }
 window.addEventListener("sml-policy", policyChanged);
-window.addEventListener("sml-nsfw-changed", () => notifyLibraries("sml-visibility"));
+window.addEventListener("sml-card-categories-changed", () => notifyLibraries("sml-visibility"));
 window.addEventListener("storage", event => {
   if (event.key === "sml.policyRevision") request("/policy").then(data => policyChanged({ detail: data.sfw })).catch(() => {});
 });

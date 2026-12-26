@@ -183,6 +183,20 @@ class Civitai:
             return [row["id"] for row, (local, remote) in readable_fields(rows)
                     if number(remote.get("version_id")) and not local.get("offline") and local.get("origin") != "Privé"]
 
+    def flag_explicit(self, key, version, fields, *, check_cancel=None):
+        """Keep a confirmed adult rating found during an example lookup."""
+        with self.catalog.connection(write=True) as conn:
+            current = self.catalog.row(conn, key)
+            local, remote = json.loads(current["user_overrides"]), json.loads(current["remote_metadata"])
+            if local.get("offline") or local.get("origin") == "Privé" or number(remote.get("version_id")) != version:
+                raise RemoteError("The card changed during lookup.")
+            if check_cancel:
+                check_cancel()
+            if any(remote.get(field) != "explicit" for field in fields):
+                remote.update(dict.fromkeys(fields, "explicit"))
+                conn.execute("UPDATE loras SET remote_metadata=?,updated=? WHERE id=?", (dump(remote), now(), key))
+            return policy.enabled(conn)
+
     async def enrich(self, key, mid=None, *, job=None):
         """Refresh only metadata of existing examples, without touching order, cover or files."""
         card = await asyncio.to_thread(self.network_allowed, key)
@@ -196,10 +210,15 @@ class Civitai:
                 WHERE lora_id=? AND source='civitai' AND hidden=0 AND (? IS NULL OR id=?)""", (key, mid, mid))]
         if not examples:
             raise RemoteError("No accessible example.")
+        write = job.write if job else asyncio.to_thread
         async with self.session() as session:
             result = await self.json(session, BASE + "model-versions/" + version)
             if number(result.get("id")) != version or (model and number(result.get("modelId")) not in (None, model)):
                 raise RemoteError("Civitai version identity mismatch.")
+            ratings = {"version_rating": result, "model_rating": result.get("model")}
+            explicit = [field for field, data in ratings.items() if policy.level(data, aggregate=True) == "explicit"]
+            if explicit and await write(self.flag_explicit, key, version, explicit):
+                return {"updated": 0, "hidden_by_sfw": True, "status": "This version is restricted in SFW mode."}
             pages = [result.get("images") or []]
             queries = [{"modelVersionId": version}]
             if model and any(row["scope"] == "extended" for row in examples):
@@ -245,7 +264,6 @@ class Civitai:
                 matches = [it for it in page.get("items") or [] if isinstance(it, dict) and number(it.get("id")) == remote_id]
                 if len(matches) == 1:
                     pages.append(matches)
-        write = job.write if job else asyncio.to_thread
         return await write(self.save_examples, key, version, examples, pages, mid)
 
     def save_examples(self, key, version, examples, pages, mid, *, check_cancel=None):
@@ -452,18 +470,15 @@ class Civitai:
             safe = policy.enabled(conn)
             if remote is not None and json.loads(card["remote_metadata"]).get("red"):
                 remote["red"] = True
-            if safe and policy.classification(metadata, json.loads(card["user_overrides"])) != "allowed":
-                if remote is not None:
-                    previous = json.loads(card["remote_metadata"])
-                    if previous.get("version_id") and previous.get("version_id") == remote.get("version_id"):
-                        previous.update({field: remote.get(field) for field in ("version_rating", "model_rating", "red")})
-                        conn.execute("UPDATE loras SET remote_metadata=?,updated=? WHERE id=?", (dump(previous), now(), key))
-                return 0
             overrides = json.loads(card["user_overrides"])
             if overrides.get("origin") == "Privé" or overrides.get("offline"):
                 raise RemoteError("Remote access is disabled for this LoRA.")
             if remote is not None:
                 conn.execute("UPDATE loras SET remote_metadata=?,updated=? WHERE id=?", (dump(remote), now(), key))
+            # Keep the association and automatic category even when first linked while locked.
+            # Do not admit or download restricted previews.
+            if safe and policy.classification(metadata, overrides, card["path"], policy.hidden_categories(conn)) != "allowed":
+                return 0
             rows = conn.execute("SELECT id,remote_id,url,scope,remote_generation,kind,hidden,details FROM media WHERE lora_id=? AND source='civitai'",
                                 (key,)).fetchall()
             room, video_room = self.media.slots(conn, key, card["cover"])
