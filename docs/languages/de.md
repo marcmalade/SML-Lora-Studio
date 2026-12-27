@@ -5,7 +5,7 @@
 **0.6.0** · Wähle mit Umschalt + Klick einen Bereich und ordne über **Categories** mehrere LoRAs zu. **View → List** blendet Vorschaubilder aus. **Tools → Import example metadata** lädt verfügbare Prompts und Einstellungen von Civitai im Hintergrund. Öffne das Schloss für **Backups**. Behalte beim Update den ComfyUI-Benutzerordner.
 
 <p align="center">
-  <img src="../media/v060-node.png" width="510" alt="Stack mit zwei LoRAs">
+  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ Das ZIP enthält die aktuelle Version für die direkte Installation. Das Handbuc
 Beim Wechsel der Sortierung springt die Liste nach oben. Der Browser merkt sich die Sortierung für Bibliothek und Picker. Die Datumsansicht zeigt die letzte Änderung jeder Datei. Beim Kopieren beibehaltene Zeitstempel gelten weiter.
 
 <p align="center">
-  <img src="../media/v060-start.png" width="920" alt="Bibliothek und Stack">
+  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
 </p>
 
 Bei leerer Trefferliste setzt **Clear search and filters** die Suche zurück. Ausgeblendete Kategorien bleiben verborgen.

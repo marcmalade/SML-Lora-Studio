@@ -5,7 +5,7 @@
 **0.6.0** · Выделите диапазон с помощью Shift и щелчка и назначьте категории через **Categories**. **View → List** скрывает миниатюры. **Tools → Import example metadata** загружает доступные промпты и настройки из Civitai в фоновом режиме. Откройте замок для доступа к **Backups**. При обновлении сохраните папку пользователя ComfyUI.
 
 <p align="center">
-  <img src="../media/v060-node.png" width="510" alt="Стек из двух LoRA">
+  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
 После смены сортировки список возвращается к началу. Режим по дате показывает время изменения файла, а браузер помнит выбор для библиотеки и окна выбора. Если копирование сохранило старую метку времени, сортировка учитывает её.
 
 <p align="center">
-  <img src="../media/v060-start.png" width="920" alt="Библиотека и стек">
+  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
 </p>
 
 Если результатов нет, **Clear search and filters** сбросит поиск и фильтры. Скрытые категории останутся скрытыми.

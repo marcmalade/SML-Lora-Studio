@@ -5,7 +5,7 @@
 **0.6.0** · Shift＋クリックで範囲を選択し、**Categories** で一括分類できます。**View → List** でサムネイルを省略できます。**Tools → Import example metadata** は Civitai から取得可能なプロンプトと設定をバックグラウンドで読み込みます。**Backups** を開くには鍵を解除します。更新時は ComfyUI のユーザーフォルダーを保持してください。
 
 <p align="center">
-  <img src="../media/v060-node.png" width="510" alt="2 つの LoRA のスタック">
+  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
 並べ替えると一覧の先頭に戻り、日付順では各ファイルの更新日時が表示されます。サイドバーと選択画面の並び順はブラウザーに保存されます。コピー元の古いタイムスタンプが保持されているファイルは、その日時で並びます。
 
 <p align="center">
-  <img src="../media/v060-start.png" width="920" alt="ライブラリとスタック">
+  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
 </p>
 
 検索結果がないときは **Clear search and filters** で検索条件をリセットできます。非表示のカテゴリーはそのままです。

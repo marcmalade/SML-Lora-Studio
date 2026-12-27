@@ -43,11 +43,11 @@ Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use a
 
 1. Drop a compatible LoRA into a configured `loras` folder. If it hasn’t appeared yet, choose **Tools → Rescan files**.
 2. Pick **File date · newest first** in the sidebar or **+ Add LoRA**. Studio remembers the sort in this browser. Clear the grouping for one list across all base models.
-3. Click **+** to add the LoRA. Click the row to select it or the title to inspect its card. Use **Replace** when swapping an existing row.
+3. Click the row to select it or the title to inspect its card. Use **Replace** when swapping an existing row.
 
-<p align="center">
-  <img src="docs/media/v060-start.png" width="920" alt="The library sidebar and the SML Power LoRA node with separate MODEL and CLIP strengths.">
-</p>
+| SML LoRA Library | SML Power LoRA (Model and CLIP) |
+|:---:|:---|
+| <img src="docs/media/v060-sidebar.png" width="266" alt="Library sidebar with Krea 2 results, thumbnails and a plus button on each row"> | Open **SML LoRA Library** and click **+** beside *DC Retro 80s*. It appears in the loader. Choose **See** to inspect the card first.<br><br><img src="docs/media/v060-loader.png" width="570" alt="Empty SML Power LoRA node with model and clip inputs and separate outputs"><br><br>Use **+ Add LoRA** on the node to try a second style. Keep your seed fixed and switch **Enabled** off to compare the stack with your base model. |
 
 File date uses the last modification time on disk. A copy that retains an older timestamp sorts by that date. To revisit a card you just edited, choose **Card updates · newest first**.
 

@@ -54,7 +54,9 @@ Même avec le cadenas fermé, **Presets** permet de créer, remplacer, charger e
 
 ## Bibliothèque et fiches
 
-<img src="docs/media/v060-start.png" width="930" alt="Ajouter deux LoRAs Krea 2 depuis la barre latérale">
+| SML LoRA Library | SML Power LoRA (Model and CLIP) |
+|:---:|:---|
+| <img src="docs/media/v060-sidebar.png" width="266" alt="Bibliothèque avec vignettes, filtre Krea 2 et boutons d’ajout"> | Ouvre **SML LoRA Library** et clique sur **+** à côté de *DC Retro 80s*. La LoRA apparaît dans le node. Clique sur **See** pour ouvrir sa fiche.<br><br><img src="docs/media/v060-loader.png" width="570" alt="Node SML Power LoRA avec entrées MODEL et CLIP, prêt à recevoir une LoRA"><br><br>Tu veux essayer une deuxième LoRA ? Clique sur **+ Add LoRA** dans le node. Utilise **Enabled** pour comparer la pile entière avec le modèle de base en gardant le même seed. |
 
 
 - Ouvrir **SML LoRA Library** dans la barre latérale. Le catalogue utilise les chemins et les extensions enregistrés par ComfyUI pour `loras`, sous-dossiers compris. **Rescan files** actualise la présence des fichiers. En cas de collision de chemin relatif entre deux racines, ComfyUI choisit le fichier de la première racine correspondante.

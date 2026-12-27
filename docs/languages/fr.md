@@ -5,7 +5,7 @@
 **0.6.0** · Avec Maj + clic, sélectionne une plage puis utilise **Categories** pour classer le lot. Choisis **View → List** pour lire les titres sans charger les vignettes. Lance **Tools → Import example metadata** pour compléter les prompts et réglages disponibles sur Civitai en arrière-plan. Déverrouille le cadenas pour ouvrir **Backups**. Conserve le dossier utilisateur de ComfyUI lors de la mise à jour.
 
 <p align="center">
-  <img src="../media/v060-node.png" width="510" alt="Pile de deux LoRAs">
+  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ Pour installer directement la dernière version, utilise le ZIP de la release. L
 La liste remonte en haut après un changement de tri et affiche la date de modification de chaque fichier. Le navigateur mémorise ce choix pour la bibliothèque et le sélecteur. Si une copie conserve une ancienne date de modification, c’est cette date qui sert au tri.
 
 <p align="center">
-  <img src="../media/v060-start.png" width="920" alt="Bibliothèque et pile">
+  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
 </p>
 
 Si la recherche ne donne rien, **Clear search and filters** réinitialise les filtres sans révéler les catégories masquées.

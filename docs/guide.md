@@ -34,6 +34,10 @@ To update a Git installation, run `git pull --ff-only` inside the existing node 
 
 ## Add LoRAs to a workflow
 
+| SML LoRA Library | SML Power LoRA (Model and CLIP) |
+|:---:|:---|
+| <img src="media/v060-sidebar.png" width="266" alt="Library sidebar with Krea 2 results, thumbnails and a plus button on each row"> | Open **SML LoRA Library** and click **+** beside *DC Retro 80s*. It appears in the loader. Choose **See** to inspect the card first.<br><br><img src="media/v060-loader.png" width="570" alt="Empty SML Power LoRA node with model and clip inputs and separate outputs"><br><br>Use **+ Add LoRA** on the node to try a second style. Keep your seed fixed and switch **Enabled** off to compare the stack with your base model. |
+
 | Node | Connections |
 | --- | --- |
 | **SML Power LoRA (Model Only)** | Connect `MODEL` between your model loader and sampler or guider. |

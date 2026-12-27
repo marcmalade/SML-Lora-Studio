@@ -5,7 +5,7 @@
 **0.6.0** · Selecciona un intervalo con Mayús + clic y usa **Categories** para clasificar el grupo. **View → List** oculta las miniaturas. **Tools → Import example metadata** recupera en segundo plano los prompts y ajustes disponibles en Civitai. Abre el candado para acceder a **Backups**. Conserva la carpeta de usuario de ComfyUI al actualizar.
 
 <p align="center">
-  <img src="../media/v060-node.png" width="510" alt="Pila con dos LoRA">
+  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@ Usa el ZIP para instalar directamente la última versión. La guía también cub
 Al cambiar el orden, la lista vuelve al principio y muestra la fecha de modificación de cada archivo en el modo de fecha. El navegador recuerda tu elección. Si una copia conserva una fecha anterior, se ordena según esa fecha.
 
 <p align="center">
-  <img src="../media/v060-start.png" width="920" alt="Biblioteca y pila">
+  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
 </p>
 
 Si no hay resultados, **Clear search and filters** restablece la búsqueda y mantiene ocultas las categorías que elegiste ocultar.

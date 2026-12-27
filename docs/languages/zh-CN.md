@@ -5,7 +5,7 @@
 **0.6.0** · 按住 Shift 点击可连续选择多项，再通过 **Categories** 批量分类。**View → List** 可隐藏缩略图。**Tools → Import example metadata** 会在后台从 Civitai 导入可用的提示词和生成参数。解锁后可使用 **Backups**。更新时请保留 ComfyUI 用户目录。
 
 <p align="center">
-  <img src="../media/v060-node.png" width="510" alt="含两个 LoRA 的堆栈">
+  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 <p align="center">
@@ -39,7 +39,7 @@
 更改排序时，列表会回到顶部。日期模式显示各文件的修改日期，浏览器会为侧栏和选择器记住你的选择。复制时保留的旧时间戳仍用于排序。
 
 <p align="center">
-  <img src="../media/v060-start.png" width="920" alt="资料库与堆栈">
+  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
 </p>
 
 没有搜索结果时，点击 **Clear search and filters** 即可重置搜索条件，隐藏的类别仍然隐藏。
