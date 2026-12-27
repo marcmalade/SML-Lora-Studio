@@ -1,6 +1,6 @@
-# Seventh Moon LoRA Studio
+# SML Lora Studio
 
-**新しく入れた LoRA を試し、スタックを組み替え、気に入った組み合わせを保存。** Seventh Moon LoRA Studio は、画像付きライブラリ、編集できるカード、2 種類のスタックローダーを ComfyUI に追加します。**File date · newest first** を選べば、最近のファイルを先頭に表示できます。
+**新しく入れた LoRA を試し、スタックを組み替え、気に入った組み合わせを保存。** SML Lora Studio は、画像付きライブラリ、編集できるカード、2 種類のスタックローダーを ComfyUI に追加します。**File date · newest first** を選べば、最近のファイルを先頭に表示できます。
 
 **0.6.0** · Shift＋クリックで範囲を選択し、**Categories** で一括分類できます。**View → List** でサムネイルを省略できます。**Tools → Import example metadata** は Civitai から取得可能なプロンプトと設定をバックグラウンドで読み込みます。**Backups** を開くには鍵を解除します。更新時は ComfyUI のユーザーフォルダーを保持してください。
 
@@ -21,10 +21,10 @@
 
 ## インストール
 
-1. **ComfyUI Manager** で **Seventh Moon LoRA Studio** または `seventh-moon-lora-studio` を検索してインストールします。
-2. ComfyUI を再起動します。サイドバーにある **SML LoRA Library** を開くか、ノードメニューの **Seventh Moon Labs** から **SML Power LoRA** を選びます。
+1. **ComfyUI Manager** で **SML Lora Studio** または `sml-lora-studio` を検索してインストールします。
+2. ComfyUI を再起動します。サイドバーにある **SML Lora Studio** を開くか、ノードメニューの **Seventh Moon Labs** から **SML Lora Studio** を選びます。
 
-最新版を直接インストールする場合は、リリースの ZIP を使用してください。ガイドには Git と Windows Portable での手順もあります。 [最新版の ZIP](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest/download/SeventhMoon-LoRA-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio) · [英語のユーザーガイド](../guide.md#installation)
+最新版を直接インストールする場合は、リリースの ZIP を使用してください。ガイドには Git と Windows Portable での手順もあります。 [最新版の ZIP](https://github.com/marcmalade/SML-Lora-Studio/releases/latest/download/SML-Lora-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/sml-lora-studio) · [英語のユーザーガイド](../guide.md#installation)
 
 ---
 
@@ -33,7 +33,7 @@
 ## 新しいダウンロードを試す
 
 1. ファイルを ComfyUI で設定している `loras` フォルダーのいずれかに置きます。
-2. **SML LoRA Library** または **+ Add LoRA** を開き、**File date · newest first** を選びます。ファイル名で検索したり一覧をスクロールしたりせず、最近のファイルから試せます。表示されない場合は **Tools → Rescan files** を実行します。
+2. **SML Lora Studio** または **+ Add LoRA** を開き、**File date · newest first** を選びます。ファイル名で検索したり一覧をスクロールしたりせず、最近のファイルから試せます。表示されない場合は **Tools → Rescan files** を実行します。
 3. 行をクリックして選択し、**+** で追加、**Replace** で置き換えます。タイトルまたは **See** でカードを開きます。
 
 並べ替えると一覧の先頭に戻り、日付順では各ファイルの更新日時が表示されます。サイドバーと選択画面の並び順はブラウザーに保存されます。コピー元の古いタイムスタンプが保持されているファイルは、その日時で並びます。
@@ -75,8 +75,8 @@
 
 ## スタックを作成して並べ替える
 
-- **SML Power LoRA (Model Only)** はモデルローダーとサンプラー、または guider の間の `MODEL` 系統に接続します。各 LoRA の強度は 1 つです。
-- **SML Power LoRA (Model and CLIP)** はローダーの `MODEL` と `CLIP` を受け取り、`CLIP` 出力をテキストエンコーダーへ接続します。LoRA ごとにモデルと CLIP の強度を別々に設定できます。
+- **SML Lora Studio (Model Only)** はモデルローダーとサンプラー、または guider の間の `MODEL` 系統に接続します。各 LoRA の強度は 1 つです。
+- **SML Lora Studio (Model and CLIP)** はローダーの `MODEL` と `CLIP` を受け取り、`CLIP` 出力をテキストエンコーダーへ接続します。LoRA ごとにモデルと CLIP の強度を別々に設定できます。
 
 **強度を保ったまま適用順を変更できます。** 行の **…** から **Move up** または **Move down** を選びます。行を動かしても、**MODEL** と **CLIP** の強度、有効状態、カテゴリ、選択済みのトリガーワードは維持されます。
 
@@ -126,7 +126,7 @@
 
 1. **組み合わせを保存する。** **Stack options → Presets → Save current stack** で名前を付けます。LoRA、順序、強度、有効状態、選択した語、グループ化が保存されます。同名のプリセットを上書きする前に確認が表示されます。
 2. **別のワークフローで読み込む。** 同じ ComfyUI インスタンスの別の SML ノードで **Presets** を開き、保存した名前をクリックします。そのノードの現在のスタックが置き換わります。**×** でプリセットを削除できます。
-3. **別の ComfyUI へ移す。** **SML LoRA Library → Backups → Export ZIP** を実行し、移行先で **Import backup** を選びます。**Export JSON** にもプリセットと参照情報が含まれます。移行先の `loras` 以下に、同じ相対パスで LoRA の重みを配置してください。同名のプリセットがある場合は移行先の設定が残ります。
+3. **別の ComfyUI へ移す。** **SML Lora Studio → Backups → Export ZIP** を実行し、移行先で **Import backup** を選びます。**Export JSON** にもプリセットと参照情報が含まれます。移行先の `loras` 以下に、同じ相対パスで LoRA の重みを配置してください。同名のプリセットがある場合は移行先の設定が残ります。
 
 <p align="center">
   <img src="../media/v060-saved.png" width="425" alt="スタックの保存と読み込み">
@@ -285,6 +285,6 @@ rgthree の **Power Lora Loader** は、私がいつも使っていたノード�
 
 ## プロジェクトのリンク
 
-[英語のユーザーガイド](../guide.md) · [最新版のリリースノート](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest) · [問題を報告](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/issues) · [MIT ライセンス](../../LICENSE)
+[英語のユーザーガイド](../guide.md) · [最新版のリリースノート](https://github.com/marcmalade/SML-Lora-Studio/releases/latest) · [問題を報告](https://github.com/marcmalade/SML-Lora-Studio/issues) · [MIT ライセンス](../../LICENSE)
 
 **Seventh Moon Labs**

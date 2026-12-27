@@ -1,15 +1,14 @@
-"""Extension ComfyUI Seventh Moon LoRA Studio."""
-
-from pathlib import Path
+"""Extension ComfyUI SML Lora Studio."""
 
 import folder_paths
 from server import PromptServer
 
 from .backend.api import register
+from .backend.identity import catalog_directory
 from .backend.catalog import Catalog
 from .backend.loaders import create_nodes
 
-catalog = Catalog(Path(folder_paths.get_user_directory()) / "seventh-moon-lora-studio", folder_paths, start_session=True)
+catalog = Catalog(catalog_directory(folder_paths.get_user_directory()), folder_paths, start_session=True)
 PowerLoRA, PowerLoRAWithCLIP = create_nodes(catalog)
 
 NODE_CLASS_MAPPINGS = {
@@ -17,8 +16,8 @@ NODE_CLASS_MAPPINGS = {
     "SMLPowerLoRAWithCLIP": PowerLoRAWithCLIP,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "SMLPowerLoRA": "SML Power LoRA (Model Only)",
-    "SMLPowerLoRAWithCLIP": "SML Power LoRA (Model and CLIP)",
+    "SMLPowerLoRA": "SML Lora Studio (Model Only)",
+    "SMLPowerLoRAWithCLIP": "SML Lora Studio (Model and CLIP)",
 }
 WEB_DIRECTORY = "./web"
 

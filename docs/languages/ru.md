@@ -1,6 +1,6 @@
-# Seventh Moon LoRA Studio
+# SML Lora Studio
 
-**Пробуйте свежие LoRA, меняйте порядок в стеке и сохраняйте удачные сочетания.** Seventh Moon LoRA Studio добавляет в ComfyUI визуальную библиотеку, редактируемые карточки и два загрузчика. Режим **File date · newest first** поднимает недавние загрузки в начало списка.
+**Пробуйте свежие LoRA, меняйте порядок в стеке и сохраняйте удачные сочетания.** SML Lora Studio добавляет в ComfyUI визуальную библиотеку, редактируемые карточки и два загрузчика. Режим **File date · newest first** поднимает недавние загрузки в начало списка.
 
 **0.6.0** · Выделите диапазон с помощью Shift и щелчка и назначьте категории через **Categories**. **View → List** скрывает миниатюры. **Tools → Import example metadata** загружает доступные промпты и настройки из Civitai в фоновом режиме. Откройте замок для доступа к **Backups**. При обновлении сохраните папку пользователя ComfyUI.
 
@@ -21,10 +21,10 @@
 
 ## Установка
 
-1. Найдите **Seventh Moon LoRA Studio** или `seventh-moon-lora-studio` в **ComfyUI Manager** и установите пакет.
-2. Перезапустите ComfyUI. Откройте **SML LoRA Library** в боковой панели или найдите **SML Power LoRA** в категории **Seventh Moon Labs**.
+1. Найдите **SML Lora Studio** или `sml-lora-studio` в **ComfyUI Manager** и установите пакет.
+2. Перезапустите ComfyUI. Откройте **SML Lora Studio** в боковой панели или найдите **SML Lora Studio** в категории **Seventh Moon Labs**.
 
-Для прямой установки последней версии используйте ZIP релиза. В руководстве также описаны Git и Windows Portable. [ZIP последней версии](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest/download/SeventhMoon-LoRA-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio) · [Руководство на английском](../guide.md#installation)
+Для прямой установки последней версии используйте ZIP релиза. В руководстве также описаны Git и Windows Portable. [ZIP последней версии](https://github.com/marcmalade/SML-Lora-Studio/releases/latest/download/SML-Lora-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/sml-lora-studio) · [Руководство на английском](../guide.md#installation)
 
 ---
 
@@ -33,7 +33,7 @@
 ## Как попробовать свежие загрузки
 
 1. Поместите файл в одну из настроенных в ComfyUI папок `loras`.
-2. Откройте **SML LoRA Library** или **+ Add LoRA** и выберите **File date · newest first**. Свежие файлы окажутся наверху, и их можно попробовать сразу. Если файла нет в списке, выполните **Tools → Rescan files**.
+2. Откройте **SML Lora Studio** или **+ Add LoRA** и выберите **File date · newest first**. Свежие файлы окажутся наверху, и их можно попробовать сразу. Если файла нет в списке, выполните **Tools → Rescan files**.
 3. Щёлкните по строке для выделения, нажмите **+** для добавления или **Replace** для замены LoRA. Заголовок и **See** открывают карточку.
 
 После смены сортировки список возвращается к началу. Режим по дате показывает время изменения файла, а браузер помнит выбор для библиотеки и окна выбора. Если копирование сохранило старую метку времени, сортировка учитывает её.
@@ -75,8 +75,8 @@
 
 ## Сборка и перестановка стека
 
-- **SML Power LoRA (Model Only)** включается в ветвь `MODEL` между загрузчиком модели и сэмплером или guider. Для каждой LoRA задаётся одна сила.
-- **SML Power LoRA (Model and CLIP)** принимает `MODEL` и `CLIP`. Подключите выход `CLIP` к кодировщику текста. Сила применения к модели и CLIP регулируется отдельно для каждой LoRA.
+- **SML Lora Studio (Model Only)** включается в ветвь `MODEL` между загрузчиком модели и сэмплером или guider. Для каждой LoRA задаётся одна сила.
+- **SML Lora Studio (Model and CLIP)** принимает `MODEL` и `CLIP`. Подключите выход `CLIP` к кодировщику текста. Сила применения к модели и CLIP регулируется отдельно для каждой LoRA.
 
 **Переставляйте LoRA с сохранением настроек.** Откройте меню строки **…** и нажмите **Move up** или **Move down**. Порядок применения изменится, а значения **MODEL** и **CLIP**, состояние, категория и выбранные триггеры останутся при своих строках.
 
@@ -126,7 +126,7 @@
 
 1. **Сохраните сочетание.** Выберите **Stack options → Presets → Save current stack** и задайте имя. В пресет входят LoRA, порядок, силы, состояния, триггеры и группировка. Studio запросит подтверждение перед заменой одноимённого пресета.
 2. **Загрузите в другой схеме.** В той же установке ComfyUI откройте **Presets** в другом узле SML и выберите имя. Это заменит стек этого узла. Кнопка **×** удаляет пресет.
-3. **Перенесите в другую установку.** Выберите **SML LoRA Library → Backups → Export ZIP**, а на новом месте — **Import backup**. **Export JSON** тоже переносит пресеты и ссылки. Разместите файлы весов по тем же относительным путям в `loras`. Если имена пресетов совпадают, сохраняется пресет из целевой библиотеки.
+3. **Перенесите в другую установку.** Выберите **SML Lora Studio → Backups → Export ZIP**, а на новом месте — **Import backup**. **Export JSON** тоже переносит пресеты и ссылки. Разместите файлы весов по тем же относительным путям в `loras`. Если имена пресетов совпадают, сохраняется пресет из целевой библиотеки.
 
 <p align="center">
   <img src="../media/v060-saved.png" width="425" alt="Сохранение и загрузка стека">
@@ -285,6 +285,6 @@
 
 ## Ссылки проекта
 
-[Руководство на английском](../guide.md) · [Примечания к последней версии](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest) · [Сообщить о проблеме](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/issues) · [Лицензия MIT](../../LICENSE)
+[Руководство на английском](../guide.md) · [Примечания к последней версии](https://github.com/marcmalade/SML-Lora-Studio/releases/latest) · [Сообщить о проблеме](https://github.com/marcmalade/SML-Lora-Studio/issues) · [Лицензия MIT](../../LICENSE)
 
 **Seventh Moon Labs**

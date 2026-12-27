@@ -1,31 +1,31 @@
-# Seventh Moon LoRA Studio user guide
+# SML Lora Studio user guide
 
 A local LoRA library and stack loaders for ComfyUI. Organize adapters for any base model, build stacks with per-LoRA strengths, and keep prompts, settings, and example images on each card.
 
-[Project overview](../README.md) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio) · **[Download the 0.6.0 ZIP](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip)** · [0.6.0 release notes](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0) · [Documentation française](../README.fr.md)
+[Project overview](../README.md) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/sml-lora-studio) · **[Download the 0.6.0 ZIP](https://github.com/marcmalade/SML-Lora-Studio/releases/download/v0.6.0/SML-Lora-Studio.zip)** · [0.6.0 release notes](https://github.com/marcmalade/SML-Lora-Studio/releases/tag/v0.6.0) · [Documentation française](../README.fr.md)
 
 ## Installation
 
-**ComfyUI Manager.** Search for **Seventh Moon LoRA Studio** or `seventh-moon-lora-studio`. If you want a specific release, select it in Manager when available or use its ZIP from [GitHub Releases](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest).
+**ComfyUI Manager.** Search for **SML Lora Studio** or `sml-lora-studio`. If you want a specific release, select it in Manager when available or use its ZIP from [GitHub Releases](https://github.com/marcmalade/SML-Lora-Studio/releases/latest).
 
-**ZIP installation.** Download the release ZIP above and extract it into `ComfyUI/custom_nodes/`. The result should be `ComfyUI/custom_nodes/SeventhMoon-LoRA-Studio/__init__.py`. Install the dependencies using ComfyUI's Python 3.11 or newer.
+**ZIP installation.** Download the release ZIP above and extract it into `ComfyUI/custom_nodes/`. The result should be `ComfyUI/custom_nodes/SML-Lora-Studio/__init__.py`. Install the dependencies using ComfyUI's Python 3.11 or newer.
 
 **Git installation.** Clone the repository from the ComfyUI directory.
 
 ```sh
-git clone https://github.com/marcmalade/SeventhMoon-LoRA-Studio.git custom_nodes/SeventhMoon-LoRA-Studio
+git clone https://github.com/marcmalade/SML-Lora-Studio.git custom_nodes/SML-Lora-Studio
 ```
 
 **Dependencies for Git or ZIP installation.** From the same directory, use ComfyUI’s Python environment.
 
 ```sh
-python -m pip install -r custom_nodes/SeventhMoon-LoRA-Studio/requirements.txt
+python -m pip install -r custom_nodes/SML-Lora-Studio/requirements.txt
 ```
 
 **Windows Portable.** After cloning or extracting into `ComfyUI/custom_nodes/`, run this command from the portable installation directory.
 
 ```cmd
-python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\SeventhMoon-LoRA-Studio\requirements.txt
+python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\SML-Lora-Studio\requirements.txt
 ```
 
 Restart ComfyUI. The extension works with Pillow and aiohttp versions used by ComfyUI, including installations that share Pillow 12 with other extensions. On Pillow versions before 13, the browser displays the image previews from the stored files. With Pillow 13 or newer, LoRA Studio can generate smaller preview files on the server. The nodes and local library work without an account or API token. [ComfyUI installation guide](https://docs.comfy.org/installation/install_custom_node)
@@ -36,8 +36,8 @@ To update a Git installation, run `git pull --ff-only` inside the existing node 
 
 | Node | Connections |
 | --- | --- |
-| **SML Power LoRA (Model Only)** | Connect `MODEL` between your model loader and sampler or guider. |
-| **SML Power LoRA (Model and CLIP)** | Connect both `MODEL` and `CLIP`. Send the `CLIP` output to the workflow's text encoder node. |
+| **SML Lora Studio (Model Only)** | Connect `MODEL` between your model loader and sampler or guider. |
+| **SML Lora Studio (Model and CLIP)** | Connect both `MODEL` and `CLIP`. Send the `CLIP` output to the workflow's text encoder node. |
 
 Find both nodes under **Seventh Moon Labs**. A prompt is optional for the loader. The optional `STRING` output contains only trigger words you explicitly select.
 
@@ -48,11 +48,11 @@ Find both nodes under **Seventh Moon Labs**. A prompt is optional for the loader
 
 Both variants use ComfyUI's native LoRA loading and match weights against the connected model or text encoder. Use a compatible LoRA for your checkpoint. If a format or adapter requires a dedicated loader, keep that loader in the workflow. SML reports the file name if the selected LoRA applies no native patches. [Native LoRA loaders](https://docs.comfy.org/built-in-nodes/LoraLoader)
 
-Open workflows saved with older model-specific nodes in ComfyUI and save them again. Their graph nodes migrate to **SML Power LoRA (Model Only)** with the same connections and stack settings. For older API payloads sent directly to ComfyUI, regenerate the payload from the updated workflow or set the old node's `class_type` to `SMLPowerLoRA`.
+Open workflows saved with older model-specific nodes in ComfyUI and save them again. Their graph nodes migrate to **SML Lora Studio (Model Only)** with the same connections and stack settings. For older API payloads sent directly to ComfyUI, regenerate the payload from the updated workflow or set the old node's `class_type` to `SMLPowerLoRA`.
 
 ## Library, prompts, and galleries
 
-Open **SML LoRA Library** in the sidebar. Click a row to select it, **+** to add it, **Replace** to swap a LoRA in the picker, or the title or **See** to open its card. With several loaders, Studio uses the selected or last active loader and asks if needed. Shift-click selects a range. Ctrl/Cmd-click toggles individual items. Ctrl/Cmd+A in results selects filtered matches. Review the selection count before applying **Categories**. Search can leave previously selected items outside the results. **View → List** skips previews. Choose **Thumbnails** in the sidebar or **Tiles** in the expanded library and picker to restore them.
+Open **SML Lora Studio** in the sidebar. Click a row to select it, **+** to add it, **Replace** to swap a LoRA in the picker, or the title or **See** to open its card. With several loaders, Studio uses the selected or last active loader and asks if needed. Shift-click selects a range. Ctrl/Cmd-click toggles individual items. Ctrl/Cmd+A in results selects filtered matches. Review the selection count before applying **Categories**. Search can leave previously selected items outside the results. **View → List** skips previews. Choose **Thumbnails** in the sidebar or **Tiles** in the expanded library and picker to restore them.
 
 Use **Category** on a library result or **Categories** on a full card or in **Edit**. Search and check one or more categories, then click **Apply**. **Artistic**, **Characters**, **NSFW**, and **Styles** are available by default. **+ New Category** at the bottom of the menu creates a category.
 
@@ -94,9 +94,9 @@ If you need authenticated Civitai requests, set your own `SML_CIVITAI_API_TOKEN`
 
 ## Back up or move a library
 
-Unlock the filter in **Filters**. Open **SML LoRA Library → Backups → Export ZIP**. You can also export from **+ Add LoRA → Backups**. On a remote ComfyUI server, the archive downloads to the device running your browser. It does not contain model weight files.
+Unlock the filter in **Filters**. Open **SML Lora Studio → Backups → Export ZIP**. You can also export from **+ Add LoRA → Backups**. On a remote ComfyUI server, the archive downloads to the device running your browser. It does not contain model weight files.
 
-The SQLite catalog and cached media live in `seventh-moon-lora-studio/` under the ComfyUI user directory. **Export ZIP** includes cards, presets, cached media, their order, and covers. Studio stops the export if a visible personal example is missing its original. Add the exact original image again to restore the missing example and keep its caption and cover selection, or use **Export JSON** to save the catalog, presets, and media references.
+The SQLite catalog and cached media live in `sml-lora-studio/` under the ComfyUI user directory. **Export ZIP** includes cards, presets, cached media, their order, and covers. Studio stops the export if a visible personal example is missing its original. Add the exact original image again to restore the missing example and keep its caption and cover selection, or use **Export JSON** to save the catalog, presets, and media references.
 
 **Backups → Import backup** in the full library merges by card ID or relative file path and preserves existing local edits and same-name presets. If an older ZIP is missing an original, Studio reports the skipped local example and imports the available content.
 
@@ -134,7 +134,9 @@ Use **Replace** below the desired preview. Click **See** to inspect a card befor
 
 ## Update and rollback
 
-Stop ComfyUI and copy the node folder and the entire user directory for **seventh-moon-lora-studio** to a separate location. Replace the extension under **custom_nodes**, keeping the same user directory. Restart and refresh the browser. Confirm that your cards, categories and presets are present. To roll back, stop ComfyUI, save a copy of the newer data, and restore the matching pair of folders. Keep workflow files and weights with their original paths.
+Use one copy of **SML-Lora-Studio** in **custom_nodes**. Stop ComfyUI and back up your user data before replacing the node. On startup Studio moves the previous user catalog to **sml-lora-studio** if that path is free. If both directories exist, Studio opens the new location and preserves both. Previous JSON and ZIP backups can be imported with the SFW lock open. Existing workflows retain their native node IDs.
+
+Stop ComfyUI and copy the node folder and the entire user directory for **sml-lora-studio** to a separate location. Replace the extension under **custom_nodes**, keeping the same user directory. Restart and refresh the browser. Confirm that your cards, categories and presets are present. To roll back, stop ComfyUI, save a copy of the newer data, and restore the matching pair of folders. Keep workflow files and weights with their original paths.
 
 ## Development and license
 

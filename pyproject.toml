@@ -1,18 +1,18 @@
 [project]
-name = "seventh-moon-lora-studio"
+name = "sml-lora-studio"
 version = "0.6.0"
-description = "Try your newest LoRAs first in ComfyUI. Browse Civitai previews and your own examples, reorder a stack without losing MODEL or CLIP strengths, and save it as a preset. Back up your library as ZIP or JSON."
+description = "SML Lora Studio is a visual LoRA library for ComfyUI. Browse example galleries, import prompts and settings, edit categories in batches and reuse named stacks with separate MODEL and CLIP strengths. Back up cards, examples and presets as a ZIP."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
 dependencies = ["Pillow>=10.1.0", "aiohttp>=3.11.8", "packaging"]
 
 [project.urls]
-Repository = "https://github.com/marcmalade/SeventhMoon-LoRA-Studio"
-Issues = "https://github.com/marcmalade/SeventhMoon-LoRA-Studio/issues"
+Repository = "https://github.com/marcmalade/SML-Lora-Studio"
+Issues = "https://github.com/marcmalade/SML-Lora-Studio/issues"
 
 [tool.comfy]
 PublisherId = "seventh-moon-labs"
-DisplayName = "Seventh Moon LoRA Studio"
-Icon = "https://raw.githubusercontent.com/marcmalade/SeventhMoon-LoRA-Studio/main/docs/media/studio-icon.png"
-Banner = "https://raw.githubusercontent.com/marcmalade/SeventhMoon-LoRA-Studio/main/docs/media/v058-banner.png"
+DisplayName = "SML Lora Studio"
+Icon = "https://raw.githubusercontent.com/marcmalade/SML-Lora-Studio/main/docs/media/studio-icon.png"
+Banner = "https://raw.githubusercontent.com/marcmalade/SML-Lora-Studio/main/docs/media/v058-banner.png"

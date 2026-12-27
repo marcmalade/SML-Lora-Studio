@@ -1,6 +1,6 @@
-# Seventh Moon LoRA Studio
+# SML Lora Studio
 
-**试用最新下载的 LoRA，调整堆栈顺序，再保存满意的组合。** Seventh Moon LoRA Studio 为 ComfyUI 提供可视化库、可编辑卡片和两种堆栈加载器。选择 **File date · newest first**，最近的文件就会显示在顶部。
+**试用最新下载的 LoRA，调整堆栈顺序，再保存满意的组合。** SML Lora Studio 为 ComfyUI 提供可视化库、可编辑卡片和两种堆栈加载器。选择 **File date · newest first**，最近的文件就会显示在顶部。
 
 **0.6.0** · 按住 Shift 点击可连续选择多项，再通过 **Categories** 批量分类。**View → List** 可隐藏缩略图。**Tools → Import example metadata** 会在后台从 Civitai 导入可用的提示词和生成参数。解锁后可使用 **Backups**。更新时请保留 ComfyUI 用户目录。
 
@@ -21,10 +21,10 @@
 
 ## 安装
 
-1. 在 **ComfyUI Manager** 中搜索 **Seventh Moon LoRA Studio** 或 `seventh-moon-lora-studio` 并安装。
-2. 重启 ComfyUI。在侧栏打开 **SML LoRA Library**，或在 **Seventh Moon Labs** 分类中找到 **SML Power LoRA**。
+1. 在 **ComfyUI Manager** 中搜索 **SML Lora Studio** 或 `sml-lora-studio` 并安装。
+2. 重启 ComfyUI。在侧栏打开 **SML Lora Studio**，或在 **Seventh Moon Labs** 分类中找到 **SML Lora Studio**。
 
-如需直接安装最新版本，请使用最新发布版的 ZIP。操作指南也包含 Git 和 Windows Portable 安装方法。 [最新版本 ZIP](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest/download/SeventhMoon-LoRA-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio) · [英文使用指南](../guide.md#installation)
+如需直接安装最新版本，请使用最新发布版的 ZIP。操作指南也包含 Git 和 Windows Portable 安装方法。 [最新版本 ZIP](https://github.com/marcmalade/SML-Lora-Studio/releases/latest/download/SML-Lora-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/sml-lora-studio) · [英文使用指南](../guide.md#installation)
 
 ---
 
@@ -33,7 +33,7 @@
 ## 试用最新下载
 
 1. 将文件放入 ComfyUI 配置的任意一个 `loras` 文件夹。
-2. 打开 **SML LoRA Library** 或 **+ Add LoRA**，选择 **File date · newest first**。最近的文件会出现在顶部，省去按文件名搜索和逐项滚动。若列表中没出现新文件，请用 **Tools → Rescan files**。
+2. 打开 **SML Lora Studio** 或 **+ Add LoRA**，选择 **File date · newest first**。最近的文件会出现在顶部，省去按文件名搜索和逐项滚动。若列表中没出现新文件，请用 **Tools → Rescan files**。
 3. 点击行可选中 LoRA，点击 **+** 添加，点击 **Replace** 替换。点击标题或 **See** 打开详情卡片。
 
 更改排序时，列表会回到顶部。日期模式显示各文件的修改日期，浏览器会为侧栏和选择器记住你的选择。复制时保留的旧时间戳仍用于排序。
@@ -75,8 +75,8 @@
 
 ## 构建并调整堆栈顺序
 
-- **SML Power LoRA (Model Only)** 接在模型加载器与采样器或 guider 之间的 `MODEL` 分支上，每个 LoRA 有一个强度值。
-- **SML Power LoRA (Model and CLIP)** 接收加载器的 `MODEL` 和 `CLIP`，将 `CLIP` 输出接到文本编码器。每个 LoRA 的模型强度和 CLIP 强度可以独立调整。
+- **SML Lora Studio (Model Only)** 接在模型加载器与采样器或 guider 之间的 `MODEL` 分支上，每个 LoRA 有一个强度值。
+- **SML Lora Studio (Model and CLIP)** 接收加载器的 `MODEL` 和 `CLIP`，将 `CLIP` 输出接到文本编码器。每个 LoRA 的模型强度和 CLIP 强度可以独立调整。
 
 **保留参数，直接调整应用顺序。** 打开当前行的 **…** 菜单，选择 **Move up** 或 **Move down**。整行移动时会保留 **MODEL** 和 **CLIP** 强度、启用状态、分类以及选中的触发词。
 
@@ -126,7 +126,7 @@
 
 1. **保存组合。** 选择 **Stack options → Presets → Save current stack** 并命名。预设保留 LoRA、行顺序、强度、启用状态、选中的触发词和分组。覆盖同名预设之前，Studio 会要求确认。
 2. **在另一个工作流中加载。** 在同一 ComfyUI 实例的另一个 SML 节点中打开 **Presets**，点击已保存的名称。加载会替换该节点的当前堆栈。点击 **×** 可删除预设。
-3. **迁移到另一套 ComfyUI。** 用 **SML LoRA Library → Backups → Export ZIP** 导出，然后在目标库选择 **Import backup**。**Export JSON** 同样包含预设及引用。请将 LoRA 权重放到目标安装中相同的 `loras` 相对路径。同名预设以目标库原有的为准。
+3. **迁移到另一套 ComfyUI。** 用 **SML Lora Studio → Backups → Export ZIP** 导出，然后在目标库选择 **Import backup**。**Export JSON** 同样包含预设及引用。请将 LoRA 权重放到目标安装中相同的 `loras` 相对路径。同名预设以目标库原有的为准。
 
 <p align="center">
   <img src="../media/v060-saved.png" width="425" alt="保存和加载堆栈">
@@ -285,6 +285,6 @@ rgthree 的 **Power Lora Loader** 一直是我的常用工具。紧凑的堆栈�
 
 ## 项目链接
 
-[英文使用指南](../guide.md) · [最新版本的发布说明](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest) · [报告问题](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/issues) · [MIT 许可证](../../LICENSE)
+[英文使用指南](../guide.md) · [最新版本的发布说明](https://github.com/marcmalade/SML-Lora-Studio/releases/latest) · [报告问题](https://github.com/marcmalade/SML-Lora-Studio/issues) · [MIT 许可证](../../LICENSE)
 
 **Seventh Moon Labs**
