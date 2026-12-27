@@ -4,14 +4,14 @@
 
 | SML LoRA Library | Add a LoRA in one click |
 |:---:|:---|
-| <img src="media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Open **SML LoRA Library** in the ComfyUI sidebar. Spot **DC Retro 80s** by its cover and click the **+** on that row. It goes straight into **SML Power LoRA**.<br><br>Use **See** to check the examples and prompts. If your workflow has several loaders, select the target node first.<br><br>Keep the seed fixed and toggle a row to compare both renders. Save the combination under **Presets**. |
+| <img src="media/v060-sidebar.png" width="285" alt="SML LoRA Library · LoRA · +"> | Open **SML LoRA Library** in the sidebar. Find a LoRA by its cover and click **+** on that row to send it to **SML Power LoRA**.<br><br>Use **See** to browse the examples and available prompts. If your workflow has several loaders, select the target node first.<br><br>Keep the seed fixed and toggle a row to compare both renders. Save the combination under **Presets**. |
 
 [Project overview](../README.md) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio) · **[Download the 0.6.0 ZIP](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip)** · [0.6.0 release notes](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0) · [Documentation française](../README.fr.md)
 
 ## Compare two styles with the same seed
 
-1. **Pick a second style.** Filter by base model, then combine **Favorites** with **Has a prompt**. Open a card with **See** and choose one of up to 15 examples.
-2. **Try the example.** Open **Prompt & settings** and copy the available prompt. Keep the seed and prompt fixed and add a second LoRA. Generate twice, changing only its MODEL strength. Keep CLIP fixed to see the effect of that one adjustment.
+1. **Find a LoRA.** Filter by base model, then combine **Favorites** with **Has a prompt**. Open a card with **See** and choose one of up to 15 examples.
+2. **Try a prompt.** Open **Prompt & settings** and copy the available prompt. Keep the seed and prompt fixed and add a second LoRA. Generate twice, changing only its MODEL strength. Keep CLIP fixed to see the effect of that one adjustment.
 3. **Keep the combination.** Save the stack under **Presets**. Add the winning render to the card, record its settings and use it as the cover. The preset stores the LoRA stack. Save the ComfyUI workflow separately to keep the graph.
 4. **Share your screen.** Under **Filters**, use the eye to choose hidden categories and the lock to activate the SFW filter. Batch-assign **NSFW** to any missed cards. A preset with a hidden row disappears while locked, even if the row is disabled.
 
@@ -85,7 +85,7 @@ In **Stack options → Presets**, save, load, replace and delete presets while l
 
 ![Available stack presets](media/v060-presets.png)
 
-Under **Filters → Base models**, type a prefix to narrow the checkbox list. For example, `kr` finds Krea, Krea 2, Krea 2 Turbo, and Kroma. The suggestions include the public Civitai model list, even for models absent from the library, plus model names on local cards. The browser remembers checked models. **Clear** resets the selection. [Civitai base model selector](https://github.com/civitai/civitai/blob/87b6097459a437a668c67b7e562477fcf4c0b8c3/packages/civitai-shared/src/basemodel.constants.ts)
+Under **Filters → Base models**, type a prefix to narrow the checkbox list. The suggestions include the public Civitai model list, even for models absent from the library, plus model names on local cards. The browser remembers checked models. **Clear** resets the selection. [Civitai base model selector](https://github.com/civitai/civitai/blob/87b6097459a437a668c67b7e562477fcf4c0b8c3/packages/civitai-shared/src/basemodel.constants.ts)
 
 Open **Categories** in the toolbar to search and check the categories to display. When the base model filter is also active, a card must match a selected model and a selected category. Check **Unassigned** to show cards with no categories. Use the **×** next to a category and confirm to delete it. Cards with other categories remain in those groups. Cards with none move to **Unassigned**.
 
@@ -129,7 +129,7 @@ To reuse a preset on another ComfyUI instance, install the extension and place t
 
 ## Menu reference
 
-![Replace LoRA with three DC styles](media/v060-replace.png)
+![Replacement choices by cover](media/v060-replace.png)
 
 ![Sort by file date with thumbnails](media/v060-sort.png)
 

@@ -4,7 +4,7 @@
 
 | SML LoRA Library | Eine LoRA mit einem Klick hinzufügen |
 |:---:|:---|
-| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Öffne **SML LoRA Library** in der Seitenleiste von ComfyUI. Suche das Cover von **DC Retro 80s** und klicke rechts in der Zeile auf **+**. Die LoRA landet direkt in **SML Power LoRA**.<br><br>Mit **See** öffnest du die Beispiele. Bei mehreren Loadern wähle zuerst den gewünschten Node aus.<br><br>Halte den Seed konstant und schalte eine Zeile aus, um die Ergebnisse zu vergleichen. Speichere die Kombination unter **Presets**. |
+| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · LoRA · +"> | Öffne **SML LoRA Library** in der Seitenleiste von ComfyUI. Wähle anhand des Covers eine LoRA aus deiner Bibliothek. Klicke rechts in der Zeile auf **+**. Die LoRA landet direkt in **SML Power LoRA**.<br><br>Mit **See** öffnest du die Beispiele. Bei mehreren Loadern wähle zuerst den gewünschten Node aus.<br><br>Halte den Seed konstant und schalte eine Zeile aus, um die Ergebnisse zu vergleichen. Speichere die Kombination unter **Presets**. |
 
 - **Visuell suchen.** Kombiniere Basismodell, Kategorien, Quelle, Favoriten und gespeicherte Prompts. Weise mehreren LoRAs auf einmal Kategorien zu.
 - **Bilder nachvollziehen.** Jede Karte zeigt bis zu 15 Beispiele von Civitai oder eigene Bilder. Unter **Prompt & settings** findest du die verfügbaren Prompts und Einstellungen für das gewählte Bild. **Tools → Import example metadata** ergänzt sie im Hintergrund.
@@ -87,7 +87,7 @@ Nutze **Stack options → Group by category** für einklappbare Gruppen. **Show 
 
 <p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Demo in Originalauflösung herunterladen</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
 
-Verschiebe eine LoRA mit **Move down**. Die MODEL- und CLIP-Werte bleiben erhalten. Speichere den Stack als *Storm Gate* und lade ihn über **Presets**.
+Verschiebe eine LoRA mit **Move down**. Speichere den Stack unter einem eigenen Namen und lade ihn über **Presets**.
 
 [Changelog](../../CHANGELOG.md)
 

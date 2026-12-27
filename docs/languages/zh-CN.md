@@ -4,7 +4,7 @@
 
 | SML LoRA Library | 单击即可添加 LoRA |
 |:---:|:---|
-| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | 在 ComfyUI 侧栏打开 **SML LoRA Library**，根据封面找到 **DC Retro 80s**，点击这一行右侧的 **+** 即可将它添加到 **SML Power LoRA**。<br><br>点击 **See** 可查看示例。如果有多个加载器，请先选中目标节点。<br><br>固定种子，切换单行开关来比较效果。将满意的组合保存到 **Presets**。 |
+| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · LoRA · +"> | 在 ComfyUI 侧栏打开 **SML LoRA Library**，根据封面在自己的库中选择 LoRA，点击该行右侧的 **+** 即可将它添加到 **SML Power LoRA**。<br><br>点击 **See** 可查看示例。如果有多个加载器，请先选中目标节点。<br><br>固定种子，切换单行开关来比较效果。将满意的组合保存到 **Presets**。 |
 
 - **按图查找。** 组合使用基础模型、分类、来源、收藏和已保存提示词等筛选条件，批量为 LoRA 分配分类。
 - **查看每张图的参数。** 每张卡片最多可展示 15 个 Civitai 示例或本地作品。选中图片后，打开 **Prompt & settings** 查看可用的提示词和生成参数。用 **Tools → Import example metadata** 在后台补全数据。
@@ -87,7 +87,7 @@
 
 <p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>下载原始分辨率演示视频</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
 
-用 **Move down** 移动 LoRA 时，它的 MODEL 和 CLIP 强度会随之移动。把堆栈保存为 *Storm Gate*，然后在 **Presets** 中重新加载。
+用 **Move down** 移动 LoRA 时，它的 MODEL 和 CLIP 强度会随之移动。自定义名称保存堆栈，再从 **Presets** 中加载。
 
 [Changelog](../../CHANGELOG.md)
 

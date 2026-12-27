@@ -20,7 +20,7 @@
 
 | SML LoRA Library | Add a LoRA in one click |
 |:---:|:---|
-| <img src="docs/media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Open **SML LoRA Library** in the ComfyUI sidebar. Spot **DC Retro 80s** by its cover and click the **+** on that row. It goes straight into **SML Power LoRA**.<br><br>Use **See** to check the examples and prompts. If your workflow has several loaders, select the target node first.<br><br>Keep the seed fixed and toggle a row to compare both renders. Save the combination under **Presets**. |
+| <img src="docs/media/v060-sidebar.png" width="285" alt="SML LoRA Library · LoRA · +"> | Open **SML LoRA Library** in the sidebar. Find a LoRA by its cover and click **+** on that row to send it to **SML Power LoRA**.<br><br>Use **See** to browse the examples and available prompts. If your workflow has several loaders, select the target node first.<br><br>Keep the seed fixed and toggle a row to compare both renders. Save the combination under **Presets**. |
 
 ## What’s new in 0.6.0
 
@@ -186,7 +186,7 @@ Click a row to select it. Shift-click selects a range. Ctrl/Cmd-click toggles in
 | --- | --- |
 | **Search LoRAs** | Match words in the display name, original name, filename, base model, author, category, or tags. |
 | **Clear search and filters** | When a search returns no results, clear the search and active filters in one click. Hidden categories stay hidden. |
-| **Filters → Base models** | Search the public Civitai model list and local model names by prefix. Type `kr` for Krea and Kroma options. Check multiple models to include matches for any of them. |
+| **Filters → Base models** | Search the public Civitai model list and local model names by prefix. Check multiple models to include matches for any of them. |
 | **Categories** | Search and check one or more categories in the toolbar menu. The default categories are **Artistic**, **Characters**, **NSFW**, and **Styles**. Use **Unassigned** to find LoRAs with no categories. |
 | **Filters → Any source** | Show Local, Private, Civitai, or Mixed cards. |
 | **Filters → lock** | Lock to hide LoRAs in any checked category and filter sensitive examples. Unlock to show them again. Search and other filters still apply. The lock controls the whole catalog. Unlock before full backups, category deletion or automatic hash lookup. |
@@ -323,9 +323,9 @@ Studio grew into a visual library and a pair of dedicated loaders for that workf
 
 ## Demo credits
 
-The three LoRAs shown in the library are by **[dkpc69](https://civitai.com/user/dkpc69)** on Civitai.
+Screenshots show my personal library. The three demo LoRAs are by **[dkpc69](https://civitai.com/user/dkpc69)** on Civitai.
 
-[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890) appear in the 0.6.0 walkthrough. The sidebar shows my own library. *Storm Gate* is a sample preset.
+[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890) appear in the 0.6.0 walkthrough.
 
 ## Project links
 

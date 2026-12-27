@@ -4,7 +4,7 @@
 
 | SML LoRA Library | Añade una LoRA con un clic |
 |:---:|:---|
-| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Abre **SML LoRA Library** en la barra lateral de ComfyUI. Localiza **DC Retro 80s** por su portada y pulsa **+** a la derecha de la fila. La LoRA se añade a **SML Power LoRA**.<br><br>Pulsa **See** para ver ejemplos. Si hay varios cargadores, selecciona primero el que quieras usar.<br><br>Mantén la misma semilla y desactiva una fila para comparar los resultados. Guarda la combinación en **Presets**. |
+| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · LoRA · +"> | Abre **SML LoRA Library** en la barra lateral de ComfyUI. Elige una LoRA por su portada en tu biblioteca y pulsa **+** a la derecha de la fila. La LoRA se añade a **SML Power LoRA**.<br><br>Pulsa **See** para ver ejemplos. Si hay varios cargadores, selecciona primero el que quieras usar.<br><br>Mantén la misma semilla y desactiva una fila para comparar los resultados. Guarda la combinación en **Presets**. |
 
 - **Busca por imagen.** Combina filtros por modelo base, categoría, origen, favoritos y prompts guardados. Asigna categorías a varias LoRAs a la vez.
 - **Recupera los ajustes de una imagen.** Cada ficha admite hasta 15 ejemplos de Civitai o propios. **Prompt & settings** muestra los prompts y parámetros disponibles para la imagen seleccionada. **Tools → Import example metadata** los recupera en segundo plano.
@@ -87,7 +87,7 @@ Agrupa filas con **Stack options → Group by category** y vuelve a la lista pla
 
 <p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Descargar la demo en resolución original</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
 
-Usa **Move down** para mover un LoRA con sus intensidades MODEL y CLIP. Guarda la pila con el nombre *Storm Gate* y recupérala desde **Presets**.
+Usa **Move down** para mover un LoRA con sus intensidades MODEL y CLIP. Elige un nombre para tu pila y recupérala desde **Presets**.
 
 [Changelog](../../CHANGELOG.md)
 

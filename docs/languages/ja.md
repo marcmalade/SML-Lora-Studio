@@ -4,7 +4,7 @@
 
 | SML LoRA Library | ワンクリックで LoRA を追加 |
 |:---:|:---|
-| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | ComfyUI のサイドバーで **SML LoRA Library** を開き、表紙から **DC Retro 80s** を探します。行の右端の **+** をクリックすると **SML Power LoRA** に追加されます。<br><br>作例は **See** で確認できます。ローダーが複数ある場合は、先に対象のノードを選んでください。<br><br>シードを固定して行のオンとオフを切り替え、結果を比較します。気に入った組み合わせを **Presets** に保存できます。 |
+| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · LoRA · +"> | ComfyUI のサイドバーで **SML LoRA Library** を開き、カバー画像を見て自分のライブラリから LoRA を選びます。行の右端の **+** をクリックすると **SML Power LoRA** に追加されます。<br><br>作例は **See** で確認できます。ローダーが複数ある場合は、先に対象のノードを選んでください。<br><br>シードを固定して行のオンとオフを切り替え、結果を比較します。気に入った組み合わせを **Presets** に保存できます。 |
 
 - **画像から探す。** ベースモデル、カテゴリ、入手元、お気に入り、保存済みプロンプトの有無を組み合わせて絞り込み、複数の LoRA をまとめて分類できます。
 - **作例の設定を確認。** カードごとに Civitai の作例や自作画像を最大 15 件表示できます。画像を選び **Prompt & settings** で公開されているプロンプトや設定を確認。**Tools → Import example metadata** でバックグラウンド取得もできます。
@@ -87,7 +87,7 @@
 
 <p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>デモを元の解像度でダウンロード</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
 
-**Move down** で順序を変えると、MODEL と CLIP の強度も一緒に移動します。スタックを *Storm Gate* という名前で保存し、**Presets** で読み込む手順を紹介します。
+**Move down** で順序を変えると、MODEL と CLIP の強度も一緒に移動します。スタックに好きな名前を付けて保存し、**Presets** から読み込めます。
 
 [Changelog](../../CHANGELOG.md)
 

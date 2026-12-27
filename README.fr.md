@@ -6,7 +6,7 @@
 
 | SML LoRA Library | Ajoute une LoRA en un clic |
 |:---:|:---|
-| <img src="docs/media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Ouvre **SML LoRA Library** dans la barre latérale de ComfyUI. Repère **DC Retro 80s** à sa couverture, puis clique sur le **+** à droite de sa ligne. La LoRA rejoint directement le node **SML Power LoRA**.<br><br>Un doute sur le style ? Clique sur **See** pour parcourir les exemples. Si tu as plusieurs nodes, sélectionne celui que tu veux utiliser.<br><br>Garde le même seed et désactive une ligne pour comparer les rendus. Enregistre ta combinaison dans **Presets**. |
+| <img src="docs/media/v060-sidebar.png" width="285" alt="SML LoRA Library · LoRA · +"> | Ouvre **SML LoRA Library** dans la barre latérale de ComfyUI. Repère la couverture de ton choix dans ta bibliothèque et clique sur le **+** à droite de la ligne. La LoRA rejoint directement le node **SML Power LoRA**.<br><br>Clique sur **See** pour parcourir les exemples et leurs prompts disponibles. Si ton workflow contient plusieurs nodes de chargement, sélectionne d’abord celui que tu veux utiliser.<br><br>Garde le même seed et désactive une ligne pour comparer les rendus. Enregistre ta combinaison dans **Presets**. |
 
 - **Cherche par couverture.** Passe de la grille à la liste et combine les filtres par modèle de base, catégorie, source, favoris et présence d’un prompt. Classe une sélection entière en une fois.
 - **Retrouve les réglages d’un exemple.** Chaque fiche accueille jusqu’à 15 exemples Civitai ou personnels. Dans **Prompt & settings**, consulte le prompt positif, le négatif, le seed, le sampler et les autres paramètres disponibles pour l’image choisie. **Tools → Import example metadata** complète les fiches en arrière-plan.
@@ -76,7 +76,7 @@ Dans **View**, sélectionne **Thumbnails** puis **File date · newest first** po
 - Ouvrir le cadenas pour utiliser les sauvegardes complètes, la suppression globale de catégories ou la recherche automatique par empreinte.
 - **Tools → Import example metadata** lance sur le serveur ComfyUI la récupération des réglages des exemples Civitai accessibles dans la bibliothèque. Les fiches privées ou hors ligne sont ignorées, les modifications manuelles sont préservées. On peut fermer le panneau puis le rouvrir pour suivre la progression. **Stop metadata import** arrête le traitement et conserve les fiches déjà enregistrées. Changer le mode SFW en cours arrête aussi l’import.
 - Si la recherche ne donne aucun résultat, **Clear search and filters** efface la recherche et les filtres actifs. Les catégories masquées restent masquées.
-- **Filters → Base models** propose le catalogue public Civitai et les noms de modèles locaux. Saisir `kr` limite aussitôt la liste aux options Krea et Kroma. Le navigateur mémorise les modèles cochés pour la bibliothèque et le sélecteur.
+- **Filters → Base models** propose le catalogue public Civitai et les noms de modèles locaux. Saisis le début du nom de ton modèle de base pour réduire la liste. Le navigateur mémorise les modèles cochés pour la bibliothèque et le sélecteur.
 - Le menu de tri près du nombre de résultats classe les LoRAs par nom affiché, taille ou date de modification du fichier, dans les deux sens. Choisir **File date · newest first** pour voir les fichiers récemment modifiés en haut. Le navigateur mémorise ce choix pour la bibliothèque et le sélecteur. **Tools → Rescan files** met à jour les métadonnées des fichiers immédiatement.
 
 Cliquer en dehors d’une fenêtre de Studio ou sur sa **×** la ferme.
@@ -91,7 +91,7 @@ Cliquer en dehors d’une fenêtre de Studio ou sur sa **×** la ferme.
 
 Ouvrir **See**, choisir une image puis **Prompt & settings**. Le bouton **Copy prompt** copie le texte pour un essai. **Use as default** l’enregistre sur la fiche. Pour compléter une fiche associée à Civitai, utiliser **Find metadata**. Pour traiter la bibliothèque, choisir **Tools → Import example metadata**.
 
-<img src="docs/media/v060-card.png" width="800" alt="DC Ancient Futurism et sa galerie">
+<img src="docs/media/v060-card.png" width="800" alt="Exemples et paramètres dans une fiche LoRA">
 
 ## Compatibilité
 

@@ -4,7 +4,7 @@
 
 | SML LoRA Library | Ajoute une LoRA en un clic |
 |:---:|:---|
-| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Ouvre **SML LoRA Library** dans la barre latérale de ComfyUI. Repère **DC Retro 80s** à sa couverture, puis clique sur le **+** à droite de sa ligne. La LoRA rejoint directement le node **SML Power LoRA**.<br><br>Un doute sur le style ? Clique sur **See** pour parcourir les exemples. Si tu as plusieurs nodes, sélectionne celui que tu veux utiliser.<br><br>Garde le même seed et désactive une ligne pour comparer les rendus. Enregistre ta combinaison dans **Presets**. |
+| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · LoRA · +"> | Ouvre **SML LoRA Library** dans la barre latérale de ComfyUI. Repère la couverture de ton choix dans ta bibliothèque et clique sur le **+** à droite de la ligne. La LoRA rejoint directement le node **SML Power LoRA**.<br><br>Clique sur **See** pour parcourir les exemples et leurs prompts disponibles. Si ton workflow contient plusieurs nodes de chargement, sélectionne d’abord celui que tu veux utiliser.<br><br>Garde le même seed et désactive une ligne pour comparer les rendus. Enregistre ta combinaison dans **Presets**. |
 
 - **Cherche par couverture.** Passe de la grille à la liste et combine les filtres par modèle de base, catégorie, source, favoris et présence d’un prompt. Classe une sélection entière en une fois.
 - **Retrouve les réglages d’un exemple.** Chaque fiche accueille jusqu’à 15 exemples Civitai ou personnels. Dans **Prompt & settings**, consulte le prompt positif, le négatif, le seed, le sampler et les autres paramètres disponibles pour l’image choisie. **Tools → Import example metadata** complète les fiches en arrière-plan.
@@ -141,7 +141,7 @@ Un workflow enregistré transporte aussi sa propre pile. Utilise la variante Mod
 <p align="justify">Explore les dossiers et sous-dossiers de LoRAs de ComfyUI depuis la bibliothèque ou le sélecteur.</p>
 
 - **Search LoRAs** recherche dans les noms, le fichier, le modèle de base, l’auteur, la catégorie et les tags.
-- **Filters → Base models** permet de chercher par début de nom dans les modèles publics de Civitai et les noms de modèles locaux. Tape `kr` pour retrouver Krea et Kroma, puis coche les modèles à afficher. Le navigateur mémorise la sélection.
+- **Filters → Base models** permet de chercher par début de nom dans les modèles publics de Civitai et les noms de modèles locaux. Tape les premières lettres du modèle que tu utilises, puis coche les modèles à afficher. Le navigateur mémorise la sélection.
 - Dans le menu **Categories** de la barre d’outils, recherche et coche les catégories à afficher. **Unassigned → Assign LoRAs** permet de classer plusieurs fiches sans catégorie en une fois.
 - Le bouton **Category** d’un LoRA ouvre une liste à cocher avec **Artistic**, **Characters**, **NSFW**, **Styles** et la commande **+ New Category** en dernière ligne. Lorsqu’une catégorie est supprimée, les LoRA gardent leurs autres catégories et ne passent dans **Unassigned** que s’il n’en reste aucune.
 - Filtre aussi par source (Local, Private, Civitai ou Mixed), favori ou présence d’un prompt positif ou négatif.
