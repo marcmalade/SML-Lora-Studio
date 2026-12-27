@@ -5,7 +5,7 @@
 **0.6.0** · Shift＋クリックで範囲を選択し、**Categories** で一括分類できます。**View → List** でサムネイルを省略できます。**Tools → Import example metadata** は Civitai から取得可能なプロンプトと設定をバックグラウンドで読み込みます。**Backups** を開くには鍵を解除します。更新時は ComfyUI のユーザーフォルダーを保持してください。
 
 <p align="center">
-  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
+  <img src="../media/v060-tiles.png" width="850" alt="LoRA Library · Krea 2">
 </p>
 
 <p align="center">
@@ -40,6 +40,7 @@
 
 <p align="center">
   <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
+  <img src="../media/v060-loader.png" width="420" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 検索結果がないときは **Clear search and filters** で検索条件をリセットできます。非表示のカテゴリーはそのままです。
@@ -50,7 +51,7 @@
 
 選択画面で **View → Tiles** を開くと表紙が並びます。入れ替える場合は、目的の画像の下の **Replace** をクリックします。
 
-<p align="center"><img src="../media/v060-picker.png" width="690" alt="選択画面の View メニュー"></p>
+<p align="center"><img src="../media/v060-sort.png" width="212" alt="View · File date"> <img src="../media/v060-replace.png" width="610" alt="Replace LoRA"></p>
 
 <details>
 <summary><strong>11 種類の並べ替え</strong></summary>
@@ -87,10 +88,10 @@
 **Move down** で順序を変えると、MODEL と CLIP の強度も一緒に移動します。スタックを *Storm Gate* という名前で保存し、**Presets** で読み込む手順を紹介します。
 
 <p align="center">
-  <img src="../media/v060-stack.gif" width="900" alt="スタックの保存と読み込み">
+  <img src="../media/v060-node.png" width="610" alt="SML Power LoRA · MODEL / CLIP">
 </p>
 
-[0.6.0 のデモ](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
+[Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>スタックの操作とトリガーワード</strong></summary>
@@ -172,14 +173,6 @@
 
 ---
 
-<p align="center">
-  <img src="../media/edit-card.webp" width="600" alt="LoRA カードの編集画面。">
-</p>
-
-<p align="center">
-  <img src="../media/default-prompts.webp" width="600" alt="既定プロンプトの編集画面。">
-</p>
-
 </div>
 
 </details>
@@ -201,15 +194,7 @@
 ---
 
 <p align="center">
-  <img src="../media/gallery-actions.webp" width="600" alt="ギャラリーの作例操作メニュー。">
-</p>
-
-<p align="center">
   <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
-</p>
-
-<p align="center">
-  <img src="../media/gallery-video.webp" width="600" alt="ギャラリー内で再生される Civitai 動画。">
 </p>
 
 </div>
@@ -273,7 +258,6 @@ rgthree の **Power Lora Loader** は、私がいつも使っていたノード�
 <a name="studio-credits"></a>
 
 ## デモのクレジット
-
 
 [DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 

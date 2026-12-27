@@ -5,7 +5,7 @@
 **0.6.0** · Selecciona un intervalo con Mayús + clic y usa **Categories** para clasificar el grupo. **View → List** oculta las miniaturas. **Tools → Import example metadata** recupera en segundo plano los prompts y ajustes disponibles en Civitai. Abre el candado para acceder a **Backups**. Conserva la carpeta de usuario de ComfyUI al actualizar.
 
 <p align="center">
-  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
+  <img src="../media/v060-tiles.png" width="850" alt="LoRA Library · Krea 2">
 </p>
 
 <p align="center">
@@ -40,6 +40,7 @@ Al cambiar el orden, la lista vuelve al principio y muestra la fecha de modifica
 
 <p align="center">
   <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
+  <img src="../media/v060-loader.png" width="420" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 Si no hay resultados, **Clear search and filters** restablece la búsqueda y mantiene ocultas las categorías que elegiste ocultar.
@@ -50,7 +51,7 @@ El candado cerrado de **Filters** oculta las categorías marcadas. El ojo abre *
 
 En el selector, abre **View → Tiles** para ver las portadas. Para sustituir una fila, pulsa **Replace** debajo de la portada elegida.
 
-<p align="center"><img src="../media/v060-picker.png" width="690" alt="Menú View del selector"></p>
+<p align="center"><img src="../media/v060-sort.png" width="212" alt="View · File date"> <img src="../media/v060-replace.png" width="610" alt="Replace LoRA"></p>
 
 <details>
 <summary><strong>Las 11 opciones de ordenación</strong></summary>
@@ -87,10 +88,10 @@ Agrupa filas con **Stack options → Group by category** y vuelve a la lista pla
 Usa **Move down** para mover un LoRA con sus intensidades MODEL y CLIP. Guarda la pila con el nombre *Storm Gate* y recupérala desde **Presets**.
 
 <p align="center">
-  <img src="../media/v060-stack.gif" width="900" alt="Guardar y recuperar una pila">
+  <img src="../media/v060-node.png" width="610" alt="SML Power LoRA · MODEL / CLIP">
 </p>
 
-[Demostración 0.6.0](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
+[Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>Controles de la pila y palabras de activación</strong></summary>
@@ -172,14 +173,6 @@ Al guardar un flujo, también se guarda su pila. Elige el nodo Model and CLIP si
 
 ---
 
-<p align="center">
-  <img src="../media/edit-card.webp" width="600" alt="Formulario de edición de la ficha.">
-</p>
-
-<p align="center">
-  <img src="../media/default-prompts.webp" width="600" alt="Editor de prompts predeterminados.">
-</p>
-
 </div>
 
 </details>
@@ -201,15 +194,7 @@ Al guardar un flujo, también se guarda su pila. Elige el nodo Model and CLIP si
 ---
 
 <p align="center">
-  <img src="../media/gallery-actions.webp" width="600" alt="Acciones para los ejemplos de la galería.">
-</p>
-
-<p align="center">
   <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
-</p>
-
-<p align="center">
-  <img src="../media/gallery-video.webp" width="600" alt="Vídeo de Civitai en el reproductor de la galería.">
 </p>
 
 </div>
@@ -273,7 +258,6 @@ Así nació una biblioteca visual con dos cargadores, grupos plegables, palabras
 <a name="studio-credits"></a>
 
 ## Créditos de la demo
-
 
 [DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 

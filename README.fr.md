@@ -6,18 +6,25 @@ Bibliothèque visuelle et nodes de pile LoRA pour ComfyUI. Importez les aperçus
 
 **[Télécharger le ZIP 0.6.0](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip)** · [Nouveautés de la 0.6.0](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0) · [English documentation](README.md)
 
-<img src="docs/media/v060-hidden.png" width="450" alt="Catégories masquées et activation au démarrage">
+<p align="center">
+  <img src="docs/media/v060-tiles.png" width="850" alt="Bibliothèque de trois LoRAs DC avec les boutons See et +">
+</p>
 
 [Menus en images](docs/guide.md#menu-reference) · [Historique](CHANGELOG.md)
 
 ## Démonstration
 
-<img src="docs/media/v060-picker.png" width="720" alt="Menu View et grille de remplacement avec trois LoRAs Krea 2">
+Clique sur le nom d’une LoRA dans la pile pour ouvrir **Replace LoRA**. Avec **See**, tu peux examiner les exemples de chaque fiche. Clique sur **Replace** sous la LoRA de ton choix pour remplacer cette ligne.
 
+<p align="center">
+  <img src="docs/media/v060-replace.png" width="600" alt="Les trois LoRAs DC dans la fenêtre Replace LoRA">
+</p>
 
-![Déplacer une LoRA puis enregistrer et recharger Storm Gate](docs/media/v060-stack.gif)
+Pour tester les mêmes LoRAs dans l’ordre inverse, ouvre **… → Move down** sur la première ligne. Les valeurs MODEL et CLIP suivent chaque LoRA. Pour retrouver cette combinaison dans un autre workflow, ouvre **…** à côté de **+ Add LoRA** et choisis **Presets → Save current stack**.
 
-Le menu **…** d’une ligne donne accès à **Move up** et **Move down**. Les deux forces suivent la LoRA. Dans le menu **…** à côté de **+ Add LoRA**, choisir **Presets → Save current stack** pour enregistrer la combinaison sous un nom. [Voir la démonstration WebM](docs/media/v060-storm-gate.webm)
+<p align="center">
+  <img src="docs/media/v060-node.png" width="615" alt="Deux LoRAs avec des forces MODEL et CLIP distinctes">
+</p>
 
 ## Installation
 
@@ -54,10 +61,15 @@ Même avec le cadenas fermé, **Presets** permet de créer, remplacer, charger e
 
 ## Bibliothèque et fiches
 
+Dans **View**, sélectionne **Thumbnails** puis **File date · newest first** pour voir les fichiers modifiés le plus récemment en haut de la liste.
+
+<p align="center">
+  <img src="docs/media/v060-sort.png" width="305" alt="Tri par date de fichier et taille des vignettes">
+</p>
+
 | SML LoRA Library | SML Power LoRA (Model and CLIP) |
 |:---:|:---|
 | <img src="docs/media/v060-sidebar.png" width="266" alt="Bibliothèque avec vignettes, filtre Krea 2 et boutons d’ajout"> | Ouvre **SML LoRA Library** et clique sur **+** à côté de *DC Retro 80s*. La LoRA apparaît dans le node. Clique sur **See** pour ouvrir sa fiche.<br><br><img src="docs/media/v060-loader.png" width="570" alt="Node SML Power LoRA avec entrées MODEL et CLIP, prêt à recevoir une LoRA"><br><br>Tu veux essayer une deuxième LoRA ? Clique sur **+ Add LoRA** dans le node. Utilise **Enabled** pour comparer la pile entière avec le modèle de base en gardant le même seed. |
-
 
 - Ouvrir **SML LoRA Library** dans la barre latérale. Le catalogue utilise les chemins et les extensions enregistrés par ComfyUI pour `loras`, sous-dossiers compris. **Rescan files** actualise la présence des fichiers. En cas de collision de chemin relatif entre deux racines, ComfyUI choisit le fichier de la première racine correspondante.
 - Dans la barre latérale, **+** envoie le LoRA au seul loader du graphe, même s’il est désélectionné. Si plusieurs loaders sont présents, Studio privilégie celui qui est sélectionné ou le dernier utilisé, puis demande de choisir si nécessaire. Cliquer sur la ligne sélectionne le LoRA. Maj + clic sélectionne une plage. Ctrl/Cmd + clic ajoute ou retire une fiche. Ctrl/Cmd + A dans les résultats sélectionne toutes les fiches filtrées. Vérifier le nombre de fiches hors filtre avant de valider le classement. Le titre et **See** ouvrent la fiche modifiable.
@@ -97,7 +109,6 @@ Ouvrir dans ComfyUI les workflows enregistrés avec les anciens nodes propres à
 Le widget s’appuie sur `addDOMWidget` et l’entrée de workflow reste un `STRING`. Sur un frontend où le widget DOM est indisponible, le champ JSON natif reste visible et les fiches sont accessibles depuis la bibliothèque. [Extensions JavaScript ComfyUI](https://docs.comfy.org/custom-nodes/js/javascript_overview) · [Barre latérale ComfyUI](https://docs.comfy.org/custom-nodes/js/javascript_sidebar_tabs)
 
 ## Civitai
-
 
 L’ouverture de la bibliothèque, du sélecteur ou d’une fiche déclenche en arrière-plan une recherche par SHA-256 sur Civitai. Les fiches marquées explicitement **Private** sont ignorées. Un fichier inchangé sans résultat peut être recherché à nouveau après sept jours. Décochez **Auto Civitai lookup** dans **Tools** pour désactiver la recherche automatique. Le menu **Civitai** d’une fiche permet aussi d’associer une URL ou un identifiant de version.
 

@@ -56,6 +56,8 @@ Open workflows saved with older model-specific nodes in ComfyUI and save them ag
 
 ## Library, prompts, and galleries
 
+![LoRA Library showing three DC styles](media/v060-tiles.png)
+
 Open **SML LoRA Library** in the sidebar. Click a row to select it, **+** to add it, **Replace** to swap a LoRA in the picker, or the title or **See** to open its card. With several loaders, Studio uses the selected or last active loader and asks if needed. Shift-click selects a range. Ctrl/Cmd-click toggles individual items. Ctrl/Cmd+A in results selects filtered matches. Review the selection count before applying **Categories**. Search can leave previously selected items outside the results. **View → List** skips previews. Choose **Thumbnails** in the sidebar or **Tiles** in the expanded library and picker to restore them.
 
 Use **Category** on a library result or **Categories** on a full card or in **Edit**. Search and check one or more categories, then click **Apply**. **Artistic**, **Characters**, **NSFW**, and **Styles** are available by default. **+ New Category** at the bottom of the menu creates a category.
@@ -86,6 +88,8 @@ Use the sort menu next to the result count to sort by display name, base model, 
 
 Run **Tools → Import example metadata** to check linked examples in the background. Reopen the library to follow progress. Studio skips private and offline cards and preserves manual edits. Use **Prompt & settings → Find metadata** on an individual example. Available fields depend on the source. Local PNG files can supply embedded prompts. Play animated GIF and WebP files from the gallery.
 
+![LoRA card with a local gallery and three examples](media/v060-card.png)
+
 ![Example metadata in the card editor](media/v060-metadata.png)
 
 ## Automatic Civitai lookup
@@ -112,12 +116,11 @@ To reuse a preset on another ComfyUI instance, install the extension and place t
 
 ## Menu reference
 
-![Three Krea 2 cards in the replacement picker](media/v060-grid.png)
+![Replace LoRA with three DC styles](media/v060-replace.png)
 
-![Replace LoRA with the View menu open in Tiles](media/v060-picker.png)
+![Sort by file date with thumbnails](media/v060-sort.png)
 
 Use **Replace** below the desired preview. Click **See** to inspect a card before choosing. The lock and eye are in **Filters** in the sidebar and the picker.
-
 
 | Library controls | Stack controls |
 | --- | --- |

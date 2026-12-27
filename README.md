@@ -6,7 +6,7 @@ Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use a
   <strong><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip">Download v0.6.0</a></strong> ·
   <a href="https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio">Comfy Registry</a> ·
   <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0">Release notes</a> ·
-  <a href="#see-it-in-action">Watch the demo</a>
+  <a href="#see-it-in-action">See the stack</a>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@ Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use a
 </p>
 
 <p align="center">
-  <img src="docs/media/v060-tiles.png" width="816" alt="Three LoRAs in the 0.6.0 tile view, with a portal, lightning and a pyramid as covers.">
+  <img src="docs/media/v060-tiles.png" width="850" alt="LoRA Library showing DC Ancient Futurism, DC Obsidian Monochrome and DC Vast Expanse">
 </p>
 
 ## What’s new in 0.6.0
@@ -30,7 +30,7 @@ Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use a
 
 [Illustrated guide](docs/guide.md) · [Release history](CHANGELOG.md) · [All controls](#all-studio-options)
 
-[Stack walkthrough](#see-it-in-action) · [Library views](docs/media/v060-view.webm) · [Batch selection](docs/media/v060-batch.webm) · [Card categories](docs/media/v060-categories.webm)
+[Sort new downloads](#test-your-newest-downloads) · [Replace a LoRA](#see-it-in-action) · [Example prompts](#keep-the-prompt-with-the-picture) · [Library filters](#choose-which-loras-appear)
 
 ## Installation
 
@@ -48,6 +48,10 @@ Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use a
 | SML LoRA Library | SML Power LoRA (Model and CLIP) |
 |:---:|:---|
 | <img src="docs/media/v060-sidebar.png" width="266" alt="Library sidebar with Krea 2 results, thumbnails and a plus button on each row"> | Open **SML LoRA Library** and click **+** beside *DC Retro 80s*. It appears in the loader. Choose **See** to inspect the card first.<br><br><img src="docs/media/v060-loader.png" width="570" alt="Empty SML Power LoRA node with model and clip inputs and separate outputs"><br><br>Use **+ Add LoRA** on the node to try a second style. Keep your seed fixed and switch **Enabled** off to compare the stack with your base model. |
+
+<p align="center">
+  <img src="docs/media/v060-sort.png" width="310" alt="Thumbnails sorted by file date, newest first, with medium covers">
+</p>
 
 File date uses the last modification time on disk. A copy that retains an older timestamp sorts by that date. To revisit a card you just edited, choose **Card updates · newest first**.
 
@@ -87,13 +91,17 @@ File date uses the last modification time on disk. A copy that retains an older 
 
 ### See it in action
 
-The first row starts at **0.8 MODEL** and **0.65 CLIP**. Choose **… → Move down** on that row. Both numbers follow the LoRA. Next, open the **…** beside **+ Add LoRA** and choose **Presets → Save current stack**. The demo removes one row and reloads the pair from *Storm Gate*.
+Click the name of a LoRA in the stack to open **Replace LoRA**. Choose **See** to compare examples, then click **Replace** under the style you want to test. The other rows stay in place.
 
 <p align="center">
-  <img src="docs/media/v060-stack.gif" width="920" alt="Move a LoRA, save the Storm Gate preset, remove a row and load both strengths again.">
+  <img src="docs/media/v060-replace.png" width="610" alt="Replace LoRA with a Replace button beneath each of the three DC styles">
 </p>
 
-[Watch the 14-second WebM](docs/media/v060-storm-gate.webm) · [View the two menus](docs/media/v060-library-stack.png) · [Open the replacement picker](docs/media/v060-picker.png) · [Demo credits](#demo-credits)
+To compare the same pair in a different order, open **… → Move down** on the first row. Both strengths move with the LoRA. In the example below, the first row uses **0.8 MODEL** and **0.65 CLIP**. The second uses **1.0 MODEL** and **0.5 CLIP**.
+
+<p align="center">
+  <img src="docs/media/v060-node.png" width="610" alt="Two LoRAs with separate MODEL and CLIP values">
+</p>
 
 <details>
 <summary><strong>Stack controls and trigger words</strong></summary>
@@ -214,10 +222,6 @@ Open **Category** on a row or **Categories** on a full card, check the categorie
 Press **Esc** to close an open menu. Click outside a Studio dialog or use its **×** to close it.
 
 <p align="center">
-  <img src="docs/media/v060-picker.png" width="704" alt="The View menu in the Replace LoRA picker.">
-</p>
-
-<p align="center">
   <img src="docs/media/v060-categories.png" width="252" alt="Toolbar category filter.">
 </p>
 
@@ -246,13 +250,6 @@ Press **Esc** to close an open menu. Click outside a Studio dialog or use its **
 | **Relink missing file** | Choose a replacement local file for a card whose file went missing. Studio also preserves cards for renamed files it can identify. |
 
 ---
-
-<p align="center">
-  <img src="docs/media/edit-card.webp" width="600" alt="Edit LoRA form with display name, base model, recommended strength, notes, tags, and triggers.">
-</p>
-<p align="center">
-  <img src="docs/media/default-prompts.webp" width="600" alt="LoRA prompts dialog with separate fields for the default prompt and negative prompt.">
-</p>
 
 </div>
 
@@ -343,13 +340,9 @@ Studio grew into a visual library and a pair of dedicated loaders for that workf
 
 ## Demo credits
 
-The featured LoRAs are free downloads by **[dkpc69](https://civitai.com/user/dkpc69)** on Civitai.
+The three LoRAs shown in the library are by **[dkpc69](https://civitai.com/user/dkpc69)** on Civitai.
 
-[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890) appear in the 0.6.0 walkthrough. The screenshots use a test catalog with local previews from the DC series. *Storm Gate* is a sample preset.
-
-- [DC Weirdcore Arthouse Folklore Fantasy](https://civitai.com/models/3039756) and [DC Sci-Fi Grunge](https://civitai.com/models/3053219), featured in the earlier stack and card walkthrough.
-- [DC Organic Mechanical](https://civitai.com/models/3077304?modelVersionId=3507407), featured in the video gallery. The imported gallery clip is by [yajukun](https://civitai.com/user/yajukun).
-- [DC 1980's Sword and Sorcery Movie](https://civitai.com/models/2395594?modelVersionId=3452387), featured in the image gallery and prompt editor.
+[DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890) appear in the 0.6.0 walkthrough. The sidebar shows my local library. *Storm Gate* is a sample preset.
 
 ## Project links
 

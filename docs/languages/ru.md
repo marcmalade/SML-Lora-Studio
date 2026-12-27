@@ -5,7 +5,7 @@
 **0.6.0** · Выделите диапазон с помощью Shift и щелчка и назначьте категории через **Categories**. **View → List** скрывает миниатюры. **Tools → Import example metadata** загружает доступные промпты и настройки из Civitai в фоновом режиме. Откройте замок для доступа к **Backups**. При обновлении сохраните папку пользователя ComfyUI.
 
 <p align="center">
-  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
+  <img src="../media/v060-tiles.png" width="850" alt="LoRA Library · Krea 2">
 </p>
 
 <p align="center">
@@ -40,6 +40,7 @@
 
 <p align="center">
   <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
+  <img src="../media/v060-loader.png" width="420" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 Если результатов нет, **Clear search and filters** сбросит поиск и фильтры. Скрытые категории останутся скрытыми.
@@ -50,7 +51,7 @@
 
 Откройте **View → Tiles** для просмотра обложек. При замене строки нажмите **Replace** под нужной обложкой.
 
-<p align="center"><img src="../media/v060-picker.png" width="690" alt="Меню View в окне выбора"></p>
+<p align="center"><img src="../media/v060-sort.png" width="212" alt="View · File date"> <img src="../media/v060-replace.png" width="610" alt="Replace LoRA"></p>
 
 <details>
 <summary><strong>Все 11 вариантов сортировки</strong></summary>
@@ -87,10 +88,10 @@
 Команда **Move down** переносит LoRA вместе со значениями MODEL и CLIP. Сохраните стек как *Storm Gate* и загрузите его через **Presets**.
 
 <p align="center">
-  <img src="../media/v060-stack.gif" width="900" alt="Сохранение и загрузка стека">
+  <img src="../media/v060-node.png" width="610" alt="SML Power LoRA · MODEL / CLIP">
 </p>
 
-[Демонстрация 0.6.0](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
+[Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>Управление стеком и триггерами</strong></summary>
@@ -172,14 +173,6 @@
 
 ---
 
-<p align="center">
-  <img src="../media/edit-card.webp" width="600" alt="Форма редактирования карточки.">
-</p>
-
-<p align="center">
-  <img src="../media/default-prompts.webp" width="600" alt="Редактор промптов по умолчанию.">
-</p>
-
 </div>
 
 </details>
@@ -201,15 +194,7 @@
 ---
 
 <p align="center">
-  <img src="../media/gallery-actions.webp" width="600" alt="Действия с примером в галерее.">
-</p>
-
-<p align="center">
   <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
-</p>
-
-<p align="center">
-  <img src="../media/gallery-video.webp" width="600" alt="Ролик Civitai в галерее.">
 </p>
 
 </div>
@@ -273,7 +258,6 @@
 <a name="studio-credits"></a>
 
 ## Авторы материалов демонстрации
-
 
 [DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 

@@ -5,7 +5,7 @@
 **0.6.0** · Wähle mit Umschalt + Klick einen Bereich und ordne über **Categories** mehrere LoRAs zu. **View → List** blendet Vorschaubilder aus. **Tools → Import example metadata** lädt verfügbare Prompts und Einstellungen von Civitai im Hintergrund. Öffne das Schloss für **Backups**. Behalte beim Update den ComfyUI-Benutzerordner.
 
 <p align="center">
-  <img src="../media/v060-loader.png" width="640" alt="SML Power LoRA (Model and CLIP)">
+  <img src="../media/v060-tiles.png" width="850" alt="LoRA Library · Krea 2">
 </p>
 
 <p align="center">
@@ -40,6 +40,7 @@ Beim Wechsel der Sortierung springt die Liste nach oben. Der Browser merkt sich 
 
 <p align="center">
   <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
+  <img src="../media/v060-loader.png" width="420" alt="SML Power LoRA (Model and CLIP)">
 </p>
 
 Bei leerer Trefferliste setzt **Clear search and filters** die Suche zurück. Ausgeblendete Kategorien bleiben verborgen.
@@ -50,7 +51,7 @@ Das geschlossene Schloss in **Filters** blendet die markierten Kategorien aus. �
 
 Mit **View → Tiles** siehst du die Cover im Auswahlfenster. Klicke beim Tauschen einer LoRA auf **Replace** unter dem gewünschten Bild.
 
-<p align="center"><img src="../media/v060-picker.png" width="690" alt="Menü View im Picker"></p>
+<p align="center"><img src="../media/v060-sort.png" width="212" alt="View · File date"> <img src="../media/v060-replace.png" width="610" alt="Replace LoRA"></p>
 
 <details>
 <summary><strong>Alle 11 Sortieroptionen</strong></summary>
@@ -87,10 +88,10 @@ Nutze **Stack options → Group by category** für einklappbare Gruppen. **Show 
 Verschiebe eine LoRA mit **Move down**. Die MODEL- und CLIP-Werte bleiben erhalten. Speichere den Stack als *Storm Gate* und lade ihn über **Presets**.
 
 <p align="center">
-  <img src="../media/v060-stack.gif" width="900" alt="Stack speichern und laden">
+  <img src="../media/v060-node.png" width="610" alt="SML Power LoRA · MODEL / CLIP">
 </p>
 
-[Demo 0.6.0](../media/v060-storm-gate.webm) · [Changelog](../../CHANGELOG.md)
+[Changelog](../../CHANGELOG.md)
 
 <details>
 <summary><strong>Stack-Steuerung und Trigger</strong></summary>
@@ -172,14 +173,6 @@ Ein gespeicherter Workflow enthält auch seinen Stack. Verwende die Model-and-CL
 
 ---
 
-<p align="center">
-  <img src="../media/edit-card.webp" width="600" alt="Formular zum Bearbeiten der Karte.">
-</p>
-
-<p align="center">
-  <img src="../media/default-prompts.webp" width="600" alt="Editor für Standardprompts.">
-</p>
-
 </div>
 
 </details>
@@ -201,15 +194,7 @@ Ein gespeicherter Workflow enthält auch seinen Stack. Verwende die Model-and-CL
 ---
 
 <p align="center">
-  <img src="../media/gallery-actions.webp" width="600" alt="Menü für ein Galeriebeispiel.">
-</p>
-
-<p align="center">
   <img src="../media/v060-metadata.png" width="480" alt="Prompt &amp; settings">
-</p>
-
-<p align="center">
-  <img src="../media/gallery-video.webp" width="600" alt="Civitai-Video in der Galerie.">
 </p>
 
 </div>
@@ -273,7 +258,6 @@ Daraus wurde eine visuelle Bibliothek mit zwei Loadern, einklappbaren Gruppen, g
 <a name="studio-credits"></a>
 
 ## Mitwirkende an der Demo
-
 
 [DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890)
 
