@@ -85,6 +85,12 @@
 
 ### 操作演示
 
+<p align="center">
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><img src="../media/v060-comfyui.gif" width="960" alt="在 ComfyUI 中添加、排序和替换 LoRA"></a>
+</p>
+
+<p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>下载原始分辨率演示视频</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
+
 用 **Move down** 移动 LoRA 时，它的 MODEL 和 CLIP 强度会随之移动。把堆栈保存为 *Storm Gate*，然后在 **Presets** 中重新加载。
 
 <p align="center">

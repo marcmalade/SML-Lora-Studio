@@ -87,6 +87,12 @@ Crée des groupes repliables avec **Stack options → Group by category** et ret
 
 ### En action
 
+<p align="center">
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><img src="../media/v060-comfyui.gif" width="960" alt="Ajout de LoRAs depuis la bibliothèque, changement d’ordre et remplacement dans ComfyUI"></a>
+</p>
+
+<p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Télécharger la démo en pleine résolution</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
+
 Vois comment je déplace une LoRA en conservant ses forces MODEL et CLIP, puis comment je sauvegarde et recharge la pile *Storm Gate*.
 
 <p align="center">

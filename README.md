@@ -6,7 +6,7 @@ Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use a
   <strong><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip">Download v0.6.0</a></strong> ·
   <a href="https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio">Comfy Registry</a> ·
   <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0">Release notes</a> ·
-  <a href="#see-it-in-action">See the stack</a>
+  <a href="#see-it-in-action">Watch the 33-second demo</a>
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@ Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use a
 
 [Illustrated guide](docs/guide.md) · [Release history](CHANGELOG.md) · [All controls](#all-studio-options)
 
-[Sort new downloads](#test-your-newest-downloads) · [Replace a LoRA](#see-it-in-action) · [Example prompts](#keep-the-prompt-with-the-picture) · [Library filters](#choose-which-loras-appear)
+[Sort new downloads](#test-your-newest-downloads) · [Watch the demo](#see-it-in-action) · [Example prompts](#keep-the-prompt-with-the-picture) · [Library filters](#choose-which-loras-appear)
 
 ## Installation
 
@@ -90,6 +90,12 @@ File date uses the last modification time on disk. A copy that retains an older 
 **Group by category** folds long stacks into sections. Choose **Show application order** to see the sequence the loader actually uses. [Workflow wiring and model compatibility](docs/guide.md#add-loras-to-a-workflow)
 
 ### See it in action
+
+<p align="center">
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><img src="docs/media/v060-comfyui.gif" width="960" alt="Adding LoRAs from the sidebar, changing their order and replacing one style in ComfyUI"></a>
+</p>
+
+<p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Download the full-resolution demo</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
 
 Click the name of a LoRA in the stack to open **Replace LoRA**. Choose **See** to compare examples, then click **Replace** under the style you want to test. The other rows stay in place.
 

@@ -34,6 +34,12 @@ To update a Git installation, run `git pull --ff-only` inside the existing node 
 
 ## Add LoRAs to a workflow
 
+<p align="center">
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><img src="media/v060-comfyui.gif" width="960" alt="Adding LoRAs from the sidebar, changing their order and replacing one style in ComfyUI"></a>
+</p>
+
+<p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Download the full-resolution demo</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
+
 | SML LoRA Library | SML Power LoRA (Model and CLIP) |
 |:---:|:---|
 | <img src="media/v060-sidebar.png" width="266" alt="Library sidebar with Krea 2 results, thumbnails and a plus button on each row"> | Open **SML LoRA Library** and click **+** beside *DC Retro 80s*. It appears in the loader. Choose **See** to inspect the card first.<br><br><img src="media/v060-loader.png" width="570" alt="Empty SML Power LoRA node with model and clip inputs and separate outputs"><br><br>Use **+ Add LoRA** on the node to try a second style. Keep your seed fixed and switch **Enabled** off to compare the stack with your base model. |

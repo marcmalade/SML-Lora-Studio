@@ -85,6 +85,12 @@ Agrupa filas con **Stack options → Group by category** y vuelve a la lista pla
 
 ### En acción
 
+<p align="center">
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><img src="../media/v060-comfyui.gif" width="960" alt="Biblioteca y pila de LoRAs en ComfyUI"></a>
+</p>
+
+<p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Descargar la demo en resolución original</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
+
 Usa **Move down** para mover un LoRA con sus intensidades MODEL y CLIP. Guarda la pila con el nombre *Storm Gate* y recupérala desde **Presets**.
 
 <p align="center">

@@ -85,6 +85,12 @@
 
 ### 操作デモ
 
+<p align="center">
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><img src="../media/v060-comfyui.gif" width="960" alt="ComfyUI で LoRA を追加、並べ替え、置き換える操作"></a>
+</p>
+
+<p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>デモを元の解像度でダウンロード</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
+
 **Move down** で順序を変えると、MODEL と CLIP の強度も一緒に移動します。スタックを *Storm Gate* という名前で保存し、**Presets** で読み込む手順を紹介します。
 
 <p align="center">

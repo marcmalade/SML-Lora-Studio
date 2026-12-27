@@ -85,6 +85,12 @@ Nutze **Stack options → Group by category** für einklappbare Gruppen. **Show 
 
 ### So sieht es aus
 
+<p align="center">
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><img src="../media/v060-comfyui.gif" width="960" alt="LoRAs in ComfyUI hinzufügen, verschieben und ersetzen"></a>
+</p>
+
+<p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Demo in Originalauflösung herunterladen</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
+
 Verschiebe eine LoRA mit **Move down**. Die MODEL- und CLIP-Werte bleiben erhalten. Speichere den Stack als *Storm Gate* und lade ihn über **Presets**.
 
 <p align="center">

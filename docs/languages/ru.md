@@ -85,6 +85,12 @@
 
 ### Демонстрация
 
+<p align="center">
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><img src="../media/v060-comfyui.gif" width="960" alt="Добавление, перемещение и замена LoRA в ComfyUI"></a>
+</p>
+
+<p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Скачать демо в исходном разрешении</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
+
 Команда **Move down** переносит LoRA вместе со значениями MODEL и CLIP. Сохраните стек как *Storm Gate* и загрузите его через **Presets**.
 
 <p align="center">
