@@ -129,7 +129,7 @@ function compareGroups(first, second, direction) {
 }
 
 function about() {
-  const { dialog } = modal("SML Lora Studio", "sml-small");
+  const { dialog } = modal("Seventh Moon Lora Studio", "sml-small");
   dialog.append(el("div", { className: "sml-form" }, el("img", {
     src: logo, alt: "Seventh Moon Labs", className: "sml-logo",
   }), el("p", { textContent: "Local LoRA library and stack loaders for ComfyUI." })));
@@ -581,7 +581,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
       try {
         const added = choose ? await choose(card) : await active?.(card);
         if (added === true && !choose) state.textContent = "Added to the LoRA stack.";
-        else if (added === false) state.textContent = choose ? "Stack unchanged." : "Add an SML Lora Studio node to this graph first.";
+        else if (added === false) state.textContent = choose ? "Stack unchanged." : "Add an SML Power LoRA node to this graph first.";
       } catch (error) { state.textContent = error.message; }
       finally { control.removeAttribute("aria-busy"); }
     } else {
@@ -784,7 +784,7 @@ export function library(root, { choose, active, expanded = false, replacing = fa
         }
       };
     } else {
-      body.append(el("p", { className: "sml-muted", textContent: "To import a backup, open SML Lora Studio from the sidebar." }));
+      body.append(el("p", { className: "sml-muted", textContent: "To import a backup, open SML LoRA Library from the sidebar." }));
     }
     dialog.append(body);
   }

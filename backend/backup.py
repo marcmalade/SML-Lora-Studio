@@ -10,7 +10,6 @@ from contextlib import contextmanager
 from zipfile import ZIP_STORED, BadZipFile, ZipFile
 
 from . import policy
-from .identity import LEGACY_ID, STUDIO_ID
 from .catalog import (
     DamagedCard,
     stored_fields,
@@ -66,7 +65,7 @@ def snapshot(catalog):
                    for row in conn.execute("SELECT * FROM presets ORDER BY name")]
         categories = read_category_names(conn)
         hidden = sorted(policy.hidden_categories(conn))
-    return {"format": STUDIO_ID, "version": 1, "loras": models, "presets": presets,
+    return {"format": "seventh-moon-lora-studio", "version": 1, "loras": models, "presets": presets,
             "categories": categories, "hidden_categories": hidden}
 
 
@@ -91,7 +90,7 @@ def serialize(catalog, media, target=None):
     with catalog.connection() as conn:
         if policy.enabled(conn):
             raise ValueError("Turn off SFW before exporting a full library.")
-        header = {"format": STUDIO_ID, "version": 1}
+        header = {"format": "seventh-moon-lora-studio", "version": 1}
         append(dump(header)[:-1] + ',"loras":[')
         for index, row in enumerate(conn.execute("SELECT * FROM loras ORDER BY path")):
             model = export_card(catalog, row)
@@ -205,10 +204,10 @@ def _restore(catalog, media, raw, archive, staged):
         raise ValueError("Duplicate members or oversized backup.")
     check_structure(raw)
     data = json.loads(raw)
-    if (not isinstance(data, dict) or data.get("format") not in (STUDIO_ID, LEGACY_ID) or
+    if (not isinstance(data, dict) or data.get("format") != "seventh-moon-lora-studio" or
             data.get("version") != 1 or not isinstance(data.get("loras"), list) or
             not isinstance(data.get("presets"), list)):
-        raise ValueError("Unsupported SML Lora Studio backup format.")
+        raise ValueError("Unsupported Seventh Moon backup format.")
     categories = data.get("categories", [])
     if not isinstance(categories, list):
         raise ValueError("Invalid categories in backup.")
@@ -495,4 +494,4 @@ def restore(catalog, media, source, zipped):
                 raw = stream.read(MANIFEST_LIMIT + 1)
             return restore_data(catalog, media, raw, archive)
     except (BadZipFile, KeyError, TypeError, AttributeError, UnicodeError, RecursionError, RuntimeError) as error:
-        raise ValueError("Invalid or damaged SML Lora Studio backup.") from error
+        raise ValueError("Invalid or damaged Seventh Moon backup.") from error

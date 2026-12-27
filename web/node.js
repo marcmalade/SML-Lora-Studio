@@ -96,7 +96,7 @@ export async function addToActiveNode(app, card) {
   return new Promise((resolve) => {
     dialog.addEventListener("close", () => resolve(null), { once: true });
     dialog.append(el("div", { className: "sml-form" }, targets.map((node) =>
-      button(`${node.title || "SML Lora Studio"} · #${node.id}`, () => {
+      button(`${node.title || "SML Power LoRA"} · #${node.id}`, () => {
         resolve(add(node));
         dialog.close();
       }))));

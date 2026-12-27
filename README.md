@@ -1,11 +1,11 @@
-# SML Lora Studio
+# Seventh Moon Lora Studio
 
-Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use again. **SML Lora Studio** keeps your example images, prompts, trigger words and notes next to the files in your library.
+Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use again. **Seventh Moon Lora Studio** keeps your example images, prompts, trigger words and notes next to the files in your library.
 
 <p align="center">
-  <strong><a href="https://github.com/marcmalade/SML-Lora-Studio/releases/download/v0.6.0/SML-Lora-Studio.zip">Download v0.6.0</a></strong> ·
-  <a href="https://registry.comfy.org/publishers/seventh-moon-labs/nodes/sml-lora-studio">Comfy Registry</a> ·
-  <a href="https://github.com/marcmalade/SML-Lora-Studio/releases/tag/v0.6.0">Release notes</a> ·
+  <strong><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip">Download v0.6.0</a></strong> ·
+  <a href="https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio">Comfy Registry</a> ·
+  <a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0">Release notes</a> ·
   <a href="#see-it-in-action">Watch the demo</a>
 </p>
 
@@ -34,10 +34,8 @@ Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use a
 
 ## Installation
 
-**Updating an existing installation**. Stop ComfyUI. Back up the node folder and the complete library in your ComfyUI user directory. Keep a single copy of the extension in **custom_nodes**. At first startup, Studio moves the previous catalog folder to **sml-lora-studio** if that destination is absent. If both folders already exist, Studio opens **sml-lora-studio** and leaves both folders in place. Old JSON and ZIP backups still import. Existing workflow node IDs are compatible.
-
-1. Search for **SML Lora Studio** in **ComfyUI Manager** and install the pack. For a manual install, extract the [v0.6.0 ZIP](https://github.com/marcmalade/SML-Lora-Studio/releases/download/v0.6.0/SML-Lora-Studio.zip) into `ComfyUI/custom_nodes/` and [install the dependencies](docs/guide.md#installation) with ComfyUI’s Python. Keep one copy of the extension.
-2. Restart ComfyUI. Add **Seventh Moon Labs → SML Lora Studio** to your graph and open **SML Lora Studio** in the sidebar.
+1. Search for **Seventh Moon Lora Studio** in **ComfyUI Manager** and install the pack. For a manual install, extract the [v0.6.0 ZIP](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip) into `ComfyUI/custom_nodes/` and [install the dependencies](docs/guide.md#installation) with ComfyUI’s Python. Keep one copy of the extension.
+2. Restart ComfyUI. Add **Seventh Moon Labs → SML Power LoRA** to your graph and open **SML LoRA Library** in the sidebar.
 
 **Updating from a ZIP?** Stop ComfyUI and copy the node and its user folder to a safe place. Replace the extension folder under `custom_nodes`. Keep your existing ComfyUI user directory to retain imported cards, categories, media and presets. Restart and hard-refresh your browser. [Installation and rollback](docs/guide.md#update-and-rollback)
 
@@ -48,7 +46,7 @@ Find a LoRA by its cover, try it in ComfyUI and save the stack you want to use a
 3. Click **+** to add the LoRA. Click the row to select it or the title to inspect its card. Use **Replace** when swapping an existing row.
 
 <p align="center">
-  <img src="docs/media/v060-start.png" width="920" alt="The library sidebar and the SML Lora Studio node with separate MODEL and CLIP strengths.">
+  <img src="docs/media/v060-start.png" width="920" alt="The library sidebar and the SML Power LoRA node with separate MODEL and CLIP strengths.">
 </p>
 
 File date uses the last modification time on disk. A copy that retains an older timestamp sorts by that date. To revisit a card you just edited, choose **Card updates · newest first**.
@@ -80,8 +78,8 @@ File date uses the last modification time on disk. A copy that retains an older 
 
 | Node | How to connect it |
 | --- | --- |
-| **SML Lora Studio (Model Only)** | Wire `MODEL` between your model loader and sampler or guider. Each LoRA has one strength. |
-| **SML Lora Studio (Model and CLIP)** | Wire `MODEL` and `CLIP` from your loader, then send the `CLIP` output to your text encoder. Each LoRA has independent model and CLIP strengths. |
+| **SML Power LoRA (Model Only)** | Wire `MODEL` between your model loader and sampler or guider. Each LoRA has one strength. |
+| **SML Power LoRA (Model and CLIP)** | Wire `MODEL` and `CLIP` from your loader, then send the `CLIP` output to your text encoder. Each LoRA has independent model and CLIP strengths. |
 
 **Compare with a fixed seed.** Add a second LoRA with **+**. Toggle one row to compare each contribution, then switch **Enabled** off to compare the whole stack with your base model.
 
@@ -141,7 +139,7 @@ Open **…** beside **+ Add LoRA** and select **Presets → Save current stack**
 
 With the SFW filter locked, you can save, replace, load and delete presets made entirely of visible, available LoRAs. One hidden or unavailable LoRA hides the entire preset, even when its row is disabled. Studio checks the current library categories again when you load a preset. Unlock in **Filters** to see all presets. Hidden presets keep their names and contents.
 
-In a different workflow on the same ComfyUI instance, open **Presets** on another SML Lora Studio node and click the name. **Loading replaces the current stack on that node.** Use **×** to delete a preset. Saving a workflow also saves its own stack.
+In a different workflow on the same ComfyUI instance, open **Presets** on another SML Power LoRA node and click the name. **Loading replaces the current stack on that node.** Use **×** to delete a preset. Saving a workflow also saves its own stack.
 
 ## Choose which LoRAs appear
 
@@ -178,7 +176,7 @@ Unlock the filter in **Filters** and open **Backups** in the sidebar, the expand
 | **Export JSON** | Cards, presets and references to examples. |
 | **Export ZIP** | The catalog and presets plus cached gallery media, covers and gallery order. |
 
-**Moving to another install?** Copy the LoRA weights separately, keeping their relative paths under `loras`. Open **SML Lora Studio → Backups → Import backup** on the destination. Existing local edits and same-name presets take priority. [Transfer guide](docs/guide.md#back-up-or-move-a-library)
+**Moving to another install?** Copy the LoRA weights separately, keeping their relative paths under `loras`. Open **SML LoRA Library → Backups → Import backup** on the destination. Existing local edits and same-name presets take priority. [Transfer guide](docs/guide.md#back-up-or-move-a-library)
 
 ---
 
@@ -355,6 +353,6 @@ The featured LoRAs are free downloads by **[dkpc69](https://civitai.com/user/dkp
 
 ## Project links
 
-[User guide](docs/guide.md) · [Guide technique en français](README.fr.md) · [v0.6.0 release notes](https://github.com/marcmalade/SML-Lora-Studio/releases/tag/v0.6.0) · [Report an issue](https://github.com/marcmalade/SML-Lora-Studio/issues) · [Developer checks](TESTS.md) · [MIT license](LICENSE)
+[User guide](docs/guide.md) · [Guide technique en français](README.fr.md) · [v0.6.0 release notes](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0) · [Report an issue](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/issues) · [Developer checks](TESTS.md) · [MIT license](LICENSE)
 
 Made by **Seventh Moon Labs**.

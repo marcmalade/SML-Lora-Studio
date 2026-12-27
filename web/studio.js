@@ -17,7 +17,7 @@ function migrateModelOnlyNodes(graph) {
 }
 
 app.registerExtension({
-  name: "SML.LoraStudio",
+  name: "SeventhMoon.LoRAStudio",
   beforeConfigureGraph(graph) { migrateModelOnlyNodes(graph); },
   setup() {
     document.head.append(el("link", { rel: "stylesheet", href: new URL("./studio.css", import.meta.url).href }));
@@ -38,7 +38,7 @@ app.registerExtension({
     const active = (card) => addToActiveNode(app, card);
     if (app.extensionManager?.registerSidebarTab) {
       app.extensionManager.registerSidebarTab({
-        id: "sml-lora-studio", title: "SML Lora Studio", tooltip: "SML Lora Studio",
+        id: "seventh-moon-lora-library", title: "SML LoRA Library", tooltip: "LoRA Library",
         icon: "icon-[lucide--library-big]", type: "custom",
         render: (root) => {
           root.classList.add("sml-sidebar-slot");
@@ -46,8 +46,8 @@ app.registerExtension({
         },
       });
     } else {
-      document.body.append(button("SML Lora Studio", () => {
-        const { dialog } = modal("SML Lora Studio", "sml-picker");
+      document.body.append(button("SML LoRA Library", () => {
+        const { dialog } = modal("SML LoRA Library", "sml-picker");
         const root = el("div");
         dialog.append(root);
         library(root, { active });

@@ -538,7 +538,7 @@ def register(routes, catalog):
     async def export(request):
         kind = request.match_info["kind"]
         revision = policy_revision
-        headers = {"Content-Disposition": f'attachment; filename="sml-lora-studio.{kind}"',
+        headers = {"Content-Disposition": f'attachment; filename="seventh-moon-lora-studio.{kind}"',
                    "Cache-Control": "no-store"}
         if kind == "json":
             content = await asyncio.to_thread(backup.serialize, catalog, media)

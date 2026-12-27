@@ -1,6 +1,6 @@
-# SML Lora Studio
+# Seventh Moon Lora Studio
 
-**Teste deine neuesten LoRAs, ändere die Reihenfolge und speichere das Ergebnis.** SML Lora Studio ergänzt ComfyUI um eine visuelle Bibliothek, bearbeitbare Karten und zwei Stack-Loader. **File date · newest first** bringt neue Downloads nach oben.
+**Teste deine neuesten LoRAs, ändere die Reihenfolge und speichere das Ergebnis.** Seventh Moon Lora Studio ergänzt ComfyUI um eine visuelle Bibliothek, bearbeitbare Karten und zwei Stack-Loader. **File date · newest first** bringt neue Downloads nach oben.
 
 **0.6.0** · Wähle mit Umschalt + Klick einen Bereich und ordne über **Categories** mehrere LoRAs zu. **View → List** blendet Vorschaubilder aus. **Tools → Import example metadata** lädt verfügbare Prompts und Einstellungen von Civitai im Hintergrund. Öffne das Schloss für **Backups**. Behalte beim Update den ComfyUI-Benutzerordner.
 
@@ -21,10 +21,10 @@
 
 ## Installation
 
-1. Suche im **ComfyUI Manager** nach **SML Lora Studio** oder `sml-lora-studio` und installiere das Paket.
-2. Starte ComfyUI neu. Öffne **SML Lora Studio** in der Seitenleiste oder suche **SML Lora Studio** in der Kategorie **Seventh Moon Labs**.
+1. Suche im **ComfyUI Manager** nach **Seventh Moon Lora Studio** oder `seventh-moon-lora-studio` und installiere das Paket.
+2. Starte ComfyUI neu. Öffne **SML LoRA Library** in der Seitenleiste oder suche **SML Power LoRA** in der Kategorie **Seventh Moon Labs**.
 
-Das ZIP enthält die aktuelle Version für die direkte Installation. Das Handbuch beschreibt auch Git und Windows Portable. [ZIP der aktuellen Version](https://github.com/marcmalade/SML-Lora-Studio/releases/latest/download/SML-Lora-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/sml-lora-studio) · [Handbuch auf Englisch](../guide.md#installation)
+Das ZIP enthält die aktuelle Version für die direkte Installation. Das Handbuch beschreibt auch Git und Windows Portable. [ZIP der aktuellen Version](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest/download/SeventhMoon-LoRA-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio) · [Handbuch auf Englisch](../guide.md#installation)
 
 ---
 
@@ -33,7 +33,7 @@ Das ZIP enthält die aktuelle Version für die direkte Installation. Das Handbuc
 ## Neue Downloads testen
 
 1. Lege die Datei in einem der in ComfyUI konfigurierten `loras`-Ordner ab.
-2. Öffne **SML Lora Studio** oder **+ Add LoRA** und wähle **File date · newest first**. Neue Dateien stehen oben, ohne Suche nach Dateinamen oder langes Scrollen. Falls eine Datei fehlt, nutze **Tools → Rescan files**.
+2. Öffne **SML LoRA Library** oder **+ Add LoRA** und wähle **File date · newest first**. Neue Dateien stehen oben, ohne Suche nach Dateinamen oder langes Scrollen. Falls eine Datei fehlt, nutze **Tools → Rescan files**.
 3. Ein Klick auf eine Zeile wählt die LoRA aus. **+** fügt sie hinzu, **Replace** ersetzt die bisherige LoRA. Der Titel und **See** öffnen die Karte.
 
 Beim Wechsel der Sortierung springt die Liste nach oben. Der Browser merkt sich die Sortierung für Bibliothek und Picker. Die Datumsansicht zeigt die letzte Änderung jeder Datei. Beim Kopieren beibehaltene Zeitstempel gelten weiter.
@@ -75,8 +75,8 @@ Mit **View → Tiles** siehst du die Cover im Auswahlfenster. Klicke beim Tausch
 
 ## Stack aufbauen und umsortieren
 
-- **SML Lora Studio (Model Only)** verbindet den `MODEL`-Zweig zwischen Modell-Loader und Sampler oder Guider. Jede LoRA hat eine Stärke.
-- **SML Lora Studio (Model and CLIP)** nimmt `MODEL` und `CLIP` vom Loader auf. Verbinde den `CLIP`-Ausgang mit dem Textencoder. Modell- und CLIP-Stärke sind pro LoRA getrennt.
+- **SML Power LoRA (Model Only)** verbindet den `MODEL`-Zweig zwischen Modell-Loader und Sampler oder Guider. Jede LoRA hat eine Stärke.
+- **SML Power LoRA (Model and CLIP)** nimmt `MODEL` und `CLIP` vom Loader auf. Verbinde den `CLIP`-Ausgang mit dem Textencoder. Modell- und CLIP-Stärke sind pro LoRA getrennt.
 
 **Ändere die Anwendungsreihenfolge und behalte die Werte.** Öffne das Menü **…** der Zeile und wähle **Move up** oder **Move down**. Die Zeile behält ihre **MODEL**- und **CLIP**-Stärken, ihren Ein/Aus-Status, ihre Kategorie und die ausgewählten Trigger.
 
@@ -126,7 +126,7 @@ Mit geschlossenem Schloss kannst du Presets mit sichtbaren, verfügbaren LoRAs s
 
 1. **Eine Kombination speichern.** Wähle **Stack options → Presets → Save current stack** und gib ihr einen Namen. LoRAs, Reihenfolge, Stärken, Schalter, Trigger und Gruppierung bleiben erhalten. Studio fragt nach, bevor es ein gleichnamiges Preset ersetzt.
 2. **In einem anderen Workflow laden.** Öffne auf derselben ComfyUI-Instanz **Presets** an einer anderen SML-Node und wähle den Namen. Das ersetzt deren aktuellen Stack. Mit **×** löschst du das Preset.
-3. **Auf eine andere Installation übertragen.** Wähle **SML Lora Studio → Backups → Export ZIP** und am Ziel **Import backup**. **Export JSON** enthält ebenfalls Presets und Referenzen. Lege die LoRA-Gewichte am Ziel unter denselben relativen `loras`-Pfaden ab. Bei Namensgleichheit bleibt das Preset am Ziel erhalten.
+3. **Auf eine andere Installation übertragen.** Wähle **SML LoRA Library → Backups → Export ZIP** und am Ziel **Import backup**. **Export JSON** enthält ebenfalls Presets und Referenzen. Lege die LoRA-Gewichte am Ziel unter denselben relativen `loras`-Pfaden ab. Bei Namensgleichheit bleibt das Preset am Ziel erhalten.
 
 <p align="center">
   <img src="../media/v060-saved.png" width="425" alt="Stack speichern und laden">
@@ -285,6 +285,6 @@ Die gezeigten LoRAs wurden von **[dkpc69](https://civitai.com/user/dkpc69)** ers
 
 ## Projektlinks
 
-[Handbuch auf Englisch](../guide.md) · [Versionshinweise zur aktuellen Version](https://github.com/marcmalade/SML-Lora-Studio/releases/latest) · [Problem melden](https://github.com/marcmalade/SML-Lora-Studio/issues) · [MIT-Lizenz](../../LICENSE)
+[Handbuch auf Englisch](../guide.md) · [Versionshinweise zur aktuellen Version](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest) · [Problem melden](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/issues) · [MIT-Lizenz](../../LICENSE)
 
 **Seventh Moon Labs**

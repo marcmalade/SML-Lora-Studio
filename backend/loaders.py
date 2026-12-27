@@ -19,7 +19,7 @@ def create_nodes(catalog):
         FUNCTION = "apply"
         RETURN_TYPES = ("MODEL", "STRING")
         RETURN_NAMES = ("Model", "Selected triggers")
-        DESCRIPTION = ("SML Lora Studio applies enabled LoRAs and their strengths to the MODEL branch. "
+        DESCRIPTION = ("Applies enabled LoRAs and their strengths to the MODEL branch. "
                        "The optional STRING output contains only selected triggers.")
         patch_text_encoder = False
 
@@ -98,7 +98,7 @@ def create_nodes(catalog):
         patch_text_encoder = True
         RETURN_TYPES = ("MODEL", "CLIP", "STRING")
         RETURN_NAMES = ("Model", "CLIP", "Selected triggers")
-        DESCRIPTION = "SML Lora Studio applies a LoRA stack with independent model and text encoder strengths."
+        DESCRIPTION = "Applies a LoRA stack with independent model and text encoder strengths."
 
         def apply(self, model, clip, sml_stack):
             return self.apply_stack(model, clip, sml_stack)

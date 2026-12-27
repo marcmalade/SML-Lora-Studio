@@ -1,10 +1,10 @@
-# SML Lora Studio
+# Seventh Moon Lora Studio
 
 Bibliothèque visuelle et nodes de pile LoRA pour ComfyUI. Importez les aperçus Civitai, ajoutez vos propres images et retrouvez vos LoRA par modèle de base ou par catégorie. Chaque fiche peut aussi conserver ses prompts et ses images de référence.
 
 **Nouveautés de la 0.6.0** · Classez plusieurs LoRAs à la fois, masquez les catégories sensibles et utilisez vos presets SFW avec le cadenas fermé. Retrouvez les prompts et réglages disponibles dans **Tools → Import example metadata**.
 
-**[Télécharger le ZIP 0.6.0](https://github.com/marcmalade/SML-Lora-Studio/releases/download/v0.6.0/SML-Lora-Studio.zip)** · [Nouveautés de la 0.6.0](https://github.com/marcmalade/SML-Lora-Studio/releases/tag/v0.6.0) · [English documentation](README.md)
+**[Télécharger le ZIP 0.6.0](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip)** · [Nouveautés de la 0.6.0](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0) · [English documentation](README.md)
 
 <img src="docs/media/v060-hidden.png" width="450" alt="Catégories masquées et activation au démarrage">
 
@@ -21,17 +21,15 @@ Le menu **…** d’une ligne donne accès à **Move up** et **Move down**. Les 
 
 ## Installation
 
-**Mise à jour**. Fermer ComfyUI. Copier le node et la bibliothèque complète du répertoire utilisateur de ComfyUI dans un emplacement séparé. Conserver une seule installation du node dans **custom_nodes**. Au premier démarrage, le node renomme le dossier de données précédent en **sml-lora-studio** si ce dossier est absent. Si les deux existent déjà, Studio ouvre **sml-lora-studio** et conserve les deux dossiers. Les sauvegardes JSON et ZIP précédentes restent compatibles.
-
 Dans une installation ComfyUI classique, ouvrir un terminal à la racine de ComfyUI en utilisant son environnement Python.
 
 ```cmd
-git clone https://github.com/marcmalade/SML-Lora-Studio.git custom_nodes/SML-Lora-Studio
-python -m pip install -r custom_nodes/SML-Lora-Studio/requirements.txt
+git clone https://github.com/marcmalade/SeventhMoon-LoRA-Studio.git custom_nodes/SeventhMoon-LoRA-Studio
+python -m pip install -r custom_nodes/SeventhMoon-LoRA-Studio/requirements.txt
 ```
 
-- **ZIP**. Télécharger la dernière version ci-dessus et extraire le dossier `SML-Lora-Studio` dans `ComfyUI/custom_nodes/`. Vérifier que `__init__.py` est à la racine du dossier du node, puis exécuter la commande `pip install` ci-dessus avec le Python de ComfyUI (3.11 ou plus récent).
-- **Windows Portable**. Depuis la racine `ComfyUI_windows_portable`, après la copie ou le clonage dans `ComfyUI/custom_nodes/`, exécuter `python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\SML-Lora-Studio\requirements.txt`.
+- **ZIP**. Télécharger la dernière version ci-dessus et extraire le dossier `SeventhMoon-LoRA-Studio` dans `ComfyUI/custom_nodes/`. Vérifier que `__init__.py` est à la racine du dossier du node, puis exécuter la commande `pip install` ci-dessus avec le Python de ComfyUI (3.11 ou plus récent).
+- **Windows Portable**. Depuis la racine `ComfyUI_windows_portable`, après la copie ou le clonage dans `ComfyUI/custom_nodes/`, exécuter `python_embeded\python.exe -m pip install -r ComfyUI\custom_nodes\SeventhMoon-LoRA-Studio\requirements.txt`.
 - **ComfyUI Manager**. Si l’installation par URL Git est disponible, utiliser l’adresse du dépôt, puis redémarrer ComfyUI. [Guide officiel d’installation](https://docs.comfy.org/installation/install_custom_node)
 
 Redémarrer ComfyUI. Le node accepte les versions de Pillow et d’aiohttp utilisées par ComfyUI, y compris quand d’autres extensions ont besoin de Pillow 12. Avant Pillow 13, les aperçus affichent dans le navigateur les fichiers déjà stockés. À partir de Pillow 13, LoRA Studio peut produire des miniatures plus légères sur le serveur. Le catalogue, les fiches privées, les prompts et les nodes sont utilisables sans compte ni clé API.
@@ -42,10 +40,10 @@ Pour mettre à jour une installation Git, lancer `git pull --ff-only` dans le do
 
 | Node | Branchement |
 | --- | --- |
-| **SML Lora Studio (Model Only)** | Relier `MODEL` entre le chargeur de modèle et le sampler ou le guider. |
-| **SML Lora Studio (Model and CLIP)** | Relier `MODEL` et `CLIP`. Brancher la sortie `CLIP` sur le node d’encodage de texte. |
+| **SML Power LoRA (Model Only)** | Relier `MODEL` entre le chargeur de modèle et le sampler ou le guider. |
+| **SML Power LoRA (Model and CLIP)** | Relier `MODEL` et `CLIP`. Brancher la sortie `CLIP` sur le node d’encodage de texte. |
 
-Dans le menu du graphe, chercher **SML Lora Studio** ou ouvrir la catégorie **Seventh Moon Labs**. Le node applique les LoRA sans exiger de prompt. La sortie `STRING` peut rester débranchée et ne renvoie que les trigger words cochés explicitement.
+Dans le menu du graphe, chercher **SML Power LoRA** ou ouvrir la catégorie **Seventh Moon Labs**. Le node applique les LoRA sans exiger de prompt. La sortie `STRING` peut rester débranchée et ne renvoie que les trigger words cochés explicitement.
 
 1. Ouvrir **Add LoRA**, puis cliquer sur **+** dans la ligne ou la tuile. Sa force recommandée est copiée dans la ligne si elle existe. La valeur initiale est `1` pour une fiche sans force enregistrée. Les flèches des champs **MODEL** et **CLIP** ajustent chaque force par pas de `0,05`.
 2. Modifier la **force** directement dans la ligne. La variante Model and CLIP possède des valeurs `MODEL` et `CLIP` indépendantes. Mettre une force à `0` pour ignorer cette branche. Dans `ⓘ`, **Apply to stack** recopie la force recommandée sur la branche modèle.
@@ -59,7 +57,7 @@ Même avec le cadenas fermé, **Presets** permet de créer, remplacer, charger e
 <img src="docs/media/v060-start.png" width="930" alt="Ajouter deux LoRAs Krea 2 depuis la barre latérale">
 
 
-- Ouvrir **SML Lora Studio** dans la barre latérale. Le catalogue utilise les chemins et les extensions enregistrés par ComfyUI pour `loras`, sous-dossiers compris. **Rescan files** actualise la présence des fichiers. En cas de collision de chemin relatif entre deux racines, ComfyUI choisit le fichier de la première racine correspondante.
+- Ouvrir **SML LoRA Library** dans la barre latérale. Le catalogue utilise les chemins et les extensions enregistrés par ComfyUI pour `loras`, sous-dossiers compris. **Rescan files** actualise la présence des fichiers. En cas de collision de chemin relatif entre deux racines, ComfyUI choisit le fichier de la première racine correspondante.
 - Dans la barre latérale, **+** envoie le LoRA au seul loader du graphe, même s’il est désélectionné. Si plusieurs loaders sont présents, Studio privilégie celui qui est sélectionné ou le dernier utilisé, puis demande de choisir si nécessaire. Cliquer sur la ligne sélectionne le LoRA. Maj + clic sélectionne une plage. Ctrl/Cmd + clic ajoute ou retire une fiche. Ctrl/Cmd + A dans les résultats sélectionne toutes les fiches filtrées. Vérifier le nombre de fiches hors filtre avant de valider le classement. Le titre et **See** ouvrent la fiche modifiable.
 - Dans **View**, choisir **List** pour afficher les titres et les informations sans charger les vignettes. **Thumbnails** les rétablit dans la barre latérale. Dans **Expand** et le sélecteur, cette option s’appelle **Tiles**. Le navigateur mémorise le choix.
 - **Group by…** groupe les fiches par modèle de base, par catégorie, ou par les deux dans l’ordre choisi. **Add LoRAs** ouvre une sélection multiple avec recherche instantanée. **Unassigned → Assign LoRAs** permet d’affecter plusieurs fiches sans catégorie à une catégorie existante ou nouvelle.
@@ -92,7 +90,7 @@ Ouvrir **See**, choisir une image puis **Prompt & settings**. Le bouton **Copy p
 
 Les deux variantes utilisent le chargement LoRA natif de ComfyUI. Choisir un LoRA compatible avec le modèle ou l’encodeur relié. Pour un format ou un adaptateur qui exige un chargeur dédié, utiliser ce chargeur dans le workflow. Si aucun poids ne correspond aux entrées actives, SML indique le nom du fichier. [Chargeurs LoRA natifs](https://docs.comfy.org/built-in-nodes/LoraLoader)
 
-Ouvrir dans ComfyUI les workflows enregistrés avec les anciens nodes propres à un modèle, puis les réenregistrer. Leurs nodes sont convertis en **SML Lora Studio (Model Only)** en gardant leurs connexions et les réglages de leur pile. Pour les anciens payloads API envoyés directement à ComfyUI, réexporter le workflow mis à jour ou remplacer le `class_type` de l’ancien node par `SMLPowerLoRA`.
+Ouvrir dans ComfyUI les workflows enregistrés avec les anciens nodes propres à un modèle, puis les réenregistrer. Leurs nodes sont convertis en **SML Power LoRA (Model Only)** en gardant leurs connexions et les réglages de leur pile. Pour les anciens payloads API envoyés directement à ComfyUI, réexporter le workflow mis à jour ou remplacer le `class_type` de l’ancien node par `SMLPowerLoRA`.
 
 Le widget s’appuie sur `addDOMWidget` et l’entrée de workflow reste un `STRING`. Sur un frontend où le widget DOM est indisponible, le champ JSON natif reste visible et les fiches sont accessibles depuis la bibliothèque. [Extensions JavaScript ComfyUI](https://docs.comfy.org/custom-nodes/js/javascript_overview) · [Barre latérale ComfyUI](https://docs.comfy.org/custom-nodes/js/javascript_sidebar_tabs)
 
@@ -107,11 +105,11 @@ La galerie affiche jusqu’à 15 exemples. La couverture, les ajouts personnels 
 
 Pour mettre à jour le node, remplacer uniquement son dossier dans `custom_nodes` et conserver le répertoire utilisateur de ComfyUI. Les catégories, les choix de masquage, les fiches Civitai et les médias restent dans ce répertoire. Les anciennes catégories masquées dans le navigateur sont reprises à la première ouverture de la bibliothèque. Les exports ZIP et JSON incluent aussi la liste des catégories masquées.
 
-Les données se trouvent dans `sml-lora-studio` sous le répertoire utilisateur ComfyUI, par défaut `ComfyUI\user\`. La base SQLite distingue les valeurs personnelles des métadonnées Civitai. Les copies d’images sont stockées séparément dans `media`. Chaque import d’image valide le format réel et autorise jusqu’à 48 Mio et 64 mégapixels.
+Les données se trouvent dans `seventh-moon-lora-studio` sous le répertoire utilisateur ComfyUI, par défaut `ComfyUI\user\`. La base SQLite distingue les valeurs personnelles des métadonnées Civitai. Les copies d’images sont stockées séparément dans `media`. Chaque import d’image valide le format réel et autorise jusqu’à 48 Mio et 64 mégapixels.
 
 Toute personne ayant accès à l’instance ComfyUI peut consulter ce catalogue partagé. Pour un accès à distance, protège ComfyUI par une passerelle authentifiée ou utilise un réseau privé.
 
-Ouvrir le cadenas dans **Filters** pour accéder aux sauvegardes. Dans **SML Lora Studio → Backups**, **Export ZIP** sauvegarde les fiches, les exemples déjà mis en cache, leur ordre, les couvertures et les presets. L’export s’arrête si un exemple personnel visible a perdu son original. **Export JSON** sauvegarde les métadonnées et les références. **Import backup** fusionne les fiches en préservant les modifications locales et signale les originaux manquants dans les anciens ZIP. Les poids sont à copier séparément vers les chemins `loras` de la nouvelle installation. Les presets de même nom déjà présents sont prioritaires à l’import.
+Ouvrir le cadenas dans **Filters** pour accéder aux sauvegardes. Dans **SML LoRA Library → Backups**, **Export ZIP** sauvegarde les fiches, les exemples déjà mis en cache, leur ordre, les couvertures et les presets. L’export s’arrête si un exemple personnel visible a perdu son original. **Export JSON** sauvegarde les métadonnées et les références. **Import backup** fusionne les fiches en préservant les modifications locales et signale les originaux manquants dans les anciens ZIP. Les poids sont à copier séparément vers les chemins `loras` de la nouvelle installation. Les presets de même nom déjà présents sont prioritaires à l’import.
 
 ## API locale
 
@@ -140,7 +138,7 @@ Les routes sont accessibles sous `/api/sml-lora` dans ComfyUI. Les mutations exi
 
 ## Retour à une version précédente
 
-Avant la mise à jour, fermer ComfyUI et copier le dossier du node et le dossier utilisateur **sml-lora-studio** dans un emplacement séparé. Pour revenir en arrière, fermer ComfyUI, conserver une copie des données récentes, puis restaurer ensemble les deux dossiers d’origine. Redémarrer ComfyUI et actualiser la page avec Ctrl + F5.
+Avant la mise à jour, fermer ComfyUI et copier le dossier du node et le dossier utilisateur **seventh-moon-lora-studio** dans un emplacement séparé. Pour revenir en arrière, fermer ComfyUI, conserver une copie des données récentes, puis restaurer ensemble les deux dossiers d’origine. Redémarrer ComfyUI et actualiser la page avec Ctrl + F5.
 
 ## Installation sur une autre instance ComfyUI
 
@@ -150,6 +148,6 @@ Installer l’extension et ses dépendances dans l’environnement Python de l�
 
 Le code et la documentation sont distribués sous licence MIT. Le logo Seventh Moon Labs est un élément de marque et reste la propriété de Seventh Moon Labs. [Licence](LICENSE)
 
-L’interface de rgthree a servi de référence fonctionnelle. SML Lora Studio utilise son propre code et ses propres routes. Les maquettes et les images de test ne font pas partie de l’extension. [rgthree Power LoRA Loader](https://github.com/rgthree/rgthree-comfy/blob/main/src_web/comfyui/power_lora_loader.ts) · [Licence rgthree](https://github.com/rgthree/rgthree-comfy/blob/main/LICENSE)
+L’interface de rgthree a servi de référence fonctionnelle. Seventh Moon Lora Studio utilise son propre code et ses propres routes. Les maquettes et les images de test ne font pas partie de l’extension. [rgthree Power LoRA Loader](https://github.com/rgthree/rgthree-comfy/blob/main/src_web/comfyui/power_lora_loader.ts) · [Licence rgthree](https://github.com/rgthree/rgthree-comfy/blob/main/LICENSE)
 
 Les trois LoRAs Krea 2 de la démonstration sont signées **[dkpc69](https://civitai.com/user/dkpc69)**. [DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890).

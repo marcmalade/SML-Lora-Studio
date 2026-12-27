@@ -1,4 +1,4 @@
-# SML Lora Studio test report
+# Seventh Moon Lora Studio test report
 
 Verified with ComfyUI 0.44.0 (`2c75dc1b3`), frontend 1.57.6, Python 3.13, and PyTorch 2.15. Browser tests used an isolated ComfyUI instance and fixtures kept outside the package.
 

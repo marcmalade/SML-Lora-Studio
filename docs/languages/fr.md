@@ -1,6 +1,6 @@
-# SML Lora Studio
+# Seventh Moon Lora Studio
 
-**Teste tes derniers LoRAs, réorganise ta pile et garde le résultat.** SML Lora Studio ajoute à ComfyUI une bibliothèque visuelle, des fiches modifiables et deux chargeurs. **File date · newest first** place les téléchargements récents en haut de la liste.
+**Teste tes derniers LoRAs, réorganise ta pile et garde le résultat.** Seventh Moon Lora Studio ajoute à ComfyUI une bibliothèque visuelle, des fiches modifiables et deux chargeurs. **File date · newest first** place les téléchargements récents en haut de la liste.
 
 **0.6.0** · Avec Maj + clic, sélectionne une plage puis utilise **Categories** pour classer le lot. Choisis **View → List** pour lire les titres sans charger les vignettes. Lance **Tools → Import example metadata** pour compléter les prompts et réglages disponibles sur Civitai en arrière-plan. Déverrouille le cadenas pour ouvrir **Backups**. Conserve le dossier utilisateur de ComfyUI lors de la mise à jour.
 
@@ -21,10 +21,10 @@
 
 ## Installation
 
-1. Dans **ComfyUI Manager**, cherche **SML Lora Studio** ou `sml-lora-studio` et installe le pack.
-2. Redémarre ComfyUI. Ouvre **SML Lora Studio** dans la barre latérale ou cherche **SML Lora Studio** dans la catégorie **Seventh Moon Labs**.
+1. Dans **ComfyUI Manager**, cherche **Seventh Moon Lora Studio** ou `seventh-moon-lora-studio` et installe le pack.
+2. Redémarre ComfyUI. Ouvre **SML LoRA Library** dans la barre latérale ou cherche **SML Power LoRA** dans la catégorie **Seventh Moon Labs**.
 
-Pour installer directement la dernière version, utilise le ZIP de la release. Le guide couvre aussi Git et Windows Portable. [ZIP de la dernière version](https://github.com/marcmalade/SML-Lora-Studio/releases/latest/download/SML-Lora-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/sml-lora-studio) · [Guide utilisateur en anglais](../guide.md#installation)
+Pour installer directement la dernière version, utilise le ZIP de la release. Le guide couvre aussi Git et Windows Portable. [ZIP de la dernière version](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest/download/SeventhMoon-LoRA-Studio.zip) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio) · [Guide utilisateur en anglais](../guide.md#installation)
 
 ---
 
@@ -33,7 +33,7 @@ Pour installer directement la dernière version, utilise le ZIP de la release. L
 ## Tester les derniers téléchargements
 
 1. Place le fichier dans l’un des dossiers `loras` configurés dans ComfyUI.
-2. Ouvre **SML Lora Studio** ou **+ Add LoRA**, puis choisis **File date · newest first**. Tu accèdes aux fichiers récents sans chercher leur nom ni faire défiler la collection. Si un fichier n’apparaît pas, lance **Tools → Rescan files**.
+2. Ouvre **SML LoRA Library** ou **+ Add LoRA**, puis choisis **File date · newest first**. Tu accèdes aux fichiers récents sans chercher leur nom ni faire défiler la collection. Si un fichier n’apparaît pas, lance **Tools → Rescan files**.
 3. Clique sur une ligne pour la sélectionner, sur **+** pour ajouter la LoRA ou sur **Replace** pour la remplacer. Le titre et **See** ouvrent la fiche.
 
 La liste remonte en haut après un changement de tri et affiche la date de modification de chaque fichier. Le navigateur mémorise ce choix pour la bibliothèque et le sélecteur. Si une copie conserve une ancienne date de modification, c’est cette date qui sert au tri.
@@ -77,8 +77,8 @@ Les tuiles verticales affichent les aperçus entiers, à leurs proportions d’o
 
 ## Créer et réorganiser une pile
 
-- **SML Lora Studio (Model Only)** s’insère sur la branche `MODEL` entre le chargeur et le sampler ou le guider. Chaque LoRA a une force.
-- **SML Lora Studio (Model and CLIP)** reçoit `MODEL` et `CLIP`. Relie sa sortie `CLIP` au node d’encodage du texte. Les deux forces sont indépendantes pour chaque LoRA.
+- **SML Power LoRA (Model Only)** s’insère sur la branche `MODEL` entre le chargeur et le sampler ou le guider. Chaque LoRA a une force.
+- **SML Power LoRA (Model and CLIP)** reçoit `MODEL` et `CLIP`. Relie sa sortie `CLIP` au node d’encodage du texte. Les deux forces sont indépendantes pour chaque LoRA.
 
 **Change l’ordre sans retoucher les forces.** Dans le menu **…** d’une ligne, choisis **Move up** ou **Move down**. La ligne change de place dans l’ordre d’application en conservant ses forces **MODEL** et **CLIP**, son activation, sa catégorie et les triggers cochés.
 
@@ -128,7 +128,7 @@ Charger ou sauvegarder un preset avec le cadenas fermé reste possible si chaque
 
 1. **Enregistre une combinaison.** Dans **Stack options → Presets → Save current stack**, donne un nom à la pile. Le preset garde les LoRAs, l’ordre, les forces, les activations, les triggers et le regroupement. Studio demande confirmation avant d’écraser un preset du même nom.
 2. **Réutilise-la dans un autre workflow.** Sur la même instance ComfyUI, ouvre **Presets** sur un autre node SML et choisis le nom enregistré. Cela remplace la pile courante de ce node. Le bouton **×** supprime le preset.
-3. **Transfère-la vers une autre installation.** Choisis **SML Lora Studio → Backups → Export ZIP**, puis **Import backup** à destination. **Export JSON** transporte aussi les presets et les références. Installe les fichiers de poids sous les mêmes chemins relatifs dans `loras`. En cas de doublon de nom, le preset de destination est conservé.
+3. **Transfère-la vers une autre installation.** Choisis **SML LoRA Library → Backups → Export ZIP**, puis **Import backup** à destination. **Export JSON** transporte aussi les presets et les références. Installe les fichiers de poids sous les mêmes chemins relatifs dans `loras`. En cas de doublon de nom, le preset de destination est conservé.
 
 <p align="center">
   <img src="../media/v060-saved.png" width="425" alt="Enregistrer et recharger une pile">
@@ -289,6 +289,6 @@ Les LoRAs présentés sont disponibles gratuitement sur Civitai et ont été cr�
 
 ## Liens du projet
 
-[Guide technique et API locale](../../README.fr.md) · [Guide utilisateur en anglais](../guide.md) · [Notes de la dernière version](https://github.com/marcmalade/SML-Lora-Studio/releases/latest) · [Signaler un problème](https://github.com/marcmalade/SML-Lora-Studio/issues) · [Licence MIT](../../LICENSE)
+[Guide technique et API locale](../../README.fr.md) · [Guide utilisateur en anglais](../guide.md) · [Notes de la dernière version](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/latest) · [Signaler un problème](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/issues) · [Licence MIT](../../LICENSE)
 
 **Seventh Moon Labs**
