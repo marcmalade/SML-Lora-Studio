@@ -1,7 +1,7 @@
 [project]
 name = "seventh-moon-lora-studio"
 version = "0.6.0"
-description = "Seventh Moon Lora Studio is a visual LoRA library for ComfyUI. Search by base model, import prompts from Civitai, edit categories in batches and reuse saved stacks with independent MODEL and CLIP strengths."
+description = "One ComfyUI node for your LoRA stack. Browse covers, add a LoRA in one click and explore Civitai examples with available prompts. Combine filters, manage NSFW visibility, save stack presets and move your library with a ZIP backup."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
