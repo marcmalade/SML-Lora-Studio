@@ -1,12 +1,15 @@
 # Seventh Moon Lora Studio
 
-**新しく入れた LoRA を試し、スタックを組み替え、気に入った組み合わせを保存。** Seventh Moon Lora Studio は、画像付きライブラリ、編集できるカード、2 種類のスタックローダーを ComfyUI に追加します。**File date · newest first** を選べば、最近のファイルを先頭に表示できます。
+**ひとつのノードで LoRA スタックを管理。**
 
-**0.6.0** · Shift＋クリックで範囲を選択し、**Categories** で一括分類できます。**View → List** でサムネイルを省略できます。**Tools → Import example metadata** は Civitai から取得可能なプロンプトと設定をバックグラウンドで読み込みます。**Backups** を開くには鍵を解除します。更新時は ComfyUI のユーザーフォルダーを保持してください。
+| SML LoRA Library | ワンクリックで LoRA を追加 |
+|:---:|:---|
+| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | ComfyUI のサイドバーで **SML LoRA Library** を開き、表紙から **DC Retro 80s** を探します。行の右端の **+** をクリックすると **SML Power LoRA** に追加されます。<br><br>作例は **See** で確認できます。ローダーが複数ある場合は、先に対象のノードを選んでください。<br><br>シードを固定して行のオンとオフを切り替え、結果を比較します。気に入った組み合わせを **Presets** に保存できます。 |
 
-<p align="center">
-  <img src="../media/v060-tiles.png" width="850" alt="LoRA Library · Krea 2">
-</p>
+- **画像から探す。** ベースモデル、カテゴリ、入手元、お気に入り、保存済みプロンプトの有無を組み合わせて絞り込み、複数の LoRA をまとめて分類できます。
+- **作例の設定を確認。** カードごとに Civitai の作例や自作画像を最大 15 件表示できます。画像を選び **Prompt & settings** で公開されているプロンプトや設定を確認。**Tools → Import example metadata** でバックグラウンド取得もできます。
+- **NSFW の表示を管理。** 初期設定では起動時に SFW フィルターがロックされます。Civitai の成人向け判定を反映し、作例単位でも絞り込みます。複数の LoRA に **NSFW** を指定したり、他のカテゴリを隠したりできます。すべての LoRA が表示され利用可能なプリセットは引き続き使えます。
+- **別の環境で再利用。** プリセットには順序、強度、選択したトリガーが残ります。カード、プリセット、キャッシュ済みメディアは ZIP で移行できます。重みファイルは相対パスを保って別途コピーしてください。
 
 <p align="center">
   <a href="#studio-installation">インストール</a> · <a href="#studio-newest">新しいダウンロードを試す</a> · <a href="#studio-stack">スタックを作成して並べ替える</a> · <a href="#studio-presets">スタックの保存と再利用</a> · <a href="#studio-options">すべてのオプション</a> · <a href="#studio-inspiration">開発のきっかけ</a>
@@ -38,11 +41,6 @@
 
 並べ替えると一覧の先頭に戻り、日付順では各ファイルの更新日時が表示されます。サイドバーと選択画面の並び順はブラウザーに保存されます。コピー元の古いタイムスタンプが保持されているファイルは、その日時で並びます。
 
-<p align="center">
-  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
-  <img src="../media/v060-loader.png" width="420" alt="SML Power LoRA (Model and CLIP)">
-</p>
-
 検索結果がないときは **Clear search and filters** で検索条件をリセットできます。非表示のカテゴリーはそのままです。
 
 **Filters** の鍵を閉じると、チェックしたカテゴリーが非表示になります。目のアイコンで **Hidden categories** を開きます。**NSFW** は常に選択されます。**Lock filter at ComfyUI startup** で起動時の設定を変更できます。すべての LoRA が表示され利用可能なプリセットは保存・読み込みができます。非表示または見つからない LoRA が無効な行にあっても、プリセット全体が隠れます。
@@ -50,8 +48,6 @@
 <p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
 選択画面で **View → Tiles** を開くと表紙が並びます。入れ替える場合は、目的の画像の下の **Replace** をクリックします。
-
-<p align="center"><img src="../media/v060-sort.png" width="212" alt="View · File date"> <img src="../media/v060-replace.png" width="610" alt="Replace LoRA"></p>
 
 <details>
 <summary><strong>11 種類の並べ替え</strong></summary>
@@ -93,10 +89,6 @@
 
 **Move down** で順序を変えると、MODEL と CLIP の強度も一緒に移動します。スタックを *Storm Gate* という名前で保存し、**Presets** で読み込む手順を紹介します。
 
-<p align="center">
-  <img src="../media/v060-node.png" width="610" alt="SML Power LoRA · MODEL / CLIP">
-</p>
-
 [Changelog](../../CHANGELOG.md)
 
 <details>
@@ -120,10 +112,6 @@
 
 **See** でカードを開きます。**Prompt & settings** で、一度試すなら **Copy prompt**、既定のプロンプトとして保存するなら **Use as default** を選びます。
 
-<p align="center">
-  <img src="../media/v060-card.png" width="810" alt="カードと作例">
-</p>
-
 ---
 
 <a name="studio-presets"></a>
@@ -134,10 +122,6 @@
 1. **組み合わせを保存する。** **Stack options → Presets → Save current stack** で名前を付けます。LoRA、順序、強度、有効状態、選択した語、グループ化が保存されます。同名のプリセットを上書きする前に確認が表示されます。
 2. **別のワークフローで読み込む。** 同じ ComfyUI インスタンスの別の SML ノードで **Presets** を開き、保存した名前をクリックします。そのノードの現在のスタックが置き換わります。**×** でプリセットを削除できます。
 3. **別の ComfyUI へ移す。** **SML LoRA Library → Backups → Export ZIP** を実行し、移行先で **Import backup** を選びます。**Export JSON** にもプリセットと参照情報が含まれます。移行先の `loras` 以下に、同じ相対パスで LoRA の重みを配置してください。同名のプリセットがある場合は移行先の設定が残ります。
-
-<p align="center">
-  <img src="../media/v060-saved.png" width="425" alt="スタックの保存と読み込み">
-</p>
 
 ワークフローを保存すると、そのスタックも保存されます。両方の系統に適用する場合は Model and CLIP ノードを使ってください。
 
@@ -238,6 +222,8 @@
 - 表示中の自分の作例に元ファイルがない場合、ZIP のエクスポートは中止されます。不完全な旧 ZIP を読み込むと、読み込めなかった作例が報告され、利用できるデータが復元されます。
 - 同じ元ファイルをもう一度追加すると、キャプションやカバーの指定を維持したまま作例を復元できます。
 - **Tools → About** では Seventh Moon Labs のロゴと Studio の説明が表示されます。
+
+カタログ、プリセット、メディア、表示制限の設定は、初期設定では `custom_nodes` とは別の `ComfyUI/user/seventh-moon-lora-studio/` に保存されます。更新前に ComfyUI を終了してこのユーザーフォルダーをバックアップしてください。並び順とサムネイルのサイズはブラウザーが記憶します。
 
 <p align="center">
   <img src="../media/v060-backups.png" width="450" alt="ライブラリで ZIP または JSON を書き出し、バックアップを読み込めます。">

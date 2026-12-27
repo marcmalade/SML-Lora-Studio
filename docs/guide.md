@@ -1,8 +1,19 @@
 # Seventh Moon Lora Studio user guide
 
-A local LoRA library and stack loaders for ComfyUI. Organize adapters for any base model, build stacks with per-LoRA strengths, and keep prompts, settings, and example images on each card.
+**One node, one click to add a LoRA.** Choose by cover, try a prompt from Civitai and save the stack for your next workflow.
+
+| SML LoRA Library | Add a LoRA in one click |
+|:---:|:---|
+| <img src="media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Open **SML LoRA Library** in the ComfyUI sidebar. Spot **DC Retro 80s** by its cover and click the **+** on that row. It goes straight into **SML Power LoRA**.<br><br>Use **See** to check the examples and prompts. If your workflow has several loaders, select the target node first.<br><br>Keep the seed fixed and toggle a row to compare both renders. Save the combination under **Presets**. |
 
 [Project overview](../README.md) · [Comfy Registry](https://registry.comfy.org/publishers/seventh-moon-labs/nodes/seventh-moon-lora-studio) · **[Download the 0.6.0 ZIP](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip)** · [0.6.0 release notes](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0) · [Documentation française](../README.fr.md)
+
+## Compare two styles with the same seed
+
+1. **Pick a second style.** Filter by base model, then combine **Favorites** with **Has a prompt**. Open a card with **See** and choose one of up to 15 examples.
+2. **Try the example.** Open **Prompt & settings** and copy the available prompt. Keep the seed and prompt fixed and add a second LoRA. Generate twice, changing only its MODEL strength. Keep CLIP fixed to see the effect of that one adjustment.
+3. **Keep the combination.** Save the stack under **Presets**. Add the winning render to the card, record its settings and use it as the cover. The preset stores the LoRA stack. Save the ComfyUI workflow separately to keep the graph.
+4. **Share your screen.** Under **Filters**, use the eye to choose hidden categories and the lock to activate the SFW filter. Batch-assign **NSFW** to any missed cards. A preset with a hidden row disappears while locked, even if the row is disabled.
 
 ## Installation
 
@@ -40,10 +51,6 @@ To update a Git installation, run `git pull --ff-only` inside the existing node 
 
 <p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Download the full-resolution demo</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
 
-| SML LoRA Library | SML Power LoRA (Model and CLIP) |
-|:---:|:---|
-| <img src="media/v060-sidebar.png" width="266" alt="Library sidebar with Krea 2 results, thumbnails and a plus button on each row"> | Open **SML LoRA Library** and click **+** beside *DC Retro 80s*. It appears in the loader. Choose **See** to inspect the card first.<br><br><img src="media/v060-loader.png" width="570" alt="Empty SML Power LoRA node with model and clip inputs and separate outputs"><br><br>Use **+ Add LoRA** on the node to try a second style. Keep your seed fixed and switch **Enabled** off to compare the stack with your base model. |
-
 | Node | Connections |
 | --- | --- |
 | **SML Power LoRA (Model Only)** | Connect `MODEL` between your model loader and sampler or guider. |
@@ -61,8 +68,6 @@ Both variants use ComfyUI's native LoRA loading and match weights against the co
 Open workflows saved with older model-specific nodes in ComfyUI and save them again. Their graph nodes migrate to **SML Power LoRA (Model Only)** with the same connections and stack settings. For older API payloads sent directly to ComfyUI, regenerate the payload from the updated workflow or set the old node's `class_type` to `SMLPowerLoRA`.
 
 ## Library, prompts, and galleries
-
-![LoRA Library showing three DC styles](media/v060-tiles.png)
 
 Open **SML LoRA Library** in the sidebar. Click a row to select it, **+** to add it, **Replace** to swap a LoRA in the picker, or the title or **See** to open its card. With several loaders, Studio uses the selected or last active loader and asks if needed. Shift-click selects a range. Ctrl/Cmd-click toggles individual items. Ctrl/Cmd+A in results selects filtered matches. Review the selection count before applying **Categories**. Search can leave previously selected items outside the results. **View → List** skips previews. Choose **Thumbnails** in the sidebar or **Tiles** in the expanded library and picker to restore them.
 
@@ -108,9 +113,11 @@ If you need authenticated Civitai requests, set your own `SML_CIVITAI_API_TOKEN`
 
 ## Back up or move a library
 
+Studio stores the catalog, presets, cached media and visibility preferences in `ComfyUI/user/seventh-moon-lora-studio/` by default, separate from the extension in `custom_nodes`. Stop ComfyUI and back up that user folder before updating. Keep it in place when replacing the node. Your browser remembers display choices such as sorting and thumbnail size.
+
 Unlock the filter in **Filters**. Open **SML LoRA Library → Backups → Export ZIP**. You can also export from **+ Add LoRA → Backups**. On a remote ComfyUI server, the archive downloads to the device running your browser. It does not contain model weight files.
 
-The SQLite catalog and cached media live in `seventh-moon-lora-studio/` under the ComfyUI user directory. **Export ZIP** includes cards, presets, cached media, their order, and covers. Studio stops the export if a visible personal example is missing its original. Add the exact original image again to restore the missing example and keep its caption and cover selection, or use **Export JSON** to save the catalog, presets, and media references.
+**Export ZIP** includes cards, presets, cached media, their order, and covers. Studio stops the export if a visible personal example is missing its original. Add the exact original image again to restore the missing example and keep its caption and cover selection, or use **Export JSON** to save the catalog, presets, and media references.
 
 **Backups → Import backup** in the full library merges by card ID or relative file path and preserves existing local edits and same-name presets. If an older ZIP is missing an original, Studio reports the skipped local example and imports the available content.
 

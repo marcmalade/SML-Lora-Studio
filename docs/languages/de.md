@@ -1,12 +1,15 @@
 # Seventh Moon Lora Studio
 
-**Teste deine neuesten LoRAs, ändere die Reihenfolge und speichere das Ergebnis.** Seventh Moon Lora Studio ergänzt ComfyUI um eine visuelle Bibliothek, bearbeitbare Karten und zwei Stack-Loader. **File date · newest first** bringt neue Downloads nach oben.
+**Ein Node für den gesamten LoRA-Stack.**
 
-**0.6.0** · Wähle mit Umschalt + Klick einen Bereich und ordne über **Categories** mehrere LoRAs zu. **View → List** blendet Vorschaubilder aus. **Tools → Import example metadata** lädt verfügbare Prompts und Einstellungen von Civitai im Hintergrund. Öffne das Schloss für **Backups**. Behalte beim Update den ComfyUI-Benutzerordner.
+| SML LoRA Library | Eine LoRA mit einem Klick hinzufügen |
+|:---:|:---|
+| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Öffne **SML LoRA Library** in der Seitenleiste von ComfyUI. Suche das Cover von **DC Retro 80s** und klicke rechts in der Zeile auf **+**. Die LoRA landet direkt in **SML Power LoRA**.<br><br>Mit **See** öffnest du die Beispiele. Bei mehreren Loadern wähle zuerst den gewünschten Node aus.<br><br>Halte den Seed konstant und schalte eine Zeile aus, um die Ergebnisse zu vergleichen. Speichere die Kombination unter **Presets**. |
 
-<p align="center">
-  <img src="../media/v060-tiles.png" width="850" alt="LoRA Library · Krea 2">
-</p>
+- **Visuell suchen.** Kombiniere Basismodell, Kategorien, Quelle, Favoriten und gespeicherte Prompts. Weise mehreren LoRAs auf einmal Kategorien zu.
+- **Bilder nachvollziehen.** Jede Karte zeigt bis zu 15 Beispiele von Civitai oder eigene Bilder. Unter **Prompt & settings** findest du die verfügbaren Prompts und Einstellungen für das gewählte Bild. **Tools → Import example metadata** ergänzt sie im Hintergrund.
+- **NSFW gezielt filtern.** Der SFW-Filter ist beim Start standardmäßig gesperrt. Studio erkennt explizite Civitai-Einstufungen und filtert einzelne Beispiele. Markiere mehrere LoRAs als **NSFW** oder blende eigene Kategorien aus. Presets mit ausschließlich sichtbaren, verfügbaren LoRAs bleiben nutzbar.
+- **Stacks mitnehmen.** Presets behalten Reihenfolge, Stärken und ausgewählte Trigger. Exportiere den Katalog, Presets und zwischengespeicherte Medien als ZIP. Kopiere die LoRA-Gewichte separat mit denselben relativen Pfaden.
 
 <p align="center">
   <a href="#studio-installation">Installation</a> · <a href="#studio-newest">Neue Downloads testen</a> · <a href="#studio-stack">Stack aufbauen und umsortieren</a> · <a href="#studio-presets">Stack speichern und wiederverwenden</a> · <a href="#studio-options">Alle Optionen</a> · <a href="#studio-inspiration">Inspiration</a>
@@ -38,11 +41,6 @@ Das ZIP enthält die aktuelle Version für die direkte Installation. Das Handbuc
 
 Beim Wechsel der Sortierung springt die Liste nach oben. Der Browser merkt sich die Sortierung für Bibliothek und Picker. Die Datumsansicht zeigt die letzte Änderung jeder Datei. Beim Kopieren beibehaltene Zeitstempel gelten weiter.
 
-<p align="center">
-  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
-  <img src="../media/v060-loader.png" width="420" alt="SML Power LoRA (Model and CLIP)">
-</p>
-
 Bei leerer Trefferliste setzt **Clear search and filters** die Suche zurück. Ausgeblendete Kategorien bleiben verborgen.
 
 Das geschlossene Schloss in **Filters** blendet die markierten Kategorien aus. Über das Auge öffnest du **Hidden categories**. **NSFW** ist immer markiert. **Lock filter at ComfyUI startup** aktiviert den Filter beim Start. Du kannst Presets speichern und laden, wenn alle LoRAs sichtbar und verfügbar sind. Auch eine deaktivierte Zeile mit einer ausgeblendeten oder fehlenden LoRA verbirgt das gesamte Preset.
@@ -50,8 +48,6 @@ Das geschlossene Schloss in **Filters** blendet die markierten Kategorien aus. �
 <p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
 Mit **View → Tiles** siehst du die Cover im Auswahlfenster. Klicke beim Tauschen einer LoRA auf **Replace** unter dem gewünschten Bild.
-
-<p align="center"><img src="../media/v060-sort.png" width="212" alt="View · File date"> <img src="../media/v060-replace.png" width="610" alt="Replace LoRA"></p>
 
 <details>
 <summary><strong>Alle 11 Sortieroptionen</strong></summary>
@@ -93,10 +89,6 @@ Nutze **Stack options → Group by category** für einklappbare Gruppen. **Show 
 
 Verschiebe eine LoRA mit **Move down**. Die MODEL- und CLIP-Werte bleiben erhalten. Speichere den Stack als *Storm Gate* und lade ihn über **Presets**.
 
-<p align="center">
-  <img src="../media/v060-node.png" width="610" alt="SML Power LoRA · MODEL / CLIP">
-</p>
-
 [Changelog](../../CHANGELOG.md)
 
 <details>
@@ -120,10 +112,6 @@ Verschiebe eine LoRA mit **Move down**. Die MODEL- und CLIP-Werte bleiben erhalt
 
 Öffne mit **See** eine Karte. Unter **Prompt & settings** kannst du mit **Copy prompt** einen Prompt ausprobieren oder ihn mit **Use as default** als Standard speichern.
 
-<p align="center">
-  <img src="../media/v060-card.png" width="810" alt="Karte und Beispiele">
-</p>
-
 ---
 
 <a name="studio-presets"></a>
@@ -134,10 +122,6 @@ Mit geschlossenem Schloss kannst du Presets mit sichtbaren, verfügbaren LoRAs s
 1. **Eine Kombination speichern.** Wähle **Stack options → Presets → Save current stack** und gib ihr einen Namen. LoRAs, Reihenfolge, Stärken, Schalter, Trigger und Gruppierung bleiben erhalten. Studio fragt nach, bevor es ein gleichnamiges Preset ersetzt.
 2. **In einem anderen Workflow laden.** Öffne auf derselben ComfyUI-Instanz **Presets** an einer anderen SML-Node und wähle den Namen. Das ersetzt deren aktuellen Stack. Mit **×** löschst du das Preset.
 3. **Auf eine andere Installation übertragen.** Wähle **SML LoRA Library → Backups → Export ZIP** und am Ziel **Import backup**. **Export JSON** enthält ebenfalls Presets und Referenzen. Lege die LoRA-Gewichte am Ziel unter denselben relativen `loras`-Pfaden ab. Bei Namensgleichheit bleibt das Preset am Ziel erhalten.
-
-<p align="center">
-  <img src="../media/v060-saved.png" width="425" alt="Stack speichern und laden">
-</p>
 
 Ein gespeicherter Workflow enthält auch seinen Stack. Verwende die Model-and-CLIP-Node, wenn du beide Zweige anwenden willst.
 
@@ -238,6 +222,8 @@ Ein gespeicherter Workflow enthält auch seinen Stack. Verwende die Model-and-CL
 - Fehlt das Original eines sichtbaren eigenen Beispiels, stoppt der ZIP-Export. Beim Import eines älteren ZIPs meldet Studio die übersprungenen Beispiele und lädt die vorhandenen Inhalte.
 - Füge dieselbe Originaldatei erneut hinzu, um das Beispiel mit Bildunterschrift und Coverauswahl wiederherzustellen.
 - **Tools → About** zeigt das Seventh Moon Labs-Logo und eine kurze Beschreibung.
+
+Katalog, Presets, Medien und Sichtbarkeitseinstellungen liegen standardmäßig in `ComfyUI/user/seventh-moon-lora-studio/`, getrennt vom Node in `custom_nodes`. Beende ComfyUI und sichere den Benutzerordner vor dem Update. Sortierung und Vorschaubildgröße merkt sich der Browser.
 
 <p align="center">
   <img src="../media/v060-backups.png" width="450" alt="ZIP oder JSON exportieren und ein Backup aus der Bibliothek importieren.">

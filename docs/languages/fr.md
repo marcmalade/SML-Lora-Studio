@@ -1,12 +1,15 @@
 # Seventh Moon Lora Studio
 
-**Teste tes derniers LoRAs, réorganise ta pile et garde le résultat.** Seventh Moon Lora Studio ajoute à ComfyUI une bibliothèque visuelle, des fiches modifiables et deux chargeurs. **File date · newest first** place les téléchargements récents en haut de la liste.
+**Un seul node pour toutes tes LoRAs.** Retrouve un style à sa couverture, teste le prompt d’une image Civitai et garde tes réglages pour le prochain workflow.
 
-**0.6.0** · Avec Maj + clic, sélectionne une plage puis utilise **Categories** pour classer le lot. Choisis **View → List** pour lire les titres sans charger les vignettes. Lance **Tools → Import example metadata** pour compléter les prompts et réglages disponibles sur Civitai en arrière-plan. Déverrouille le cadenas pour ouvrir **Backups**. Conserve le dossier utilisateur de ComfyUI lors de la mise à jour.
+| SML LoRA Library | Ajoute une LoRA en un clic |
+|:---:|:---|
+| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Ouvre **SML LoRA Library** dans la barre latérale de ComfyUI. Repère **DC Retro 80s** à sa couverture, puis clique sur le **+** à droite de sa ligne. La LoRA rejoint directement le node **SML Power LoRA**.<br><br>Un doute sur le style ? Clique sur **See** pour parcourir les exemples. Si tu as plusieurs nodes, sélectionne celui que tu veux utiliser.<br><br>Garde le même seed et désactive une ligne pour comparer les rendus. Enregistre ta combinaison dans **Presets**. |
 
-<p align="center">
-  <img src="../media/v060-tiles.png" width="850" alt="LoRA Library · Krea 2">
-</p>
+- **Cherche par couverture.** Passe de la grille à la liste et combine les filtres par modèle de base, catégorie, source, favoris et présence d’un prompt. Classe une sélection entière en une fois.
+- **Retrouve les réglages d’un exemple.** Chaque fiche accueille jusqu’à 15 exemples Civitai ou personnels. Dans **Prompt & settings**, consulte le prompt positif, le négatif, le seed, le sampler et les autres paramètres disponibles pour l’image choisie. **Tools → Import example metadata** complète les fiches en arrière-plan.
+- **Choisis ce qui reste visible.** Le filtre SFW démarre verrouillé par défaut. Studio classe les modèles et versions signalés comme explicites sur Civitai et filtre aussi les exemples individuellement. Tu peux marquer plusieurs LoRAs **NSFW**, masquer d’autres catégories et utiliser les presets dont toutes les LoRAs sont visibles et disponibles.
+- **Garde tes piles et ta bibliothèque.** Un preset retient l’ordre, les forces, les lignes actives, les groupes et les mots déclencheurs sélectionnés. Pour changer d’installation, exporte le ZIP avec les fiches, les presets et les médias en cache. Copie les poids des LoRAs séparément en conservant leurs chemins relatifs.
 
 <p align="center">
   <a href="#studio-installation">Installation</a> · <a href="#studio-newest">Tester les derniers téléchargements</a> · <a href="#studio-stack">Créer et réorganiser une pile</a> · <a href="#studio-presets">Sauvegarder et réutiliser une pile</a> · <a href="#studio-options">Toutes les options</a> · <a href="#studio-inspiration">Inspiration</a>
@@ -38,11 +41,6 @@ Pour installer directement la dernière version, utilise le ZIP de la release. L
 
 La liste remonte en haut après un changement de tri et affiche la date de modification de chaque fichier. Le navigateur mémorise ce choix pour la bibliothèque et le sélecteur. Si une copie conserve une ancienne date de modification, c’est cette date qui sert au tri.
 
-<p align="center">
-  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
-  <img src="../media/v060-loader.png" width="420" alt="SML Power LoRA (Model and CLIP)">
-</p>
-
 Si la recherche ne donne rien, **Clear search and filters** réinitialise les filtres sans révéler les catégories masquées.
 
 Dans **Filters**, le cadenas fermé masque les catégories cochées. L’œil ouvre **Hidden categories**. **NSFW** y figure par défaut. Le réglage **Lock filter at ComfyUI startup** active le filtre au démarrage. Tu peux enregistrer et charger des presets si toutes leurs LoRAs sont visibles et disponibles. Une seule ligne masquée ou introuvable suffit à masquer la pile entière, même si la ligne est désactivée.
@@ -50,8 +48,6 @@ Dans **Filters**, le cadenas fermé masque les catégories cochées. L’œil ou
 <p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
 Tu préfères voir les couvertures ? Dans le sélecteur, choisis **View → Tiles**. Quand tu remplaces une ligne, clique sur **Replace** sous l’image voulue.
-
-<p align="center"><img src="../media/v060-sort.png" width="212" alt="View · File date"> <img src="../media/v060-replace.png" width="610" alt="Replace LoRA"></p>
 
 Les tuiles verticales affichent les aperçus entiers, à leurs proportions d’origine.
 
@@ -93,11 +89,7 @@ Crée des groupes repliables avec **Stack options → Group by category** et ret
 
 <p align="center"><a href="https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/Seventh-Moon-Lora-Studio-0.6.0-ComfyUI.webm"><strong>Télécharger la démo en pleine résolution</strong></a> · WebM · 33 s · 1868 × 922 · 2.57 MB</p>
 
-Vois comment je déplace une LoRA en conservant ses forces MODEL et CLIP, puis comment je sauvegarde et recharge la pile *Storm Gate*.
-
-<p align="center">
-  <img src="../media/v060-node.png" width="610" alt="SML Power LoRA · MODEL / CLIP">
-</p>
+Essaie deux styles avec le même seed. Déplace une LoRA avec **Move down** pour comparer les rendus, puis enregistre la pile dans **Presets**.
 
 [Changelog](../../CHANGELOG.md)
 
@@ -122,10 +114,6 @@ Vois comment je déplace une LoRA en conservant ses forces MODEL et CLIP, puis c
 
 Ouvre **See** pour examiner un exemple. Dans **Prompt & settings**, choisis **Copy prompt** pour un essai ou **Use as default** pour garder le prompt sur la fiche.
 
-<p align="center">
-  <img src="../media/v060-card.png" width="810" alt="Fiche et exemples">
-</p>
-
 ---
 
 <a name="studio-presets"></a>
@@ -136,10 +124,6 @@ Charger ou sauvegarder un preset avec le cadenas fermé reste possible si chaque
 1. **Enregistre une combinaison.** Dans **Stack options → Presets → Save current stack**, donne un nom à la pile. Le preset garde les LoRAs, l’ordre, les forces, les activations, les triggers et le regroupement. Studio demande confirmation avant d’écraser un preset du même nom.
 2. **Réutilise-la dans un autre workflow.** Sur la même instance ComfyUI, ouvre **Presets** sur un autre node SML et choisis le nom enregistré. Cela remplace la pile courante de ce node. Le bouton **×** supprime le preset.
 3. **Transfère-la vers une autre installation.** Choisis **SML LoRA Library → Backups → Export ZIP**, puis **Import backup** à destination. **Export JSON** transporte aussi les presets et les références. Installe les fichiers de poids sous les mêmes chemins relatifs dans `loras`. En cas de doublon de nom, le preset de destination est conservé.
-
-<p align="center">
-  <img src="../media/v060-saved.png" width="425" alt="Enregistrer et recharger une pile">
-</p>
 
 Un workflow enregistré transporte aussi sa propre pile. Utilise la variante Model and CLIP pour appliquer les deux branches.
 
@@ -242,6 +226,8 @@ Un workflow enregistré transporte aussi sa propre pile. Utilise la variante Mod
 - Si un exemple personnel visible a perdu son original, Studio arrête l’export ZIP. À l’import d’un ancien ZIP incomplet, Studio signale les exemples ignorés et importe le contenu disponible.
 - Ajoute à nouveau le fichier original à l’identique pour retrouver l’exemple avec sa légende et son statut de couverture.
 - **Tools → About** affiche le logo Seventh Moon Labs et une description du Studio.
+
+Par défaut, Studio conserve le catalogue, les presets, les médias en cache et les préférences de visibilité dans `ComfyUI/user/seventh-moon-lora-studio/`, à part du code installé dans `custom_nodes`. Avant une mise à jour, arrête ComfyUI et sauvegarde ce dossier utilisateur. Garde-le en place lors du remplacement du node. Le navigateur mémorise le tri et la taille des vignettes.
 
 <p align="center">
   <img src="../media/v060-backups.png" width="450" alt="Export ZIP ou JSON et import depuis la bibliothèque.">

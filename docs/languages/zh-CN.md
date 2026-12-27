@@ -1,12 +1,15 @@
 # Seventh Moon Lora Studio
 
-**试用最新下载的 LoRA，调整堆栈顺序，再保存满意的组合。** Seventh Moon Lora Studio 为 ComfyUI 提供可视化库、可编辑卡片和两种堆栈加载器。选择 **File date · newest first**，最近的文件就会显示在顶部。
+**用一个节点管理整组 LoRA。**
 
-**0.6.0** · 按住 Shift 点击可连续选择多项，再通过 **Categories** 批量分类。**View → List** 可隐藏缩略图。**Tools → Import example metadata** 会在后台从 Civitai 导入可用的提示词和生成参数。解锁后可使用 **Backups**。更新时请保留 ComfyUI 用户目录。
+| SML LoRA Library | 单击即可添加 LoRA |
+|:---:|:---|
+| <img src="../media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | 在 ComfyUI 侧栏打开 **SML LoRA Library**，根据封面找到 **DC Retro 80s**，点击这一行右侧的 **+** 即可将它添加到 **SML Power LoRA**。<br><br>点击 **See** 可查看示例。如果有多个加载器，请先选中目标节点。<br><br>固定种子，切换单行开关来比较效果。将满意的组合保存到 **Presets**。 |
 
-<p align="center">
-  <img src="../media/v060-tiles.png" width="850" alt="LoRA Library · Krea 2">
-</p>
+- **按图查找。** 组合使用基础模型、分类、来源、收藏和已保存提示词等筛选条件，批量为 LoRA 分配分类。
+- **查看每张图的参数。** 每张卡片最多可展示 15 个 Civitai 示例或本地作品。选中图片后，打开 **Prompt & settings** 查看可用的提示词和生成参数。用 **Tools → Import example metadata** 在后台补全数据。
+- **管理 NSFW 内容。** 默认启动时锁定 SFW 筛选器。Studio 根据 Civitai 的成人内容标记分类，也会单独筛选示例。你可以批量标记 **NSFW** 并隐藏其他分类。只要预设中的所有 LoRA 都可见且可用，就能继续使用该预设。
+- **迁移常用组合。** 预设保留顺序、强度和已选触发词。导出 ZIP 即可带走卡片、预设和缓存媒体。请单独复制 LoRA 权重并保留相对路径。
 
 <p align="center">
   <a href="#studio-installation">安装</a> · <a href="#studio-newest">试用最新下载</a> · <a href="#studio-stack">构建并调整堆栈顺序</a> · <a href="#studio-presets">保存和复用堆栈</a> · <a href="#studio-options">全部选项</a> · <a href="#studio-inspiration">灵感来源</a>
@@ -38,11 +41,6 @@
 
 更改排序时，列表会回到顶部。日期模式显示各文件的修改日期，浏览器会为侧栏和选择器记住你的选择。复制时保留的旧时间戳仍用于排序。
 
-<p align="center">
-  <img src="../media/v060-sidebar.png" width="343" alt="SML LoRA Library · Krea 2">
-  <img src="../media/v060-loader.png" width="420" alt="SML Power LoRA (Model and CLIP)">
-</p>
-
 没有搜索结果时，点击 **Clear search and filters** 即可重置搜索条件，隐藏的类别仍然隐藏。
 
 在 **Filters** 中锁上挂锁即可隐藏勾选的类别。点击眼睛图标打开 **Hidden categories**。**NSFW** 始终勾选。**Lock filter at ComfyUI startup** 控制启动时是否锁定。只要所有 LoRA 均可见且可用，就能保存和加载预设。即使某行已停用，只要其中的 LoRA 被隐藏或缺失，整个预设也会隐藏。
@@ -50,8 +48,6 @@
 <p align="center"><img src="../media/v060-filters.png" width="231" alt="Filters · SFW"> <img src="../media/v060-hidden.png" width="430" alt="Hidden categories"></p>
 
 在选择器中打开 **View → Tiles** 即可查看封面。替换某一行时，点击目标封面下方的 **Replace**。
-
-<p align="center"><img src="../media/v060-sort.png" width="212" alt="View · File date"> <img src="../media/v060-replace.png" width="610" alt="Replace LoRA"></p>
 
 <details>
 <summary><strong>11 种排序方式</strong></summary>
@@ -93,10 +89,6 @@
 
 用 **Move down** 移动 LoRA 时，它的 MODEL 和 CLIP 强度会随之移动。把堆栈保存为 *Storm Gate*，然后在 **Presets** 中重新加载。
 
-<p align="center">
-  <img src="../media/v060-node.png" width="610" alt="SML Power LoRA · MODEL / CLIP">
-</p>
-
 [Changelog](../../CHANGELOG.md)
 
 <details>
@@ -120,10 +112,6 @@
 
 点击 **See** 打开卡片。在 **Prompt & settings** 中，选择 **Copy prompt** 即可试用提示词，选择 **Use as default** 可将其存为默认提示词。
 
-<p align="center">
-  <img src="../media/v060-card.png" width="810" alt="卡片与示例">
-</p>
-
 ---
 
 <a name="studio-presets"></a>
@@ -134,10 +122,6 @@
 1. **保存组合。** 选择 **Stack options → Presets → Save current stack** 并命名。预设保留 LoRA、行顺序、强度、启用状态、选中的触发词和分组。覆盖同名预设之前，Studio 会要求确认。
 2. **在另一个工作流中加载。** 在同一 ComfyUI 实例的另一个 SML 节点中打开 **Presets**，点击已保存的名称。加载会替换该节点的当前堆栈。点击 **×** 可删除预设。
 3. **迁移到另一套 ComfyUI。** 用 **SML LoRA Library → Backups → Export ZIP** 导出，然后在目标库选择 **Import backup**。**Export JSON** 同样包含预设及引用。请将 LoRA 权重放到目标安装中相同的 `loras` 相对路径。同名预设以目标库原有的为准。
-
-<p align="center">
-  <img src="../media/v060-saved.png" width="425" alt="保存和加载堆栈">
-</p>
 
 保存工作流也会保留它自己的堆栈。如果需要同时应用到两个分支，请使用 Model and CLIP 节点。
 
@@ -238,6 +222,8 @@
 - 如果可见的个人示例缺少原始文件，ZIP 导出会停止。导入不完整的旧 ZIP 时，Studio 会提示跳过了哪些示例，并导入其余内容。
 - 重新添加完全相同的原始文件，即可恢复示例并保留图片说明和封面选择。
 - **Tools → About** 显示 Seventh Moon Labs 标志和简要说明。
+
+目录、预设、缓存媒体和可见性偏好默认保存在 `ComfyUI/user/seventh-moon-lora-studio/`，与 `custom_nodes` 中的代码分开。更新前请先关闭 ComfyUI，备份并保留这个用户目录。浏览器会记住排序和缩略图大小。
 
 <p align="center">
   <img src="../media/v060-backups.png" width="450" alt="从库中导出 ZIP 或 JSON 文件，或导入备份。">

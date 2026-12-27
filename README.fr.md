@@ -1,14 +1,17 @@
 # Seventh Moon Lora Studio
 
-Bibliothèque visuelle et nodes de pile LoRA pour ComfyUI. Importez les aperçus Civitai, ajoutez vos propres images et retrouvez vos LoRA par modèle de base ou par catégorie. Chaque fiche peut aussi conserver ses prompts et ses images de référence.
-
-**Nouveautés de la 0.6.0** · Classez plusieurs LoRAs à la fois, masquez les catégories sensibles et utilisez vos presets SFW avec le cadenas fermé. Retrouvez les prompts et réglages disponibles dans **Tools → Import example metadata**.
+**Un seul node pour toutes tes LoRAs.** Retrouve un style à sa couverture, teste le prompt d’une image Civitai et garde tes réglages pour le prochain workflow.
 
 **[Télécharger le ZIP 0.6.0](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/download/v0.6.0/SeventhMoon-LoRA-Studio.zip)** · [Nouveautés de la 0.6.0](https://github.com/marcmalade/SeventhMoon-LoRA-Studio/releases/tag/v0.6.0) · [English documentation](README.md)
 
-<p align="center">
-  <img src="docs/media/v060-tiles.png" width="850" alt="Bibliothèque de trois LoRAs DC avec les boutons See et +">
-</p>
+| SML LoRA Library | Ajoute une LoRA en un clic |
+|:---:|:---|
+| <img src="docs/media/v060-sidebar.png" width="285" alt="SML LoRA Library · DC Retro 80s · +"> | Ouvre **SML LoRA Library** dans la barre latérale de ComfyUI. Repère **DC Retro 80s** à sa couverture, puis clique sur le **+** à droite de sa ligne. La LoRA rejoint directement le node **SML Power LoRA**.<br><br>Un doute sur le style ? Clique sur **See** pour parcourir les exemples. Si tu as plusieurs nodes, sélectionne celui que tu veux utiliser.<br><br>Garde le même seed et désactive une ligne pour comparer les rendus. Enregistre ta combinaison dans **Presets**. |
+
+- **Cherche par couverture.** Passe de la grille à la liste et combine les filtres par modèle de base, catégorie, source, favoris et présence d’un prompt. Classe une sélection entière en une fois.
+- **Retrouve les réglages d’un exemple.** Chaque fiche accueille jusqu’à 15 exemples Civitai ou personnels. Dans **Prompt & settings**, consulte le prompt positif, le négatif, le seed, le sampler et les autres paramètres disponibles pour l’image choisie. **Tools → Import example metadata** complète les fiches en arrière-plan.
+- **Choisis ce qui reste visible.** Le filtre SFW démarre verrouillé par défaut. Studio classe les modèles et versions signalés comme explicites sur Civitai et filtre aussi les exemples individuellement. Tu peux marquer plusieurs LoRAs **NSFW**, masquer d’autres catégories et utiliser les presets dont toutes les LoRAs sont visibles et disponibles.
+- **Garde tes piles et ta bibliothèque.** Un preset retient l’ordre, les forces, les lignes actives, les groupes et les mots déclencheurs sélectionnés. Pour changer d’installation, exporte le ZIP avec les fiches, les presets et les médias en cache. Copie les poids des LoRAs séparément en conservant leurs chemins relatifs.
 
 [Menus en images](docs/guide.md#menu-reference) · [Historique](CHANGELOG.md)
 
@@ -22,15 +25,7 @@ Bibliothèque visuelle et nodes de pile LoRA pour ComfyUI. Importez les aperçus
 
 Clique sur le nom d’une LoRA dans la pile pour ouvrir **Replace LoRA**. Avec **See**, tu peux examiner les exemples de chaque fiche. Clique sur **Replace** sous la LoRA de ton choix pour remplacer cette ligne.
 
-<p align="center">
-  <img src="docs/media/v060-replace.png" width="600" alt="Les trois LoRAs DC dans la fenêtre Replace LoRA">
-</p>
-
 Pour tester les mêmes LoRAs dans l’ordre inverse, ouvre **… → Move down** sur la première ligne. Les valeurs MODEL et CLIP suivent chaque LoRA. Pour retrouver cette combinaison dans un autre workflow, ouvre **…** à côté de **+ Add LoRA** et choisis **Presets → Save current stack**.
-
-<p align="center">
-  <img src="docs/media/v060-node.png" width="615" alt="Deux LoRAs avec des forces MODEL et CLIP distinctes">
-</p>
 
 ## Installation
 
@@ -68,14 +63,6 @@ Même avec le cadenas fermé, **Presets** permet de créer, remplacer, charger e
 ## Bibliothèque et fiches
 
 Dans **View**, sélectionne **Thumbnails** puis **File date · newest first** pour voir les fichiers modifiés le plus récemment en haut de la liste.
-
-<p align="center">
-  <img src="docs/media/v060-sort.png" width="305" alt="Tri par date de fichier et taille des vignettes">
-</p>
-
-| SML LoRA Library | SML Power LoRA (Model and CLIP) |
-|:---:|:---|
-| <img src="docs/media/v060-sidebar.png" width="266" alt="Bibliothèque avec vignettes, filtre Krea 2 et boutons d’ajout"> | Ouvre **SML LoRA Library** et clique sur **+** à côté de *DC Retro 80s*. La LoRA apparaît dans le node. Clique sur **See** pour ouvrir sa fiche.<br><br><img src="docs/media/v060-loader.png" width="570" alt="Node SML Power LoRA avec entrées MODEL et CLIP, prêt à recevoir une LoRA"><br><br>Tu veux essayer une deuxième LoRA ? Clique sur **+ Add LoRA** dans le node. Utilise **Enabled** pour comparer la pile entière avec le modèle de base en gardant le même seed. |
 
 - Ouvrir **SML LoRA Library** dans la barre latérale. Le catalogue utilise les chemins et les extensions enregistrés par ComfyUI pour `loras`, sous-dossiers compris. **Rescan files** actualise la présence des fichiers. En cas de collision de chemin relatif entre deux racines, ComfyUI choisit le fichier de la première racine correspondante.
 - Dans la barre latérale, **+** envoie le LoRA au seul loader du graphe, même s’il est désélectionné. Si plusieurs loaders sont présents, Studio privilégie celui qui est sélectionné ou le dernier utilisé, puis demande de choisir si nécessaire. Cliquer sur la ligne sélectionne le LoRA. Maj + clic sélectionne une plage. Ctrl/Cmd + clic ajoute ou retire une fiche. Ctrl/Cmd + A dans les résultats sélectionne toutes les fiches filtrées. Vérifier le nombre de fiches hors filtre avant de valider le classement. Le titre et **See** ouvrent la fiche modifiable.
@@ -122,9 +109,11 @@ La galerie affiche jusqu’à 15 exemples. La couverture, les ajouts personnels 
 
 ## Sauvegarde et migration
 
-Pour mettre à jour le node, remplacer uniquement son dossier dans `custom_nodes` et conserver le répertoire utilisateur de ComfyUI. Les catégories, les choix de masquage, les fiches Civitai et les médias restent dans ce répertoire. Les anciennes catégories masquées dans le navigateur sont reprises à la première ouverture de la bibliothèque. Les exports ZIP et JSON incluent aussi la liste des catégories masquées.
+Par défaut, Studio conserve le catalogue, les presets, les médias en cache et les préférences de visibilité dans `ComfyUI/user/seventh-moon-lora-studio/`, à part du code installé dans `custom_nodes`. Avant une mise à jour, arrête ComfyUI et sauvegarde ce dossier utilisateur. Garde-le en place lors du remplacement du node. Ton navigateur mémorise le tri et la taille des vignettes.
 
-Les données se trouvent dans `seventh-moon-lora-studio` sous le répertoire utilisateur ComfyUI, par défaut `ComfyUI\user\`. La base SQLite distingue les valeurs personnelles des métadonnées Civitai. Les copies d’images sont stockées séparément dans `media`. Chaque import d’image valide le format réel et autorise jusqu’à 48 Mio et 64 mégapixels.
+Les anciennes catégories masquées dans le navigateur sont reprises à la première ouverture de la bibliothèque. Les exports ZIP et JSON incluent aussi la liste des catégories masquées.
+
+La base SQLite distingue les valeurs personnelles des métadonnées Civitai. Les copies d’images sont stockées séparément dans `media`. Chaque import d’image valide le format réel et autorise jusqu’à 48 Mio et 64 mégapixels.
 
 Toute personne ayant accès à l’instance ComfyUI peut consulter ce catalogue partagé. Pour un accès à distance, protège ComfyUI par une passerelle authentifiée ou utilise un réseau privé.
 
@@ -169,4 +158,4 @@ Le code et la documentation sont distribués sous licence MIT. Le logo Seventh M
 
 L’interface de rgthree a servi de référence fonctionnelle. Seventh Moon Lora Studio utilise son propre code et ses propres routes. Les maquettes et les images de test ne font pas partie de l’extension. [rgthree Power LoRA Loader](https://github.com/rgthree/rgthree-comfy/blob/main/src_web/comfyui/power_lora_loader.ts) · [Licence rgthree](https://github.com/rgthree/rgthree-comfy/blob/main/LICENSE)
 
-Les trois LoRAs Krea 2 de la démonstration sont signées **[dkpc69](https://civitai.com/user/dkpc69)**. [DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890).
+Les LoRAs de la série DC présentées dans les exemples sont signées **[dkpc69](https://civitai.com/user/dkpc69)**. [DC Ancient Futurism Style 1](https://civitai.com/models/2384168?modelVersionId=3240267), [DC Obsidian Monochrome](https://civitai.com/models/2411024?modelVersionId=3336109), [DC Vast Expanse](https://civitai.com/models/2871922?modelVersionId=3244890).
